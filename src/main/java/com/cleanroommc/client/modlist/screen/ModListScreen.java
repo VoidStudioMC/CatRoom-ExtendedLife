@@ -9,10 +9,12 @@ import com.cleanroommc.client.modlist.RenderUtils;
 import com.cleanroommc.client.modlist.data.IModData;
 import com.cleanroommc.client.modlist.data.MinecraftModData;
 import com.cleanroommc.client.modlist.screen.widget.*;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.resources.I18n;
@@ -47,6 +49,8 @@ import java.util.stream.Collectors;
 public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
 
     private static final Favourites FAVOURITES = new Favourites();
+    // Creative tabs whose icon lookup threw; some mods build their icon from state that isn't available here
+    private static final Set<CreativeTabs> BROKEN_TAB_ICONS = new ReferenceOpenHashSet<>();
     private static final ResourceLocation MISSING_BANNER = ModListConstants.resource("textures/gui/missing_banner.png");
     private static final ResourceLocation MISSING_BACKGROUND = ModListConstants.resource("textures/gui/missing_background.png");
     private static final ResourceLocation MINECRAFT_LOGO = ModListConstants.resource("textures/gui/minecraft.png");
@@ -165,7 +169,7 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
                 _ -> this.mc.displayGuiScreen(this.parentScreen)));
         this.modFolderButton = this.addButton(new ModListIconButton(
                 140, this.modList.bottom + 8, 0, 0,
-                _ -> PlatformUtils.openFile(PlatformUtils.getModDirectory())));
+                _ -> OpenGlHelper.openFile(PlatformUtils.getModDirectory())));
 
         int padding = 10;
         int contentLeft = this.modList.right + 12 + padding;
@@ -504,7 +508,7 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
 
         @Override
         protected int getScrollBarX() {
-            return this.getMaxScroll() > 0 ? this.right - 6 : this.right + 1;
+            return this.shouldShowScrollBar() ? this.right - 6 : this.right + 1;
         }
 
         @Override
@@ -514,7 +518,7 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
 
         @Override
         protected int getListRight() {
-            return this.getMaxScroll() > 0 ? this.right - 6 : this.right;
+            return this.shouldShowScrollBar() ? this.right - 6 : this.right;
         }
 
         @Override
@@ -535,11 +539,6 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
                 return;
             }
             super.drawContainerBackground(tessellator);
-        }
-
-        @Override
-        protected boolean drawTopBottomShadow(@Nullable Tessellator tessellator) {
-            return false;
         }
 
         @Override
@@ -605,7 +604,6 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
         private final IModData data;
         private final ModList list;
         private final PinnedButton button;
-        private ItemStack icon;
         private boolean hovered;
 
         public ModListEntry(@Nonnull ModData cachedData, ModList list) {
@@ -613,7 +611,7 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
             this.data = cachedData.modData;
             this.list = list;
             this.button = new PinnedButton();
-            this.icon = this.getItemIcon();
+            this.loadItemIcon();
         }
 
         @Override
@@ -672,16 +670,14 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
             ModListScreen.this.itemRender.zLevel = 300.0F;
 
             try {
-                ModListScreen.this.itemRender.renderItemAndEffectIntoGUI(this.icon, left + 4, top + 2);
+                ModListScreen.this.itemRender.renderItemAndEffectIntoGUI(this.cachedData.itemIcon, left + 4, top + 2);
             } catch (Exception e) {
                 // Attempt to catch exceptions when rendering item. Sometime level instance isn't checked for null
                 ModListConstants.LOG.error("Failed to draw icon '{}' for mod '{}'. "
                                 + "To avoid issues, consider adding the mod to forceDefaultIconList",
-                        this.icon.toString(), this.data.getModId(), e
+                        this.cachedData.itemIcon.toString(), this.data.getModId(), e
                 );
-                ItemStack grass = new ItemStack(Blocks.GRASS);
-                this.cachedData.itemIcon = grass;
-                this.icon = grass;
+                this.cachedData.itemIcon = new ItemStack(Blocks.GRASS);
             }
 
             ModListScreen.this.zLevel = screenZ;
@@ -694,19 +690,17 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
-        @Nonnull
-        private ItemStack getItemIcon() {
+        private void loadItemIcon() {
             if (this.cachedData.itemIcon != null) {
-                return this.cachedData.itemIcon;
+                return;
             }
 
             // Default is grass
-            ItemStack defaultIcon = new ItemStack(Blocks.GRASS);
-            this.cachedData.itemIcon = defaultIcon;
+            this.cachedData.itemIcon = new ItemStack(Blocks.GRASS);
 
             for (String forcedDefaultIcon : ModListConfig.forceDefaultIconList) {
                 if (forcedDefaultIcon.equals(this.data.getModId())) {
-                    return defaultIcon;
+                    return;
                 }
             }
 
@@ -719,9 +713,8 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
                     Item item = Item.getByNameOrId(parts[0] + ":" + parts[1]);
                     if (item != null) {
                         int meta = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
-                        ItemStack itemStack = new ItemStack(item, 1, meta);
-                        this.cachedData.itemIcon = itemStack;
-                        return itemStack;
+                        this.cachedData.itemIcon = new ItemStack(item, 1, meta);
+                        return;
                     }
                 } catch (Exception e) {
                     ModListConstants.LOG.warn("Failed to parse item icon '{}' for mod '{}'", itemIcon, this.data.getModId(), e);
@@ -730,32 +723,41 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
 
             // If the mod has a creative tab, the mod list will attempt to use the tab's icon
             for (CreativeTabs tab : CreativeTabs.CREATIVE_TAB_ARRAY) {
-                if (tab == null) continue;
+                if (tab == null || BROKEN_TAB_ICONS.contains(tab)) {
+                    continue;
+                }
                 ItemStack tabItem;
                 try {
                     tabItem = tab.getIcon();
-                } catch (Exception e) {
-                    ModListConstants.LOG.warn("Failed to get creative tab icon for mod '{}'", this.data.getModId(), e);
+                } catch (Throwable t) {
+                    // Some mods build their creative tab icon from state that isn't available here, such as the world
+                    BROKEN_TAB_ICONS.add(tab);
+                    ModListConstants.LOG.warn("Failed to get item icon from tab '{}', it will be skipped", tab.getTabLabel(), t);
                     continue;
                 }
-                if (tabItem.isEmpty()) continue;
+                if (tabItem.isEmpty()) {
+                    continue;
+                }
                 ResourceLocation resource = tabItem.getItem().getRegistryName();
-                if (resource == null || !resource.getNamespace().equals(this.data.getModId())) continue;
+                if (resource == null || !resource.getNamespace().equals(this.data.getModId())) {
+                    continue;
+                }
                 this.cachedData.itemIcon = tabItem;
-                return tabItem;
+                return;
             }
 
             // If the mod doesn't specify an item to use, the mod list will attempt to get an item from the mod
             for (Item item : ForgeRegistries.ITEMS) {
-                if (item == null) continue;
+                if (item == null) {
+                    continue;
+                }
                 ResourceLocation resource = item.getRegistryName();
-                if (resource == null || !resource.getNamespace().equals(this.data.getModId())) continue;
-                ItemStack itemStack = new ItemStack(item);
-                this.cachedData.itemIcon = itemStack;
-                return itemStack;
+                if (resource == null || !resource.getNamespace().equals(this.data.getModId())) {
+                    continue;
+                }
+                this.cachedData.itemIcon = new ItemStack(item);
+                return;
             }
-
-            return defaultIcon;
         }
 
         private String getFormattedModName(boolean favouriteIconVisible) {
@@ -988,11 +990,6 @@ public class ModListScreen extends GuiScreen implements DropdownMenuHandler {
             drawRect(this.left + 1, this.top, this.left + this.width - 1, this.top + this.height, 0x77000000);
             drawRect(this.left + this.width - 1, this.top + 1, this.left + this.width, this.top + this.height - 1, 0x77000000);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        }
-
-        @Override
-        protected boolean drawTopBottomShadow(@Nullable Tessellator tessellator) {
-            return false;
         }
 
         @Override
