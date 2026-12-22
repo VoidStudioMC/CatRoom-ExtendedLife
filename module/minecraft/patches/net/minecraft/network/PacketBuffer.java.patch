@@ -1,0 +1,40 @@
+--- original/net/minecraft/network/PacketBuffer.java
++++ modified/net/minecraft/network/PacketBuffer.java
+@@ -231,7 +231,7 @@
+         } else {
+             try {
+                 CompressedStreamTools.write(nbt, new ByteBufOutputStream(this));
+-            } catch (IOException ioexception) {
++            } catch (Exception ioexception) { // CraftBukkit - IOException -> Exception
+                 throw new EncoderException(ioexception);
+             }
+         }
+@@ -259,7 +259,7 @@
+ 
+     /** Writes the ItemStack's ID (short), then size (byte), then damage. (short) */
+     public PacketBuffer writeItemStack(ItemStack stack) {
+-        if (stack.isEmpty()) {
++        if (stack.isEmpty() || stack.getItem() == null) { // CraftBukkit - NPE fix itemstack.getItem()
+             this.writeShort(-1);
+         } else {
+             this.writeShort(Item.getIdFromItem(stack.getItem()));
+@@ -267,7 +267,7 @@
+             this.writeShort(stack.getMetadata());
+             NBTTagCompound nbttagcompound = null;
+             if (stack.getItem().isDamageable() || stack.getItem().getShareTag()) {
+-                nbttagcompound = stack.getTagCompound();
++                nbttagcompound = stack.getItem().getNBTShareTag(stack);
+             }
+ 
+             this.writeCompoundTag(nbttagcompound);
+@@ -286,7 +286,9 @@
+         int j = this.readByte();
+         int k = this.readShort();
+         ItemStack itemstack = new ItemStack(Item.getItemById(i), j, k);
+-        itemstack.setTagCompound(this.readCompoundTag());
++        itemstack.getItem().readNBTShareTag(itemstack, this.readCompoundTag());
++        if (itemstack.getTagCompound() != null)
++            org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.setItemMeta(itemstack, org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.getItemMeta(itemstack));
+         return itemstack;
+     }
+ 

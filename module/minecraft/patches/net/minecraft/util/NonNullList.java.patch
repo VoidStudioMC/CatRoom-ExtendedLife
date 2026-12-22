@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/NonNullList.java
++++ modified/net/minecraft/util/NonNullList.java
+@@ -70,7 +70,7 @@
+         if (this.defaultElement == null) {
+             super.clear();
+         } else {
+-            for (int i = 0; i < this.size(); i++) {
++            for (int i = 0; i < this.size(); ++i) {
+                 this.set(i, this.defaultElement);
+             }
+         }

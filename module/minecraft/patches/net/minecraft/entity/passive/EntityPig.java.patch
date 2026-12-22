@@ -1,0 +1,57 @@
+--- original/net/minecraft/entity/passive/EntityPig.java
++++ modified/net/minecraft/entity/passive/EntityPig.java
+@@ -37,6 +37,7 @@
+ import net.minecraft.util.math.MathHelper;
+ import net.minecraft.world.World;
+ import net.minecraft.world.storage.loot.LootTableList;
++import org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory;
+ 
+ public class EntityPig extends EntityAnimal {
+     private static final DataParameter<Boolean> SADDLED = EntityDataManager.createKey(EntityPig.class, DataSerializers.BOOLEAN);
+@@ -175,12 +176,13 @@
+     /** Called when the mob's health reaches 0. */
+     @Override
+     public void onDeath(DamageSource cause) {
+-        super.onDeath(cause);
++        // super.onDeath(cause); // CraftBukkit - Moved to end
+         if (!this.world.isRemote) {
+             if (this.getSaddled()) {
+                 this.dropItem(Items.SADDLE, 1);
+             }
+         }
++        super.onDeath(cause);
+     }
+ 
+     @Nullable
+@@ -207,7 +209,11 @@
+     @Override
+     public void onStruckByLightning(EntityLightningBolt lightningBolt) {
+         if (!this.world.isRemote && !this.isDead) {
++            if (lightningBolt == null) lightningBolt = new EntityLightningBolt(this.world, this.posX, this.posY, this.posZ, true); // CatServer - if null, create EntityLightningBolt for Bukkit
+             EntityPigZombie entitypigzombie = new EntityPigZombie(this.world);
++            if (CraftEventFactory.callPigZapEvent(this, lightningBolt, entitypigzombie).isCancelled()) {
++                return;
++            }
+             entitypigzombie.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
+             entitypigzombie.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
+             entitypigzombie.setNoAI(this.isAIDisabled());
+@@ -216,7 +222,7 @@
+                 entitypigzombie.setAlwaysRenderNameTag(this.getAlwaysRenderNameTag());
+             }
+ 
+-            this.world.spawnEntity(entitypigzombie);
++            this.world.addEntity(entitypigzombie, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
+             this.setDead();
+         }
+     }
+@@ -259,8 +265,8 @@
+                 f1 = 1.0F;
+             }
+ 
+-            this.limbSwingAmount = this.limbSwingAmount + (f1 - this.limbSwingAmount) * 0.4F;
+-            this.limbSwing = this.limbSwing + this.limbSwingAmount;
++            this.limbSwingAmount += (f1 - this.limbSwingAmount) * 0.4F;
++            this.limbSwing += this.limbSwingAmount;
+         } else {
+             this.stepHeight = 0.5F;
+             this.jumpMovementFactor = 0.02F;

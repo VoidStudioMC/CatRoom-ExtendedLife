@@ -1,0 +1,29 @@
+--- original/net/minecraft/entity/ai/attributes/ModifiableAttributeInstance.java
++++ modified/net/minecraft/entity/ai/attributes/ModifiableAttributeInstance.java
+@@ -28,7 +28,7 @@
+         this.genericAttribute = genericAttributeIn;
+         this.baseValue = genericAttributeIn.getDefaultValue();
+ 
+-        for (int i = 0; i < 3; i++) {
++        for (int i = 0; i < 3; ++i) {
+             this.mapByOperation.put(i, Sets.newHashSet());
+         }
+     }
+@@ -61,7 +61,7 @@
+     public Collection<AttributeModifier> getModifiers() {
+         Set<AttributeModifier> set = Sets.newHashSet();
+ 
+-        for (int i = 0; i < 3; i++) {
++        for (int i = 0; i < 3; ++i) {
+             set.addAll(this.getModifiersByOperation(i));
+         }
+ 
+@@ -105,7 +105,7 @@
+ 
+     @Override
+     public void removeModifier(AttributeModifier modifier) {
+-        for (int i = 0; i < 3; i++) {
++        for (int i = 0; i < 3; ++i) {
+             Set<AttributeModifier> set = this.mapByOperation.get(i);
+             set.remove(modifier);
+         }

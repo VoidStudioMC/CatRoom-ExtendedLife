@@ -1,0 +1,35 @@
+--- original/net/minecraft/entity/passive/EntityChicken.java
++++ modified/net/minecraft/entity/passive/EntityChicken.java
+@@ -78,6 +78,9 @@
+     /** Called frequently so the entity can update its state every tick as required. For example, zombies and skeletons use this to react to sunlight and start to burn. */
+     @Override
+     public void onLivingUpdate() {
++        if (this.isChickenJockey()) {
++            this.persistenceRequired = !this.canDespawn();
++        }
+         super.onLivingUpdate();
+         this.oFlap = this.wingRotation;
+         this.oFlapSpeed = this.destPos;
+@@ -92,10 +95,12 @@
+             this.motionY *= 0.6;
+         }
+ 
+-        this.wingRotation = this.wingRotation + this.wingRotDelta * 2.0F;
++        this.wingRotation += this.wingRotDelta * 2.0F;
+         if (!this.world.isRemote && !this.isChild() && !this.isChickenJockey() && --this.timeUntilNextEgg <= 0) {
+             this.playSound(SoundEvents.ENTITY_CHICKEN_EGG, 1.0F, (this.rand.nextFloat() - this.rand.nextFloat()) * 0.2F + 1.0F);
++            this.forceDrops = true;
+             this.dropItem(Items.EGG, 1);
++            this.forceDrops = false;
+             this.timeUntilNextEgg = this.rand.nextInt(6000) + 6000;
+         }
+     }
+@@ -170,7 +175,7 @@
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+     @Override
+-    protected boolean canDespawn() {
++    public boolean canDespawn() {
+         return this.isChickenJockey() && !this.isBeingRidden();
+     }
+ 

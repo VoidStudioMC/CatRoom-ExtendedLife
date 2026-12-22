@@ -1,0 +1,64 @@
+--- original/net/minecraft/village/MerchantRecipe.java
++++ modified/net/minecraft/village/MerchantRecipe.java
+@@ -5,21 +5,32 @@
+ import net.minecraft.nbt.NBTTagCompound;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
++import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftMerchantRecipe;
+ 
+ public class MerchantRecipe {
+     /** Item the Villager buys. */
+-    private ItemStack itemToBuy = ItemStack.EMPTY;
+-    /** Second Item the Villager buys. */
+-    private ItemStack secondItemToBuy = ItemStack.EMPTY;
+-    /** Item the Villager sells. */
+-    private ItemStack itemToSell = ItemStack.EMPTY;
+-    /** Saves how much has been tool used when put into to slot to be enchanted. */
+-    private int toolUses;
+-    /** Maximum times this trade can be used. */
+-    private int maxTradeUses;
+-    private boolean rewardsExp;
++    public ItemStack itemToBuy;
++    public ItemStack secondItemToBuy;
++    public ItemStack itemToSell;
++    public int toolUses;
++    public int maxTradeUses;
++    public boolean rewardsExp;
+ 
++    private CraftMerchantRecipe bukkitHandle;
++
++    public CraftMerchantRecipe asBukkit() {
++        return (bukkitHandle == null) ? bukkitHandle = new CraftMerchantRecipe(this) : bukkitHandle;
++    }
++
++    public MerchantRecipe(ItemStack itemstack, ItemStack itemstack1, ItemStack itemstack2, int i, int j, CraftMerchantRecipe bukkit) {
++        this(itemstack, itemstack1, itemstack2, i, j);
++        this.bukkitHandle = bukkit;
++    }
++
+     public MerchantRecipe(NBTTagCompound tagCompound) {
++        this.itemToBuy = ItemStack.EMPTY;
++        this.secondItemToBuy = ItemStack.EMPTY;
++        this.itemToSell = ItemStack.EMPTY;
+         this.readFromTags(tagCompound);
+     }
+ 
+@@ -28,6 +39,9 @@
+     }
+ 
+     public MerchantRecipe(ItemStack buy1, ItemStack buy2, ItemStack sell, int toolUsesIn, int maxTradeUsesIn) {
++        this.itemToBuy = ItemStack.EMPTY;
++        this.secondItemToBuy = ItemStack.EMPTY;
++        this.itemToSell = ItemStack.EMPTY;
+         this.itemToBuy = buy1;
+         this.secondItemToBuy = buy2;
+         this.itemToSell = sell;
+@@ -73,7 +87,7 @@
+     }
+ 
+     public void incrementToolUses() {
+-        this.toolUses++;
++        ++this.toolUses;
+     }
+ 
+     public void increaseMaxTradeUses(int increment) {

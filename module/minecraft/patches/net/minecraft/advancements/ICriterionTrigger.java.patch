@@ -1,0 +1,11 @@
+--- original/net/minecraft/advancements/ICriterionTrigger.java
++++ modified/net/minecraft/advancements/ICriterionTrigger.java
+@@ -42,7 +42,7 @@
+             }
+ 
+             if (p_equals_1_ != null && this.getClass() == p_equals_1_.getClass()) {
+-                ICriterionTrigger.Listener<?> listener = (ICriterionTrigger.Listener<?>)p_equals_1_;
++                    ICriterionTrigger.Listener<?> listener = (ICriterionTrigger.Listener)p_equals_1_;
+                 if (!this.criterionInstance.equals(listener.criterionInstance)) {
+                     return false;
+                 } else {

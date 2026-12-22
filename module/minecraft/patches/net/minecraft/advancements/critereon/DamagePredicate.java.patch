@@ -1,0 +1,14 @@
+--- original/net/minecraft/advancements/critereon/DamagePredicate.java
++++ modified/net/minecraft/advancements/critereon/DamagePredicate.java
+@@ -42,8 +42,10 @@
+             return false;
+         } else if (!this.sourceEntity.test(player, source.getTrueSource())) {
+             return false;
++        } else if (this.blocked != null && this.blocked != blocked) {
++            return false;
+         } else {
+-            return this.blocked != null && this.blocked != blocked ? false : this.type.test(player, source);
++            return this.type.test(player, source);
+         }
+     }
+ 

@@ -1,0 +1,19 @@
+--- original/net/minecraft/item/ItemRecord.java
++++ modified/net/minecraft/item/ItemRecord.java
+@@ -25,6 +25,7 @@
+     private static final Map<SoundEvent, ItemRecord> RECORDS = Maps.newHashMap();
+     private final SoundEvent sound;
+     private final String displayName;
++    public boolean playAfter = false;
+ 
+     protected ItemRecord(String recordName, SoundEvent soundIn) {
+         this.displayName = "item.record." + recordName + ".desc";
+@@ -51,7 +52,7 @@
+             if (!worldIn.isRemote) {
+                 ItemStack itemstack = player.getHeldItem(hand);
+                 ((BlockJukebox)Blocks.JUKEBOX).insertRecord(worldIn, pos, iblockstate, itemstack);
+-                worldIn.playEvent(null, 1010, pos, Item.getIdFromItem(this));
++                playAfter = true; // CatServer - handle in ForgeHook
+                 itemstack.shrink(1);
+                 player.addStat(StatList.RECORD_PLAYED);
+             }

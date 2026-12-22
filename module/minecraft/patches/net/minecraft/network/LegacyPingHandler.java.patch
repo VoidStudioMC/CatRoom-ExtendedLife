@@ -1,0 +1,38 @@
+--- original/net/minecraft/network/LegacyPingHandler.java
++++ modified/net/minecraft/network/LegacyPingHandler.java
+@@ -48,7 +48,7 @@
+                         }
+ 
+                         LOGGER.debug("Ping: (1.4-1.5.x) from {}:{}", inetsocketaddress.getAddress(), inetsocketaddress.getPort());
+-                        String s1 = String.format(
++                        String s = String.format(
+                             "\u00a71\u0000%d\u0000%s\u0000%s\u0000%d\u0000%d",
+                             127,
+                             minecraftserver.getMinecraftVersion(),
+@@ -56,7 +56,7 @@
+                             minecraftserver.getCurrentPlayerCount(),
+                             minecraftserver.getMaxPlayers()
+                         );
+-                        this.writeAndFlush(p_channelRead_1_, this.getStringBuffer(s1));
++                        this.writeAndFlush(p_channelRead_1_, this.getStringBuffer(s));
+                         break;
+                     default:
+                         boolean flag1 = bytebuf.readUnsignedByte() == 1;
+@@ -72,7 +72,7 @@
+                         }
+ 
+                         LOGGER.debug("Ping: (1.6) from {}:{}", inetsocketaddress.getAddress(), inetsocketaddress.getPort());
+-                        String s = String.format(
++                        String s1 = String.format(
+                             "\u00a71\u0000%d\u0000%s\u0000%s\u0000%d\u0000%d",
+                             127,
+                             minecraftserver.getMinecraftVersion(),
+@@ -80,7 +80,7 @@
+                             minecraftserver.getCurrentPlayerCount(),
+                             minecraftserver.getMaxPlayers()
+                         );
+-                        ByteBuf bytebuf1 = this.getStringBuffer(s);
++                        ByteBuf bytebuf1 = this.getStringBuffer(s1);
+ 
+                         try {
+                             this.writeAndFlush(p_channelRead_1_, bytebuf1);

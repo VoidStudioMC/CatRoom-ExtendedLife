@@ -1,0 +1,11 @@
+--- original/net/minecraft/tileentity/TileEntityMobSpawner.java
++++ modified/net/minecraft/tileentity/TileEntityMobSpawner.java
+@@ -53,7 +53,7 @@
+                         if (compound.hasKey("SpawnPotentials", 9)) {
+                             NBTTagList nbttaglist = compound.getTagList("SpawnPotentials", 10);
+ 
+-                            for (int i = 0; i < nbttaglist.tagCount(); i++) {
++                        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                                 NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+                                 nbttagcompound.setTag(
+                                     "Entity", fixer.process(FixTypes.ENTITY, nbttagcompound.getCompoundTag("Entity"), versionIn)

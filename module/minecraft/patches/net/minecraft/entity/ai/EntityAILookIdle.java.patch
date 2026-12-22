@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAILookIdle.java
++++ modified/net/minecraft/entity/ai/EntityAILookIdle.java
+@@ -41,7 +41,7 @@
+     /** Keep ticking a continuous task that has already been started */
+     @Override
+     public void updateTask() {
+-        this.idleTime--;
++        --this.idleTime;
+         this.idleEntity
+             .getLookHelper()
+             .setLookPosition(

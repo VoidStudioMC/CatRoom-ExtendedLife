@@ -1,0 +1,231 @@
+--- original/net/minecraft/item/ItemBucket.java
++++ modified/net/minecraft/item/ItemBucket.java
+@@ -40,58 +40,68 @@
+         boolean flag = this.containedBlock == Blocks.AIR;
+         ItemStack itemstack = playerIn.getHeldItem(handIn);
+         RayTraceResult raytraceresult = this.rayTrace(worldIn, playerIn, flag);
++        ActionResult<ItemStack> ret = net.minecraftforge.event.ForgeEventFactory.onBucketUse(playerIn, worldIn, itemstack, raytraceresult);
++        if (ret != null) return ret;
++
+         if (raytraceresult == null) {
+             return new ActionResult<>(EnumActionResult.PASS, itemstack);
+-        }
+-
+-        if (raytraceresult.typeOfHit != RayTraceResult.Type.BLOCK) {
++        } else if (raytraceresult.typeOfHit != RayTraceResult.Type.BLOCK) {
+             return new ActionResult<>(EnumActionResult.PASS, itemstack);
+-        }
++        } else {
++            BlockPos blockpos = raytraceresult.getBlockPos();
+ 
+-        BlockPos blockpos = raytraceresult.getBlockPos();
+-        if (!worldIn.isBlockModifiable(playerIn, blockpos)) {
+-            return new ActionResult<>(EnumActionResult.FAIL, itemstack);
+-        }
+-
+-        if (flag) {
+-            if (!playerIn.canPlayerEdit(blockpos.offset(raytraceresult.sideHit), raytraceresult.sideHit, itemstack)) {
++            if (!worldIn.isBlockModifiable(playerIn, blockpos)) {
+                 return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++            } else if (flag) {
++                if (!playerIn.canPlayerEdit(blockpos.offset(raytraceresult.sideHit), raytraceresult.sideHit, itemstack)) {
++                    return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++                } else {
++                    IBlockState iblockstate = worldIn.getBlockState(blockpos);
++                    Material material = iblockstate.getMaterial();
++
++                    if (material == Material.WATER && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
++                        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPlayerBucketFillEvent(playerIn, blockpos.getX(), blockpos.getY(), blockpos.getZ(), null, itemstack, Items.WATER_BUCKET);
++
++                        if (event.isCancelled()) {
++                            return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++                        }
++                        worldIn.setBlockState(blockpos, Blocks.AIR.getDefaultState(), 11);
++                        playerIn.addStat(StatList.getObjectUseStats(this));
++                        playerIn.playSound(SoundEvents.ITEM_BUCKET_FILL, 1.0F, 1.0F);
++                        return new ActionResult<>(EnumActionResult.SUCCESS, this.fillBucket(itemstack, playerIn, Items.WATER_BUCKET, event.getItemStack()));
++                    } else if (material == Material.LAVA && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
++                        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPlayerBucketFillEvent(playerIn, blockpos.getX(), blockpos.getY(), blockpos.getZ(), null, itemstack, Items.LAVA_BUCKET);
++
++                        if (event.isCancelled()) {
++                            return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++                        }
++                        playerIn.playSound(SoundEvents.ITEM_BUCKET_FILL_LAVA, 1.0F, 1.0F);
++                        worldIn.setBlockState(blockpos, Blocks.AIR.getDefaultState(), 11);
++                        playerIn.addStat(StatList.getObjectUseStats(this));
++                        return new ActionResult<>(EnumActionResult.SUCCESS, this.fillBucket(itemstack, playerIn, Items.LAVA_BUCKET, event.getItemStack()));
++                    } else {
++                        return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++                    }
++                }
+             } else {
+-                IBlockState iblockstate = worldIn.getBlockState(blockpos);
+-                Material material = iblockstate.getMaterial();
+-                if (material == Material.WATER && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
+-                    worldIn.setBlockState(blockpos, Blocks.AIR.getDefaultState(), 11);
++                boolean flag1 = worldIn.getBlockState(blockpos).getBlock().isReplaceable(worldIn, blockpos);
++                BlockPos blockpos1 = flag1 && raytraceresult.sideHit == EnumFacing.UP ? blockpos : blockpos.offset(raytraceresult.sideHit);
++
++                if (!playerIn.canPlayerEdit(blockpos1, raytraceresult.sideHit, itemstack)) {
++                    return new ActionResult<>(EnumActionResult.FAIL, itemstack);
++                } else if (this.tryPlaceContainedLiquid(playerIn, worldIn, blockpos1, raytraceresult.sideHit, blockpos, itemstack)) {
++                    if (playerIn instanceof EntityPlayerMP) {
++                        CriteriaTriggers.PLACED_BLOCK.trigger((EntityPlayerMP)playerIn, blockpos1, itemstack);
++                    }
++
+                     playerIn.addStat(StatList.getObjectUseStats(this));
+-                    playerIn.playSound(SoundEvents.ITEM_BUCKET_FILL, 1.0F, 1.0F);
+-                    return new ActionResult<>(EnumActionResult.SUCCESS, this.fillBucket(itemstack, playerIn, Items.WATER_BUCKET));
+-                } else if (material == Material.LAVA && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
+-                    playerIn.playSound(SoundEvents.ITEM_BUCKET_FILL_LAVA, 1.0F, 1.0F);
+-                    worldIn.setBlockState(blockpos, Blocks.AIR.getDefaultState(), 11);
+-                    playerIn.addStat(StatList.getObjectUseStats(this));
+-                    return new ActionResult<>(EnumActionResult.SUCCESS, this.fillBucket(itemstack, playerIn, Items.LAVA_BUCKET));
++                    return !playerIn.capabilities.isCreativeMode
++                        ? new ActionResult<>(EnumActionResult.SUCCESS, new ItemStack(Items.BUCKET))
++                        : new ActionResult<>(EnumActionResult.SUCCESS, itemstack);
+                 } else {
+                     return new ActionResult<>(EnumActionResult.FAIL, itemstack);
+                 }
+             }
+-        } else {
+-            boolean flag1 = worldIn.getBlockState(blockpos).getBlock().isReplaceable(worldIn, blockpos);
+-            BlockPos blockpos1 = flag1 && raytraceresult.sideHit == EnumFacing.UP ? blockpos : blockpos.offset(raytraceresult.sideHit);
+-            if (!playerIn.canPlayerEdit(blockpos1, raytraceresult.sideHit, itemstack)) {
+-                return new ActionResult<>(EnumActionResult.FAIL, itemstack);
+-            }
+-
+-            if (this.tryPlaceContainedLiquid(playerIn, worldIn, blockpos1)) {
+-                if (playerIn instanceof EntityPlayerMP) {
+-                    CriteriaTriggers.PLACED_BLOCK.trigger((EntityPlayerMP)playerIn, blockpos1, itemstack);
+-                }
+-
+-                playerIn.addStat(StatList.getObjectUseStats(this));
+-                return !playerIn.capabilities.isCreativeMode
+-                    ? new ActionResult<>(EnumActionResult.SUCCESS, new ItemStack(Items.BUCKET))
+-                    : new ActionResult<>(EnumActionResult.SUCCESS, itemstack);
+-            } else {
+-                return new ActionResult<>(EnumActionResult.FAIL, itemstack);
+-            }
+         }
+     }
+ 
+@@ -112,45 +122,87 @@
+         return emptyBuckets;
+     }
+ 
++    // CraftBukkit - added ob.ItemStack result - TODO: Is this... the right way to handle this?
++    private ItemStack fillBucket(ItemStack emptyBuckets, EntityPlayer player, Item fullBucket, org.bukkit.inventory.ItemStack result) {
++        if (player.capabilities.isCreativeMode) {
++            return emptyBuckets;
++        } else {
++            emptyBuckets.shrink(1);
++
++            if (emptyBuckets.isEmpty()) {
++                // return new ItemStack(fullBucket);
++                return org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asNMSCopy(result);
++            } else {
++                if (!player.inventory.addItemStackToInventory(org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asNMSCopy(result))) {
++                    player.dropItem(org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asNMSCopy(result), false);
++                }
++
++                return emptyBuckets;
++            }
++        }
++    }
++
+     public boolean tryPlaceContainedLiquid(@Nullable EntityPlayer player, World worldIn, BlockPos posIn) {
++        return tryPlaceContainedLiquid(player, worldIn, posIn, EnumFacing.UP, posIn.down(), ItemStack.EMPTY); // CatServer - fake clicked position to call event
++    }
++
++    public boolean tryPlaceContainedLiquid(@Nullable EntityPlayer player, World worldIn, BlockPos posIn, EnumFacing enumdirection, BlockPos clicked, ItemStack itemstack) {
+         if (this.containedBlock == Blocks.AIR) {
+             return false;
+-        }
++        } else {
++            IBlockState iblockstate = worldIn.getBlockState(posIn);
++            Material material = iblockstate.getMaterial();
++            boolean flag = !material.isSolid();
++            boolean flag1 = iblockstate.getBlock().isReplaceable(worldIn, posIn);
+ 
+-        IBlockState iblockstate = worldIn.getBlockState(posIn);
+-        Material material = iblockstate.getMaterial();
+-        boolean flag = !material.isSolid();
+-        boolean flag1 = iblockstate.getBlock().isReplaceable(worldIn, posIn);
+-        if (!worldIn.isAirBlock(posIn) && !flag && !flag1) {
+-            return false;
+-        }
++            if (!worldIn.isAirBlock(posIn) && !flag && !flag1) {
++                return false;
++            } else {
++                if (player != null) {
++                    org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPlayerBucketEmptyEvent(player, clicked.getX(), clicked.getY(), clicked.getZ(), enumdirection, itemstack);
++                    if (event.isCancelled()) {
++                        // TODO: inventory not updated
++                        return false;
++                    }
++                }
+ 
+-        if (worldIn.provider.doesWaterVaporize() && this.containedBlock == Blocks.FLOWING_WATER) {
+-            int l = posIn.getX();
+-            int i = posIn.getY();
+-            int j = posIn.getZ();
+-            worldIn.playSound(
+-                player,
+-                posIn,
+-                SoundEvents.BLOCK_FIRE_EXTINGUISH,
+-                SoundCategory.BLOCKS,
+-                0.5F,
+-                2.6F + (worldIn.rand.nextFloat() - worldIn.rand.nextFloat()) * 0.8F
+-            );
++                if (worldIn.provider.doesWaterVaporize() && this.containedBlock == Blocks.FLOWING_WATER) {
++                    int l = posIn.getX();
++                    int i = posIn.getY();
++                    int j = posIn.getZ();
++                    worldIn.playSound(
++                        player,
++                        posIn,
++                        SoundEvents.BLOCK_FIRE_EXTINGUISH,
++                        SoundCategory.BLOCKS,
++                        0.5F,
++                        2.6F + (worldIn.rand.nextFloat() - worldIn.rand.nextFloat()) * 0.8F
++                    );
+ 
+-            for (int k = 0; k < 8; k++) {
+-                worldIn.spawnParticle(EnumParticleTypes.SMOKE_LARGE, l + Math.random(), i + Math.random(), j + Math.random(), 0.0, 0.0, 0.0);
+-            }
+-        } else {
+-            if (!worldIn.isRemote && (flag || flag1) && !material.isLiquid()) {
+-                worldIn.destroyBlock(posIn, true);
+-            }
++                    for (int k = 0; k < 8; k++) {
++                        worldIn.spawnParticle(EnumParticleTypes.SMOKE_LARGE, l + Math.random(), i + Math.random(), j + Math.random(), 0.0, 0.0, 0.0);
++                    }
++                } else {
++                    if (!worldIn.isRemote && (flag || flag1) && !material.isLiquid()) {
++                        worldIn.destroyBlock(posIn, true);
++                    }
+ 
+-            SoundEvent soundevent = this.containedBlock == Blocks.FLOWING_LAVA ? SoundEvents.ITEM_BUCKET_EMPTY_LAVA : SoundEvents.ITEM_BUCKET_EMPTY;
+-            worldIn.playSound(player, posIn, soundevent, SoundCategory.BLOCKS, 1.0F, 1.0F);
+-            worldIn.setBlockState(posIn, this.containedBlock.getDefaultState(), 11);
++                    SoundEvent soundevent = this.containedBlock == Blocks.FLOWING_LAVA ? SoundEvents.ITEM_BUCKET_EMPTY_LAVA : SoundEvents.ITEM_BUCKET_EMPTY;
++                    worldIn.playSound(player, posIn, soundevent, SoundCategory.BLOCKS, 1.0F, 1.0F);
++                    worldIn.setBlockState(posIn, this.containedBlock.getDefaultState(), 11);
++                }
++
++                return true;
++            }
+         }
++    }
+ 
+-        return true;
++    @Override
++    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable net.minecraft.nbt.NBTTagCompound nbt) {
++        if (this.getClass() == ItemBucket.class) {
++            return new net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack);
++        } else {
++            return super.initCapabilities(stack, nbt);
++        }
+     }
+ }

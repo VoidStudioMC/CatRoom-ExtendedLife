@@ -1,0 +1,20 @@
+--- original/net/minecraft/entity/monster/EntityIronGolem.java
++++ modified/net/minecraft/entity/monster/EntityIronGolem.java
+@@ -111,7 +111,7 @@
+     @Override
+     protected void collideWithEntity(Entity entityIn) {
+         if (entityIn instanceof IMob && !(entityIn instanceof EntityCreeper) && this.getRNG().nextInt(20) == 0) {
+-            this.setAttackTarget((EntityLivingBase)entityIn);
++            this.setGoalTarget((EntityLivingBase)entityIn, org.bukkit.event.entity.EntityTargetLivingEntityEvent.TargetReason.COLLISION, true);
+         }
+ 
+         super.collideWithEntity(entityIn);
+@@ -269,7 +269,7 @@
+     @Override
+     public void onDeath(DamageSource cause) {
+         if (!this.isPlayerCreated() && this.attackingPlayer != null && this.village != null) {
+-            this.village.modifyPlayerReputation(this.attackingPlayer.getName(), -5);
++            this.village.modifyPlayerReputation(this.attackingPlayer.getUniqueID(), -5);
+         }
+ 
+         super.onDeath(cause);

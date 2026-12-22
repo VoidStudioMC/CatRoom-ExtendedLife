@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/recipebook/GhostRecipe.java
++++ modified/net/minecraft/client/gui/recipebook/GhostRecipe.java
+@@ -57,7 +57,7 @@
+         RenderHelper.enableGUIStandardItemLighting();
+         GlStateManager.disableLighting();
+ 
+-        for (int i = 0; i < this.ingredients.size(); i++) {
++        for (int i = 0; i < this.ingredients.size(); ++i) {
+             GhostRecipe.GhostIngredient ghostrecipe$ghostingredient = this.ingredients.get(i);
+             int j = ghostrecipe$ghostingredient.getX() + p_194188_2_;
+             int k = ghostrecipe$ghostingredient.getY() + p_194188_3_;

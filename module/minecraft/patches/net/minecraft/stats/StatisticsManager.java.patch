@@ -1,0 +1,13 @@
+--- original/net/minecraft/stats/StatisticsManager.java
++++ modified/net/minecraft/stats/StatisticsManager.java
+@@ -9,6 +9,10 @@
+     protected final Map<StatBase, TupleIntJsonSerializable> statsData = Maps.newConcurrentMap();
+ 
+     public void increaseStat(EntityPlayer player, StatBase stat, int amount) {
++        org.bukkit.event.Cancellable cancellable = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.handleStatisticsIncrease(player, stat, this.readStat(stat), amount);
++        if (cancellable != null && cancellable.isCancelled()) {
++            return;
++        }
+         this.unlockAchievement(player, stat, this.readStat(stat) + amount);
+     }
+ 

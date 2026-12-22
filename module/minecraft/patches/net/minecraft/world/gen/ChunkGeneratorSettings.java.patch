@@ -1,0 +1,16 @@
+--- original/net/minecraft/world/gen/ChunkGeneratorSettings.java
++++ modified/net/minecraft/world/gen/ChunkGeneratorSettings.java
+@@ -528,10 +528,10 @@
+                     return false;
+                 } else if (this.useVillages != chunkgeneratorsettings$factory.useVillages) {
+                     return false;
++                    } else if (this.useWaterLakes != chunkgeneratorsettings$factory.useWaterLakes) {
++                        return false;
+                 } else {
+-                    return this.useWaterLakes != chunkgeneratorsettings$factory.useWaterLakes
+-                        ? false
+-                        : this.waterLakeChance == chunkgeneratorsettings$factory.waterLakeChance;
++                        return this.waterLakeChance == chunkgeneratorsettings$factory.waterLakeChance;
+                 }
+             } else {
+                 return false;

@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/gen/structure/MapGenVillage.java
++++ modified/net/minecraft/world/gen/structure/MapGenVillage.java
+@@ -117,7 +117,7 @@
+ 
+             for (StructureComponent structurecomponent1 : this.components) {
+                 if (!(structurecomponent1 instanceof StructureVillagePieces.Road)) {
+-                    k++;
++                        ++k;
+                 }
+             }
+ 

@@ -1,0 +1,20 @@
+--- original/net/minecraft/world/gen/feature/WorldGenReed.java
++++ modified/net/minecraft/world/gen/feature/WorldGenReed.java
+@@ -9,7 +9,7 @@
+ public class WorldGenReed extends WorldGenerator {
+     @Override
+     public boolean generate(World worldIn, Random rand, BlockPos position) {
+-        for (int i = 0; i < 20; i++) {
++        for (int i = 0; i < 20; ++i) {
+             BlockPos blockpos = position.add(rand.nextInt(4) - rand.nextInt(4), 0, rand.nextInt(4) - rand.nextInt(4));
+             if (worldIn.isAirBlock(blockpos)) {
+                 BlockPos blockpos1 = blockpos.down();
+@@ -19,7 +19,7 @@
+                     || worldIn.getBlockState(blockpos1.south()).getMaterial() == Material.WATER) {
+                     int j = 2 + rand.nextInt(rand.nextInt(3) + 1);
+ 
+-                    for (int k = 0; k < j; k++) {
++                    for (int k = 0; k < j; ++k) {
+                         if (Blocks.REEDS.canBlockStay(worldIn, blockpos)) {
+                             worldIn.setBlockState(blockpos.up(k), Blocks.REEDS.getDefaultState(), 2);
+                         }

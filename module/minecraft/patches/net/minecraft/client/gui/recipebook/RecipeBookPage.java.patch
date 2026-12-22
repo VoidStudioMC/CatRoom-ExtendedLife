@@ -1,0 +1,46 @@
+--- original/net/minecraft/client/gui/recipebook/RecipeBookPage.java
++++ modified/net/minecraft/client/gui/recipebook/RecipeBookPage.java
+@@ -28,7 +28,7 @@
+     private RecipeList lastClickedRecipeList;
+ 
+     public RecipeBookPage() {
+-        for (int i = 0; i < 20; i++) {
++        for (int i = 0; i < 20; ++i) {
+             this.buttons.add(new GuiButtonRecipe());
+         }
+     }
+@@ -37,7 +37,7 @@
+         this.minecraft = p_194194_1_;
+         this.recipeBook = p_194194_1_.player.getRecipeBook();
+ 
+-        for (int i = 0; i < this.buttons.size(); i++) {
++        for (int i = 0; i < this.buttons.size(); ++i) {
+             this.buttons.get(i).setPosition(p_194194_2_ + 11 + 25 * (i % 5), p_194194_3_ + 31 + 25 * (i / 5));
+         }
+ 
+@@ -65,7 +65,7 @@
+     private void updateButtonsForPage() {
+         int i = 20 * this.currentPage;
+ 
+-        for (int j = 0; j < this.buttons.size(); j++) {
++        for (int j = 0; j < this.buttons.size(); ++j) {
+             GuiButtonRecipe guibuttonrecipe = this.buttons.get(j);
+             if (i + j < this.recipeLists.size()) {
+                 RecipeList recipelist = this.recipeLists.get(i + j);
+@@ -141,14 +141,14 @@
+         } else {
+             if (this.forwardButton.mousePressed(this.minecraft, p_194196_1_, p_194196_2_) && p_194196_3_ == 0) {
+                 this.forwardButton.playPressSound(this.minecraft.getSoundHandler());
+-                this.currentPage++;
++                ++this.currentPage;
+                 this.updateButtonsForPage();
+                 return true;
+             }
+ 
+             if (this.backButton.mousePressed(this.minecraft, p_194196_1_, p_194196_2_) && p_194196_3_ == 0) {
+                 this.backButton.playPressSound(this.minecraft.getSoundHandler());
+-                this.currentPage--;
++                --this.currentPage;
+                 this.updateButtonsForPage();
+                 return true;
+             }

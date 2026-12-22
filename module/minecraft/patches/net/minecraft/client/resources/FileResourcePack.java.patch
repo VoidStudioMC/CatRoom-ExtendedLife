@@ -1,0 +1,20 @@
+--- original/net/minecraft/client/resources/FileResourcePack.java
++++ modified/net/minecraft/client/resources/FileResourcePack.java
+@@ -84,11 +84,12 @@
+         return set;
+     }
+ 
+-    @Override
+-    protected void finalize() throws Throwable {
+-        this.close();
+-        super.finalize();
+-    }
++//    @Override
++//    protected void finalize() throws Throwable
++//    {
++//        this.close();
++//        super.finalize();
++//    }
+ 
+     @Override
+     public void close() throws IOException {

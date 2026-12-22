@@ -1,0 +1,20 @@
+--- original/net/minecraft/network/play/server/SPacketWindowItems.java
++++ modified/net/minecraft/network/play/server/SPacketWindowItems.java
+@@ -21,7 +21,7 @@
+         this.windowId = p_i47317_1_;
+         this.itemStacks = NonNullList.withSize(p_i47317_2_.size(), ItemStack.EMPTY);
+ 
+-        for (int i = 0; i < this.itemStacks.size(); i++) {
++        for (int i = 0; i < this.itemStacks.size(); ++i) {
+             ItemStack itemstack = p_i47317_2_.get(i);
+             this.itemStacks.set(i, itemstack.copy());
+         }
+@@ -34,7 +34,7 @@
+         int i = buf.readShort();
+         this.itemStacks = NonNullList.withSize(i, ItemStack.EMPTY);
+ 
+-        for (int j = 0; j < i; j++) {
++        for (int j = 0; j < i; ++j) {
+             this.itemStacks.set(j, buf.readItemStack());
+         }
+     }

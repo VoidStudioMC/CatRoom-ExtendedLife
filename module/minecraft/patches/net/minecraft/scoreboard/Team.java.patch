@@ -1,0 +1,15 @@
+--- original/net/minecraft/scoreboard/Team.java
++++ modified/net/minecraft/scoreboard/Team.java
+@@ -11,7 +11,11 @@
+ public abstract class Team {
+     /** Same as == */
+     public boolean isSameTeam(@Nullable Team other) {
+-        return other == null ? false : this == other;
++        if (other == null) {
++            return false;
++        } else {
++            return this == other;
++        }
+     }
+ 
+     /** Retrieve the name by which this team is registered in the scoreboard */

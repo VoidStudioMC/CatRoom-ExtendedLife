@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/datafix/walkers/BlockEntityTag.java
++++ modified/net/minecraft/util/datafix/walkers/BlockEntityTag.java
+@@ -36,7 +36,7 @@
+             String s1 = getBlockEntityID(versionIn, s);
+             boolean flag;
+             if (s1 == null) {
+-                LOGGER.warn("Unable to resolve BlockEntity for ItemInstance: {}", s);
++               // LOGGER.warn("Unable to resolve BlockEntity for ItemInstance: {}", (Object)s); // CraftBukkit - Remove unnecessary warning (occurs when deserializing a Shulker Box item)
+                 flag = false;
+             } else {
+                 flag = !nbttagcompound1.hasKey("id");

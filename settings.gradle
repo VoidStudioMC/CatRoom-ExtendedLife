@@ -1,9 +1,15 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'CleanroomMC'
+            url = 'https://maven.cleanroommc.com'
+        }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'com.cleanroommc.cleanroomgradle.settings' version '0.17.1'
+}
+
 rootProject.name = 'CatRoomEF'
-
-include ':mcp'
-include ':minecraft'
-include ':catroom'
-
-project(":mcp").projectDir = file("projects/mcp")
-project(":minecraft").projectDir = file("projects/minecraft")
-project(":catroom").projectDir = file("projects/catroom")

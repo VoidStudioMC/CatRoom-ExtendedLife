@@ -1,0 +1,35 @@
+--- original/net/minecraft/util/registry/RegistryNamespacedDefaultedByKey.java
++++ modified/net/minecraft/util/registry/RegistryNamespacedDefaultedByKey.java
+@@ -41,14 +41,14 @@
+     @Override
+     public K getNameForObject(V value) {
+         K k = super.getNameForObject(value);
+-        return k == null ? this.defaultValueKey : k;
++        return (K)(k == null ? this.defaultValueKey : k);
+     }
+ 
+     @Nonnull
+     @Override
+     public V getObject(@Nullable K name) {
+         V v = super.getObject(name);
+-        return v == null ? this.defaultValue : v;
++        return (V)(v == null ? this.defaultValue : v);
+     }
+ 
+     /** Gets the object identified by the given ID. */
+@@ -56,13 +56,13 @@
+     @Override
+     public V getObjectById(int id) {
+         V v = super.getObjectById(id);
+-        return v == null ? this.defaultValue : v;
++        return (V)(v == null ? this.defaultValue : v);
+     }
+ 
+     @Nonnull
+     @Override
+     public V getRandomObject(Random random) {
+         V v = super.getRandomObject(random);
+-        return v == null ? this.defaultValue : v;
++        return (V)(v == null ? this.defaultValue : v);
+     }
+ }

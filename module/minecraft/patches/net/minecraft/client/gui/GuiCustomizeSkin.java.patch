@@ -1,0 +1,20 @@
+--- original/net/minecraft/client/gui/GuiCustomizeSkin.java
++++ modified/net/minecraft/client/gui/GuiCustomizeSkin.java
+@@ -36,7 +36,7 @@
+                         enumplayermodelparts
+                     )
+                 );
+-            i++;
++            ++i;
+         }
+ 
+         this.buttonList
+@@ -50,7 +50,7 @@
+                 )
+             );
+         if (++i % 2 == 1) {
+-            i++;
++            ++i;
+         }
+ 
+         this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 24 * (i >> 1), I18n.format("gui.done")));

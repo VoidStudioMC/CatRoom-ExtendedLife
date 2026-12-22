@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/util/SearchTree.java
++++ modified/net/minecraft/client/util/SearchTree.java
+@@ -137,7 +137,7 @@
+                 i = Integer.compare(this.numbers.getInt(this.left), this.numbers.getInt(this.right));
+             }
+ 
+-            T t = i <= 0 ? this.left : this.right;
++                T t = (T)(i <= 0 ? this.left : this.right);
+             if (i <= 0) {
+                 this.left = this.leftItr.hasNext() ? this.leftItr.next() : null;
+             }

@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/ScreenChatOptions.java
++++ modified/net/minecraft/client/gui/ScreenChatOptions.java
+@@ -64,7 +64,7 @@
+                 }
+             }
+ 
+-            i++;
++            ++i;
+         }
+ 
+         this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 144, I18n.format("gui.done")));

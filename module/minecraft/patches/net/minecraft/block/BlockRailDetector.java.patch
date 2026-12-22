@@ -1,0 +1,25 @@
+--- original/net/minecraft/block/BlockRailDetector.java
++++ modified/net/minecraft/block/BlockRailDetector.java
+@@ -107,6 +107,13 @@
+             flag1 = true;
+         }
+ 
++        if (flag != flag1) {
++            org.bukkit.block.Block block = worldIn.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ());
++            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, flag ? 15 : 0, flag1 ? 15 : 0);
++            worldIn.getServer().getPluginManager().callEvent(eventRedstone);
++            flag1 = eventRedstone.getNewCurrent() > 0;
++        }
++
+         if (flag1 && !flag) {
+             worldIn.setBlockState(pos, state.withProperty(POWERED, true), 3);
+             this.updateConnectedRails(worldIn, pos, state, true);
+@@ -163,6 +170,8 @@
+     @Override
+     public int getComparatorInputOverride(IBlockState blockState, World worldIn, BlockPos pos) {
+         if (blockState.getValue(POWERED)) {
++            List<EntityMinecart> carts = this.findMinecarts(worldIn, pos, EntityMinecart.class);
++            if (!carts.isEmpty() && carts.getFirst().getComparatorLevel() > -1) return carts.getFirst().getComparatorLevel();
+             List<EntityMinecartCommandBlock> list = this.findMinecarts(worldIn, pos, EntityMinecartCommandBlock.class);
+             if (!list.isEmpty()) {
+                 return list.get(0).getCommandBlockLogic().getSuccessCount();

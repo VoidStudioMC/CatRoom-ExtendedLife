@@ -1,0 +1,61 @@
+--- original/net/minecraft/inventory/ContainerBeacon.java
++++ modified/net/minecraft/inventory/ContainerBeacon.java
+@@ -12,7 +12,11 @@
+     /** This beacon's slot where you put in Emerald, Diamond, Gold or Iron Ingot. */
+     private final ContainerBeacon.BeaconSlot beaconSlot;
+ 
++    private org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView bukkitEntity = null;
++    private net.minecraft.entity.player.InventoryPlayer player;
++
+     public ContainerBeacon(IInventory playerInventory, IInventory tileBeaconIn) {
++        player = (net.minecraft.entity.player.InventoryPlayer) playerInventory; // CraftBukkit - TODO: check this
+         this.tileBeacon = tileBeaconIn;
+         this.beaconSlot = new ContainerBeacon.BeaconSlot(tileBeaconIn, 0, 136, 110);
+         this.addSlotToContainer(this.beaconSlot);
+@@ -61,6 +65,7 @@
+     /** Determines whether supplied player can use this container */
+     @Override
+     public boolean canInteractWith(EntityPlayer playerIn) {
++        if (!this.checkReachable) return true;
+         return this.tileBeacon.isUsableByPlayer(playerIn);
+     }
+ 
+@@ -78,10 +83,8 @@
+                 }
+ 
+                 slot.onSlotChange(itemstack1, itemstack);
+-            } else if (!this.beaconSlot.getHasStack() && this.beaconSlot.isItemValid(itemstack1) && itemstack1.getCount() == 1) {
+-                if (!this.mergeItemStack(itemstack1, 0, 1, false)) {
+-                    return ItemStack.EMPTY;
+-                }
++            } else if (this.mergeItemStack(itemstack1, 0, 1, false)) { //Forge Fix Shift Clicking in beacons with stacks larger then 1.
++                return ItemStack.EMPTY;
+             } else if (index >= 1 && index < 28) {
+                 if (!this.mergeItemStack(itemstack1, 28, 37, false)) {
+                     return ItemStack.EMPTY;
+@@ -118,8 +121,7 @@
+         /** Check if the stack is allowed to be placed in this slot, used for armor slots as well as furnace fuel. */
+         @Override
+         public boolean isItemValid(ItemStack stack) {
+-            Item item = stack.getItem();
+-            return item == Items.EMERALD || item == Items.DIAMOND || item == Items.GOLD_INGOT || item == Items.IRON_INGOT;
++            return stack.getItem().isBeaconPayment(stack);
+         }
+ 
+         /** Returns the maximum stack size for a given slot (usually the same as getInventoryStackLimit(), but 1 in the case of armor slots) */
+@@ -128,4 +130,15 @@
+             return 1;
+         }
+     }
++
++    @Override
++    public org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView getBukkitView() {
++        if (bukkitEntity != null) {
++            return bukkitEntity;
++        }
++
++        org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventory inventory = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryBeacon(this.tileBeacon); // CatServer
++        bukkitEntity = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView(this.player.player.getBukkitEntity(), inventory, this);
++        return bukkitEntity;
++    }
+ }

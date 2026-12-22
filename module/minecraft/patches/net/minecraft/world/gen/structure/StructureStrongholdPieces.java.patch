@@ -1,0 +1,142 @@
+--- original/net/minecraft/world/gen/structure/StructureStrongholdPieces.java
++++ modified/net/minecraft/world/gen/structure/StructureStrongholdPieces.java
+@@ -93,7 +93,7 @@
+                 flag = true;
+             }
+ 
+-            totalWeight = totalWeight + structurestrongholdpieces$pieceweight.pieceWeight;
++            totalWeight += structurestrongholdpieces$pieceweight.pieceWeight;
+         }
+ 
+         return flag;
+@@ -186,7 +186,7 @@
+         int j = 0;
+ 
+         while (j < 5) {
+-            j++;
++            ++j;
+             int i = p_175955_2_.nextInt(totalWeight);
+ 
+             for (StructureStrongholdPieces.PieceWeight structurestrongholdpieces$pieceweight : structurePieceList) {
+@@ -207,7 +207,7 @@
+                         p_175955_7_
+                     );
+                     if (structurestrongholdpieces$stronghold1 != null) {
+-                        structurestrongholdpieces$pieceweight.instancesSpawned++;
++                        ++structurestrongholdpieces$pieceweight.instancesSpawned;
+                         p_175955_0_.lastPlaced = structurestrongholdpieces$pieceweight;
+                         if (!structurestrongholdpieces$pieceweight.canSpawnMoreStructures()) {
+                             structurePieceList.remove(structurestrongholdpieces$pieceweight);
+@@ -322,7 +322,7 @@
+             this.setBlockState(worldIn, Blocks.STONE_SLAB.getStateFromMeta(BlockStoneSlab.EnumType.SMOOTHBRICK.getMetadata()), 3, 2, 2, structureBoundingBoxIn);
+             this.setBlockState(worldIn, Blocks.STONE_SLAB.getStateFromMeta(BlockStoneSlab.EnumType.SMOOTHBRICK.getMetadata()), 3, 2, 4, structureBoundingBoxIn);
+ 
+-            for (int i = 2; i <= 4; i++) {
++                for (int i = 2; i <= 4; ++i) {
+                 this.setBlockState(worldIn, Blocks.STONE_SLAB.getStateFromMeta(BlockStoneSlab.EnumType.SMOOTHBRICK.getMetadata()), 2, 1, i, structureBoundingBoxIn);
+             }
+ 
+@@ -375,7 +375,7 @@
+             }
+ 
+             if (structurecomponent.getBoundingBox().minY == structureboundingbox.minY) {
+-                for (int j = 3; j >= 1; j--) {
++                    for (int j = 3; j >= 1; --j) {
+                     structureboundingbox = StructureBoundingBox.getComponentToAddBoundingBox(p_175869_2_, p_175869_3_, p_175869_4_, -1, -1, 0, 5, 5, j - 1, p_175869_5_);
+                     if (!structurecomponent.getBoundingBox().intersectsWith(structureboundingbox)) {
+                         return StructureBoundingBox.getComponentToAddBoundingBox(p_175869_2_, p_175869_3_, p_175869_4_, -1, -1, 0, 5, 5, j, p_175869_5_);
+@@ -393,14 +393,14 @@
+                 return false;
+             }
+ 
+-            for (int i = 0; i < this.steps; i++) {
++                for (int i = 0; i < this.steps; ++i) {
+                 this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 0, 0, i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 1, 0, i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 2, 0, i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 3, 0, i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 4, 0, i, structureBoundingBoxIn);
+ 
+-                for (int j = 1; j <= 3; j++) {
++                    for (int j = 1; j <= 3; ++j) {
+                     this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 0, j, i, structureBoundingBoxIn);
+                     this.setBlockState(worldIn, Blocks.AIR.getDefaultState(), 1, j, i, structureBoundingBoxIn);
+                     this.setBlockState(worldIn, Blocks.AIR.getDefaultState(), 2, j, i, structureBoundingBoxIn);
+@@ -705,7 +705,7 @@
+             int j = 1;
+             int k = 12;
+ 
+-            for (int l = 1; l <= 13; l++) {
++                for (int l = 1; l <= 13; ++l) {
+                 if ((l - 1) % 4 == 0) {
+                     this.fillWithBlocks(
+                         worldIn, structureBoundingBoxIn, 1, 1, l, 1, 4, l, Blocks.PLANKS.getDefaultState(), Blocks.PLANKS.getDefaultState(), false
+@@ -940,7 +940,7 @@
+             this.fillWithRandomizedBlocks(worldIn, structureBoundingBoxIn, 4, 2, 6, 6, 2, 7, false, randomIn, StructureStrongholdPieces.STRONGHOLD_STONES);
+             this.fillWithRandomizedBlocks(worldIn, structureBoundingBoxIn, 4, 3, 7, 6, 3, 7, false, randomIn, StructureStrongholdPieces.STRONGHOLD_STONES);
+ 
+-            for (int k = 4; k <= 6; k++) {
++                for (int k = 4; k <= 6; ++k) {
+                 this.setBlockState(worldIn, iblockstate3, k, 1, 4, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, iblockstate3, k, 2, 5, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, iblockstate3, k, 3, 6, structureBoundingBoxIn);
+@@ -953,7 +953,7 @@
+             boolean flag = true;
+             boolean[] aboolean = new boolean[12];
+ 
+-            for (int l = 0; l < aboolean.length; l++) {
++                for (int l = 0; l < aboolean.length; ++l) {
+                 aboolean[l] = randomIn.nextFloat() > 0.9F;
+                 flag &= aboolean[l];
+             }
+@@ -1193,7 +1193,7 @@
+                     this.setBlockState(worldIn, Blocks.STONE_SLAB.getDefaultState(), 5, 1, 6, structureBoundingBoxIn);
+                     break;
+                 case 1:
+-                    for (int i1 = 0; i1 < 5; i1++) {
++                        for (int i1 = 0; i1 < 5; ++i1) {
+                         this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 3, 1, 3 + i1, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 7, 1, 3 + i1, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.STONEBRICK.getDefaultState(), 3 + i1, 1, 3, structureBoundingBoxIn);
+@@ -1206,12 +1206,12 @@
+                     this.setBlockState(worldIn, Blocks.FLOWING_WATER.getDefaultState(), 5, 4, 5, structureBoundingBoxIn);
+                     break;
+                 case 2:
+-                    for (int i = 1; i <= 9; i++) {
++                        for (int i = 1; i <= 9; ++i) {
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 1, 3, i, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 9, 3, i, structureBoundingBoxIn);
+                     }
+ 
+-                    for (int j = 1; j <= 9; j++) {
++                        for (int j = 1; j <= 9; ++j) {
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), j, 3, 1, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), j, 3, 9, structureBoundingBoxIn);
+                     }
+@@ -1225,7 +1225,7 @@
+                     this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 4, 3, 5, structureBoundingBoxIn);
+                     this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 6, 3, 5, structureBoundingBoxIn);
+ 
+-                    for (int k = 1; k <= 3; k++) {
++                        for (int k = 1; k <= 3; ++k) {
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 4, k, 4, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 6, k, 4, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.COBBLESTONE.getDefaultState(), 4, k, 6, structureBoundingBoxIn);
+@@ -1234,7 +1234,7 @@
+ 
+                     this.setBlockState(worldIn, Blocks.TORCH.getDefaultState(), 5, 3, 5, structureBoundingBoxIn);
+ 
+-                    for (int l = 2; l <= 8; l++) {
++                        for (int l = 2; l <= 8; ++l) {
+                         this.setBlockState(worldIn, Blocks.PLANKS.getDefaultState(), 2, 3, l, structureBoundingBoxIn);
+                         this.setBlockState(worldIn, Blocks.PLANKS.getDefaultState(), 3, 3, l, structureBoundingBoxIn);
+                         if (l <= 3 || l >= 7) {
+@@ -1415,7 +1415,7 @@
+             this.placeDoor(worldIn, randomIn, structureBoundingBoxIn, StructureStrongholdPieces.Stronghold.Door.OPENING, 1, 1, 7);
+             IBlockState iblockstate = Blocks.STONE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.SOUTH);
+ 
+-            for (int i = 0; i < 6; i++) {
++                for (int i = 0; i < 6; ++i) {
+                 this.setBlockState(worldIn, iblockstate, 1, 6 - i, 1 + i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, iblockstate, 2, 6 - i, 1 + i, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, iblockstate, 3, 6 - i, 1 + i, structureBoundingBoxIn);

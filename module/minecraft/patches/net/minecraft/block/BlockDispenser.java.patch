@@ -1,0 +1,11 @@
+--- original/net/minecraft/block/BlockDispenser.java
++++ modified/net/minecraft/block/BlockDispenser.java
+@@ -110,7 +110,7 @@
+         return true;
+     }
+ 
+-    protected void dispense(World worldIn, BlockPos pos) {
++    public void dispense(World worldIn, BlockPos pos) {
+         BlockSourceImpl blocksourceimpl = new BlockSourceImpl(worldIn, pos);
+         TileEntityDispenser tileentitydispenser = blocksourceimpl.getBlockTileEntity();
+         if (tileentitydispenser != null) {

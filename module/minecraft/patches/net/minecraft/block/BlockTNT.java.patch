@@ -1,0 +1,13 @@
+--- original/net/minecraft/block/BlockTNT.java
++++ modified/net/minecraft/block/BlockTNT.java
+@@ -123,6 +123,10 @@
+         if (!worldIn.isRemote && entityIn instanceof EntityArrow) {
+             EntityArrow entityarrow = (EntityArrow)entityIn;
+             if (entityarrow.isBurning()) {
++                if (org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callEntityChangeBlockEvent(entityarrow, pos, Blocks.AIR, 0).isCancelled()) {
++                    return;
++                }
++
+                 this.explode(
+                     worldIn,
+                     pos,

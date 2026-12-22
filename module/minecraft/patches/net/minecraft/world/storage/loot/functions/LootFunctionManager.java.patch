@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/storage/loot/functions/LootFunctionManager.java
++++ modified/net/minecraft/world/storage/loot/functions/LootFunctionManager.java
+@@ -44,7 +44,7 @@
+     }
+ 
+     public static <T extends LootFunction> LootFunction.Serializer<T> getSerializerFor(T functionClass) {
+-        LootFunction.Serializer<T> serializer = (LootFunction.Serializer<T>)CLASS_TO_SERIALIZER_MAP.get(functionClass.getClass());
++        LootFunction.Serializer<T> serializer = (LootFunction.Serializer<T>) CLASS_TO_SERIALIZER_MAP.get(functionClass.getClass());
+         if (serializer == null) {
+             throw new IllegalArgumentException("Unknown loot item function " + functionClass);
+         } else {

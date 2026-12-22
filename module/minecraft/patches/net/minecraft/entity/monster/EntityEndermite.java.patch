@@ -1,0 +1,20 @@
+--- original/net/minecraft/entity/monster/EntityEndermite.java
++++ modified/net/minecraft/entity/monster/EntityEndermite.java
+@@ -144,7 +144,7 @@
+     public void onLivingUpdate() {
+         super.onLivingUpdate();
+         if (this.world.isRemote) {
+-            for (int i = 0; i < 2; i++) {
++            for (int i = 0; i < 2; ++i) {
+                 this.world
+                     .spawnParticle(
+                         EnumParticleTypes.PORTAL,
+@@ -158,7 +158,7 @@
+             }
+         } else {
+             if (!this.isNoDespawnRequired()) {
+-                this.lifetime++;
++                ++this.lifetime;
+             }
+ 
+             if (this.lifetime >= 2400) {

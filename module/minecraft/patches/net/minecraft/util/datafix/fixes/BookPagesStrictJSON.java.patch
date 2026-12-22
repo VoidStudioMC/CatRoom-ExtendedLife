@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/datafix/fixes/BookPagesStrictJSON.java
++++ modified/net/minecraft/util/datafix/fixes/BookPagesStrictJSON.java
+@@ -23,7 +23,7 @@
+             if (nbttagcompound.hasKey("pages", 9)) {
+                 NBTTagList nbttaglist = nbttagcompound.getTagList("pages", 8);
+ 
+-                for (int i = 0; i < nbttaglist.tagCount(); i++) {
++                for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                     String s = nbttaglist.getStringTagAt(i);
+                     ITextComponent itextcomponent = null;
+                     if (!"null".equals(s) && !StringUtils.isNullOrEmpty(s)) {

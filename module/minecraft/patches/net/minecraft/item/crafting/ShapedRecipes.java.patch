@@ -1,0 +1,154 @@
+--- original/net/minecraft/item/crafting/ShapedRecipes.java
++++ modified/net/minecraft/item/crafting/ShapedRecipes.java
+@@ -20,7 +20,7 @@
+ import net.minecraft.util.ResourceLocation;
+ import net.minecraft.world.World;
+ 
+-public class ShapedRecipes implements IRecipe {
++public class ShapedRecipes extends net.minecraftforge.registries.IForgeRegistryEntry.Impl<IRecipe> implements net.minecraftforge.common.crafting.IShapedRecipe {
+     /** How many horizontal slots this recipe is wide. */
+     public final int recipeWidth;
+     /** How many vertical slots this recipe uses. */
+@@ -31,6 +31,8 @@
+     private final ItemStack recipeOutput;
+     private final String group;
+ 
++    public ResourceLocation key;
++
+     public ShapedRecipes(String group, int width, int height, NonNullList<Ingredient> ingredients, ItemStack result) {
+         this.group = group;
+         this.recipeWidth = width;
+@@ -39,7 +41,6 @@
+         this.recipeOutput = result;
+     }
+ 
+-    /** Recipes with equal group are combined into one button in the recipe book */
+     @Override
+     public String getGroup() {
+         return this.group;
+@@ -57,9 +58,8 @@
+ 
+         for (int i = 0; i < nonnulllist.size(); i++) {
+             ItemStack itemstack = inv.getStackInSlot(i);
+-            if (itemstack.getItem().hasContainerItem()) {
+-                nonnulllist.set(i, new ItemStack(itemstack.getItem().getContainerItem()));
+-            }
++
++            nonnulllist.set(i, net.minecraftforge.common.ForgeHooks.getContainerItem(itemstack));
+         }
+ 
+         return nonnulllist;
+@@ -70,7 +70,6 @@
+         return this.recipeItems;
+     }
+ 
+-    /** Used to determine if this recipe can fit in a grid of the given width/height */
+     @Override
+     public boolean canFit(int width, int height) {
+         return width >= this.recipeWidth && height >= this.recipeHeight;
+@@ -79,8 +78,8 @@
+     /** Used to check if a recipe matches current crafting inventory */
+     @Override
+     public boolean matches(InventoryCrafting inv, World worldIn) {
+-        for (int i = 0; i <= 3 - this.recipeWidth; i++) {
+-            for (int j = 0; j <= 3 - this.recipeHeight; j++) {
++        for (int i = 0; i <= inv.getWidth() - this.recipeWidth; ++i) {
++            for (int j = 0; j <= inv.getHeight() - this.recipeHeight; ++j) {
+                 if (this.checkMatch(inv, i, j, true)) {
+                     return true;
+                 }
+@@ -96,8 +95,8 @@
+ 
+     /** Checks if the region of a crafting inventory is match for the recipe. */
+     private boolean checkMatch(InventoryCrafting craftingInventory, int p_77573_2_, int p_77573_3_, boolean p_77573_4_) {
+-        for (int i = 0; i < 3; i++) {
+-            for (int j = 0; j < 3; j++) {
++        for (int i = 0; i < craftingInventory.getWidth(); ++i) {
++            for (int j = 0; j < craftingInventory.getHeight(); ++j) {
+                 int k = i - p_77573_2_;
+                 int l = j - p_77573_3_;
+                 Ingredient ingredient = Ingredient.EMPTY;
+@@ -315,4 +314,83 @@
+         int j = useCount ? JsonUtils.getInt(json, "count", 1) : 1;
+         return new ItemStack(item, j, i);
+     }
++
++    @Override
++    public org.bukkit.inventory.Recipe toBukkitRecipe() {
++        // CatServer start - handle special custom recipe
++        if (this.recipeHeight < 1 || this.recipeHeight > 3 || this.recipeWidth < 1 || this.recipeWidth > 3) {
++            return new catserver.server.inventory.CustomModRecipe(this, this.getRegistryName());
++        }
++        // CatServer end
++        org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack result = org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asCraftMirror(this.recipeOutput);
++        org.bukkit.craftbukkit.v1_12_R1.inventory.CraftShapedRecipe recipe = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftShapedRecipe(result, this);
++        switch (this.recipeHeight) {
++            case 1:
++                switch (this.recipeWidth) {
++                    case 1:
++                        recipe.shape("a");
++                        break;
++                    case 2:
++                        recipe.shape("ab");
++                        break;
++                    case 3:
++                        recipe.shape("abc");
++                        break;
++                }
++                break;
++            case 2:
++                switch (this.recipeWidth) {
++                    case 1:
++                        recipe.shape("a","b");
++                        break;
++                    case 2:
++                        recipe.shape("ab","cd");
++                        break;
++                    case 3:
++                        recipe.shape("abc","def");
++                        break;
++                }
++                break;
++            case 3:
++                switch (this.recipeWidth) {
++                    case 1:
++                        recipe.shape("a","b","c");
++                        break;
++                    case 2:
++                        recipe.shape("ab","cd","ef");
++                        break;
++                    case 3:
++                        recipe.shape("abc","def","ghi");
++                        break;
++                }
++                break;
++        }
++        char c = 'a';
++        for (Ingredient list : this.recipeItems) {
++            if (list != null) { // CatServer - get recipe from OreDictionary
++                ItemStack[] matchingStacks = list.getMatchingStacks();
++                if (matchingStacks.length > 0) {
++                    net.minecraft.item.ItemStack stack = matchingStacks[0];
++                    recipe.setIngredient(c, org.bukkit.craftbukkit.v1_12_R1.util.CraftMagicNumbers.getMaterial(stack.getItem()), (matchingStacks.length) > 1 ? 32767 : stack.getMetadata());
++                }
++            }
++            c++;
++        }
++        return recipe;
++    }
++
++    @Override
++    public void setKey(ResourceLocation key) {
++        this.key = key;
++    }
++
++    //================================================ FORGE START ================================================
++    @Override
++    public int getRecipeWidth() {
++        return this.getWidth();
++    }
++    @Override
++    public int getRecipeHeight() {
++        return this.getHeight();
++    }
+ }

@@ -1,0 +1,57 @@
+--- original/net/minecraft/entity/monster/EntityVex.java
++++ modified/net/minecraft/entity/monster/EntityVex.java
+@@ -35,6 +35,7 @@
+ import net.minecraft.world.storage.loot.LootTableList;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
++import org.bukkit.event.entity.EntityTargetEvent;
+ 
+ public class EntityVex extends EntityMob {
+     protected static final DataParameter<Byte> VEX_FLAGS = EntityDataManager.createKey(EntityVex.class, DataSerializers.BYTE);
+@@ -242,9 +243,11 @@
+         /** Returns whether the EntityAIBase should begin execution. */
+         @Override
+         public boolean shouldExecute() {
+-            return EntityVex.this.getAttackTarget() != null && !EntityVex.this.getMoveHelper().isUpdating() && EntityVex.this.rand.nextInt(7) == 0
+-                ? EntityVex.this.getDistanceSq(EntityVex.this.getAttackTarget()) > 4.0
+-                : false;
++            if (EntityVex.this.getAttackTarget() != null && !EntityVex.this.getMoveHelper().isUpdating() && EntityVex.this.rand.nextInt(7) == 0) {
++                return EntityVex.this.getDistanceSq(EntityVex.this.getAttackTarget()) > 4.0;
++            } else {
++                return false;
++            }
+         }
+ 
+         /** Returns whether an in-progress EntityAIBase should continue executing */
+@@ -305,7 +308,8 @@
+         /** Execute a one shot task or start executing a continuous task */
+         @Override
+         public void startExecuting() {
+-            EntityVex.this.setAttackTarget(EntityVex.this.owner.getAttackTarget());
++            // EntityVex.this.setAttackTarget(EntityVex.this.owner.getAttackTarget());
++            EntityVex.this.setGoalTarget(EntityVex.this.owner.getAttackTarget(), EntityTargetEvent.TargetReason.OWNER_ATTACKED_TARGET, true);
+             super.startExecuting();
+         }
+     }
+@@ -329,9 +333,9 @@
+                     EntityVex.this.motionY *= 0.5;
+                     EntityVex.this.motionZ *= 0.5;
+                 } else {
+-                    EntityVex.this.motionX = EntityVex.this.motionX + d0 / d3 * 0.05 * this.speed;
+-                    EntityVex.this.motionY = EntityVex.this.motionY + d1 / d3 * 0.05 * this.speed;
+-                    EntityVex.this.motionZ = EntityVex.this.motionZ + d2 / d3 * 0.05 * this.speed;
++                    EntityVex.this.motionX += d0 / d3 * 0.05 * this.speed;
++                    EntityVex.this.motionY += d1 / d3 * 0.05 * this.speed;
++                    EntityVex.this.motionZ += d2 / d3 * 0.05 * this.speed;
+                     if (EntityVex.this.getAttackTarget() == null) {
+                         EntityVex.this.rotationYaw = -((float)MathHelper.atan2(EntityVex.this.motionX, EntityVex.this.motionZ))
+                             * (180.0F / (float)Math.PI);
+@@ -372,7 +376,7 @@
+                 blockpos = new BlockPos(EntityVex.this);
+             }
+ 
+-            for (int i = 0; i < 3; i++) {
++            for (int i = 0; i < 3; ++i) {
+                 BlockPos blockpos1 = blockpos.add(
+                     EntityVex.this.rand.nextInt(15) - 7, EntityVex.this.rand.nextInt(11) - 5, EntityVex.this.rand.nextInt(15) - 7
+                 );

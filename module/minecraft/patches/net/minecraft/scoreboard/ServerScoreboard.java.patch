@@ -1,0 +1,174 @@
+--- original/net/minecraft/scoreboard/ServerScoreboard.java
++++ modified/net/minecraft/scoreboard/ServerScoreboard.java
+@@ -14,19 +14,19 @@
+ import net.minecraft.server.MinecraftServer;
+ 
+ public class ServerScoreboard extends Scoreboard {
+-    private final MinecraftServer server;
++    private final MinecraftServer scoreboardMCServer;
+     private final Set<ScoreObjective> addedObjectives = Sets.newHashSet();
+     private Runnable[] dirtyRunnables = new Runnable[0];
+ 
+     public ServerScoreboard(MinecraftServer mcServer) {
+-        this.server = mcServer;
++        this.scoreboardMCServer = mcServer;
+     }
+ 
+     @Override
+     public void onScoreUpdated(Score scoreIn) {
+         super.onScoreUpdated(scoreIn);
+         if (this.addedObjectives.contains(scoreIn.getObjective())) {
+-            this.server.getPlayerList().sendPacketToAllPlayers(new SPacketUpdateScore(scoreIn));
++            this.sendAll(new SPacketUpdateScore(scoreIn));
+         }
+ 
+         this.markSaveDataDirty();
+@@ -35,14 +35,14 @@
+     @Override
+     public void broadcastScoreUpdate(String scoreName) {
+         super.broadcastScoreUpdate(scoreName);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketUpdateScore(scoreName));
++        this.sendAll(new SPacketUpdateScore(scoreName));
+         this.markSaveDataDirty();
+     }
+ 
+     @Override
+     public void broadcastScoreUpdate(String scoreName, ScoreObjective objective) {
+         super.broadcastScoreUpdate(scoreName, objective);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketUpdateScore(scoreName, objective));
++        this.sendAll(new SPacketUpdateScore(scoreName, objective));
+         this.markSaveDataDirty();
+     }
+ 
+@@ -53,7 +53,7 @@
+         super.setObjectiveInDisplaySlot(objectiveSlot, objective);
+         if (scoreobjective != objective && scoreobjective != null) {
+             if (this.getObjectiveDisplaySlotCount(scoreobjective) > 0) {
+-                this.server.getPlayerList().sendPacketToAllPlayers(new SPacketDisplayObjective(objectiveSlot, objective));
++                this.sendAll(new SPacketDisplayObjective(objectiveSlot, objective));
+             } else {
+                 this.sendDisplaySlotRemovalPackets(scoreobjective);
+             }
+@@ -61,7 +61,7 @@
+ 
+         if (objective != null) {
+             if (this.addedObjectives.contains(objective)) {
+-                this.server.getPlayerList().sendPacketToAllPlayers(new SPacketDisplayObjective(objectiveSlot, objective));
++                this.sendAll(new SPacketDisplayObjective(objectiveSlot, objective));
+             } else {
+                 this.addObjective(objective);
+             }
+@@ -75,7 +75,7 @@
+     public boolean addPlayerToTeam(String player, String newTeam) {
+         if (super.addPlayerToTeam(player, newTeam)) {
+             ScorePlayerTeam scoreplayerteam = this.getTeam(newTeam);
+-            this.server.getPlayerList().sendPacketToAllPlayers(new SPacketTeams(scoreplayerteam, Arrays.asList(player), 3));
++            this.sendAll(new SPacketTeams(scoreplayerteam, Arrays.asList(player), 3));
+             this.markSaveDataDirty();
+             return true;
+         } else {
+@@ -87,7 +87,7 @@
+     @Override
+     public void removePlayerFromTeam(String username, ScorePlayerTeam playerTeam) {
+         super.removePlayerFromTeam(username, playerTeam);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketTeams(playerTeam, Arrays.asList(username), 4));
++        this.sendAll(new SPacketTeams(playerTeam, Arrays.asList(username), 4));
+         this.markSaveDataDirty();
+     }
+ 
+@@ -102,7 +102,7 @@
+     public void onObjectiveDisplayNameChanged(ScoreObjective objective) {
+         super.onObjectiveDisplayNameChanged(objective);
+         if (this.addedObjectives.contains(objective)) {
+-            this.server.getPlayerList().sendPacketToAllPlayers(new SPacketScoreboardObjective(objective, 2));
++            this.sendAll(new SPacketScoreboardObjective(objective, 2));
+         }
+ 
+         this.markSaveDataDirty();
+@@ -122,7 +122,7 @@
+     @Override
+     public void broadcastTeamCreated(ScorePlayerTeam playerTeam) {
+         super.broadcastTeamCreated(playerTeam);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketTeams(playerTeam, 0));
++        this.sendAll(new SPacketTeams(playerTeam, 0));
+         this.markSaveDataDirty();
+     }
+ 
+@@ -130,14 +130,14 @@
+     @Override
+     public void broadcastTeamInfoUpdate(ScorePlayerTeam playerTeam) {
+         super.broadcastTeamInfoUpdate(playerTeam);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketTeams(playerTeam, 2));
++        this.sendAll(new SPacketTeams(playerTeam, 2));
+         this.markSaveDataDirty();
+     }
+ 
+     @Override
+     public void broadcastTeamRemove(ScorePlayerTeam playerTeam) {
+         super.broadcastTeamRemove(playerTeam);
+-        this.server.getPlayerList().sendPacketToAllPlayers(new SPacketTeams(playerTeam, 1));
++        this.sendAll(new SPacketTeams(playerTeam, 1));
+         this.markSaveDataDirty();
+     }
+ 
+@@ -156,7 +156,7 @@
+         List<Packet<?>> list = Lists.newArrayList();
+         list.add(new SPacketScoreboardObjective(objective, 0));
+ 
+-        for (int i = 0; i < 19; i++) {
++        for (int i = 0; i < 19; ++i) {
+             if (this.getObjectiveInDisplaySlot(i) == objective) {
+                 list.add(new SPacketDisplayObjective(i, objective));
+             }
+@@ -172,7 +172,8 @@
+     public void addObjective(ScoreObjective objective) {
+         List<Packet<?>> list = this.getCreatePackets(objective);
+ 
+-        for (EntityPlayerMP entityplayermp : this.server.getPlayerList().getPlayers()) {
++        for (EntityPlayerMP entityplayermp : this.scoreboardMCServer.getPlayerList().getPlayers()) {
++            if (entityplayermp.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+             for (Packet<?> packet : list) {
+                 entityplayermp.connection.sendPacket(packet);
+             }
+@@ -185,7 +186,7 @@
+         List<Packet<?>> list = Lists.newArrayList();
+         list.add(new SPacketScoreboardObjective(p_96548_1_, 1));
+ 
+-        for (int i = 0; i < 19; i++) {
++        for (int i = 0; i < 19; ++i) {
+             if (this.getObjectiveInDisplaySlot(i) == p_96548_1_) {
+                 list.add(new SPacketDisplayObjective(i, p_96548_1_));
+             }
+@@ -197,7 +198,8 @@
+     public void sendDisplaySlotRemovalPackets(ScoreObjective p_96546_1_) {
+         List<Packet<?>> list = this.getDestroyPackets(p_96546_1_);
+ 
+-        for (EntityPlayerMP entityplayermp : this.server.getPlayerList().getPlayers()) {
++        for (EntityPlayerMP entityplayermp : this.scoreboardMCServer.getPlayerList().getPlayers()) {
++            if (entityplayermp.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+             for (Packet<?> packet : list) {
+                 entityplayermp.connection.sendPacket(packet);
+             }
+@@ -209,12 +211,20 @@
+     public int getObjectiveDisplaySlotCount(ScoreObjective p_96552_1_) {
+         int i = 0;
+ 
+-        for (int j = 0; j < 19; j++) {
++        for (int j = 0; j < 19; ++j) {
+             if (this.getObjectiveInDisplaySlot(j) == p_96552_1_) {
+-                i++;
++                ++i;
+             }
+         }
+ 
+         return i;
+     }
++
++    private void sendAll(Packet packet) {
++        for (EntityPlayerMP entityplayer : this.scoreboardMCServer.getPlayerList().getPlayers()) {
++            if (entityplayer.getBukkitEntity().getScoreboard().getHandle() == this) {
++                entityplayer.connection.sendPacket(packet);
++            }
++        }
++    }
+ }

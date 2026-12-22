@@ -1,0 +1,19 @@
+--- original/net/minecraft/entity/monster/EntitySkeleton.java
++++ modified/net/minecraft/entity/monster/EntitySkeleton.java
+@@ -54,7 +54,7 @@
+     /** Called when the mob's health reaches 0. */
+     @Override
+     public void onDeath(DamageSource cause) {
+-        super.onDeath(cause);
++        // super.onDeath(cause); // CraftBukkit - moved down
+         if (cause.getTrueSource() instanceof EntityCreeper) {
+             EntityCreeper entitycreeper = (EntityCreeper)cause.getTrueSource();
+             if (entitycreeper.getPowered() && entitycreeper.ableToCauseSkullDrop()) {
+@@ -62,6 +62,7 @@
+                 this.entityDropItem(new ItemStack(Items.SKULL, 1, 0), 0.0F);
+             }
+         }
++        super.onDeath(cause); // CraftBukkit - moved from above
+     }
+ 
+     @Override

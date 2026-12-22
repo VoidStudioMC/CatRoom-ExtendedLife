@@ -1,0 +1,76 @@
+--- original/net/minecraft/command/CommandTP.java
++++ modified/net/minecraft/command/CommandTP.java
+@@ -37,48 +37,40 @@
+     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+         if (args.length < 1) {
+             throw new WrongUsageException("commands.tp.usage");
+-        }
+-
+-        int i = 0;
+-        Entity entity;
+-        if (args.length != 2 && args.length != 4 && args.length != 6) {
+-            entity = getCommandSenderAsPlayer(sender);
+         } else {
+-            entity = getEntity(server, sender, args[0]);
+-            i = 1;
+-        }
++            int i = 0;
++            Entity entity;
+ 
+-        if (args.length == 1 || args.length == 2) {
+-            Entity entity1 = getEntity(server, sender, args[args.length - 1]);
+-            if (entity1.world != entity.world) {
+-                throw new CommandException("commands.tp.notSameDimension");
+-            }
+-
+-            entity.dismountRidingEntity();
+-            if (entity instanceof EntityPlayerMP) {
+-                ((EntityPlayerMP)entity)
+-                    .connection
+-                    .setPlayerLocation(entity1.posX, entity1.posY, entity1.posZ, entity1.rotationYaw, entity1.rotationPitch);
++            if (args.length != 2 && args.length != 4 && args.length != 6) {
++                entity = getCommandSenderAsPlayer(sender);
+             } else {
+-                entity.setLocationAndAngles(entity1.posX, entity1.posY, entity1.posZ, entity1.rotationYaw, entity1.rotationPitch);
++                entity = getEntity(server, sender, args[0]);
++                i = 1;
+             }
+ 
+-            notifyCommandListener(sender, this, "commands.tp.success", entity.getName(), entity1.getName());
+-        } else {
+-            if (args.length < i + 3) {
+-                throw new WrongUsageException("commands.tp.usage");
+-            }
++            if (args.length == 1 || args.length == 2) {
++                Entity entity1 = getEntity(server, sender, args[args.length - 1]);
+ 
+-            if (entity.world != null) {
+-                int j = i;
++                // CraftBukkit Start
++                // Use Bukkit teleport method in all cases. It has cross dimensional handling, events
++                if (entity.getBukkitEntity().teleport(entity1.getBukkitEntity(), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND)) {
++                    notifyCommandListener(sender, (ICommand)this, "commands.tp.success", entity.getName(), entity1.getName());
++                }
++                // CraftBukkit End
++            } else if (args.length < i + 3) {
++                throw new WrongUsageException("commands.tp.usage");
++            } else if (entity.world != null) {
+                 int k = 4096;
+-                CommandBase.CoordinateArg commandbase$coordinatearg = parseCoordinate(entity.posX, args[j++], true);
+-                CommandBase.CoordinateArg commandbase$coordinatearg1 = parseCoordinate(entity.posY, args[j++], -4096, 4096, false);
+-                CommandBase.CoordinateArg commandbase$coordinatearg2 = parseCoordinate(entity.posZ, args[j++], true);
++                int lvt_6_2_ = i + 1;
++                CommandBase.CoordinateArg commandbase$coordinatearg = parseCoordinate(entity.posX, args[i], true);
++                CommandBase.CoordinateArg commandbase$coordinatearg1 = parseCoordinate(entity.posY, args[lvt_6_2_++], -4096, 4096, false);
++                CommandBase.CoordinateArg commandbase$coordinatearg2 = parseCoordinate(entity.posZ, args[lvt_6_2_++], true);
+                 CommandBase.CoordinateArg commandbase$coordinatearg3 = parseCoordinate(
+-                    entity.rotationYaw, args.length > j ? args[j++] : "~", false
++                            entity.rotationYaw, args.length > lvt_6_2_ ? args[lvt_6_2_++] : "~", false
+                 );
+-                CommandBase.CoordinateArg commandbase$coordinatearg4 = parseCoordinate(entity.rotationPitch, args.length > j ? args[j] : "~", false);
++                CommandBase.CoordinateArg commandbase$coordinatearg4 = parseCoordinate(
++                            entity.rotationPitch, args.length > lvt_6_2_ ? args[lvt_6_2_] : "~", false
++                        );
+                 teleportEntityToCoordinates(
+                     entity,
+                     commandbase$coordinatearg,

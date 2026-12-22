@@ -1,0 +1,10 @@
+--- original/net/minecraft/server/management/UserListOps.java
++++ modified/net/minecraft/server/management/UserListOps.java
+@@ -39,6 +39,7 @@
+ 
+     /** Gets the key value for the given object */
+     protected String getObjectKey(GameProfile obj) {
++        if (obj == null || obj.getId() == null) return "invalid"; // CatServer - handle GameProfiles with no ID
+         return obj.getId().toString();
+     }
+ 

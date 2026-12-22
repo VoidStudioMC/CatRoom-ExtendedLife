@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/model/ModelWither.java
++++ modified/net/minecraft/client/model/ModelWither.java
+@@ -74,7 +74,7 @@
+     public void setLivingAnimations(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTickTime) {
+         EntityWither entitywither = (EntityWither)entitylivingbaseIn;
+ 
+-        for (int i = 1; i < 3; i++) {
++        for (int i = 1; i < 3; ++i) {
+             this.heads[i].rotateAngleY = (entitywither.getHeadYRotation(i - 1) - entitylivingbaseIn.renderYawOffset) * (float) (Math.PI / 180.0);
+             this.heads[i].rotateAngleX = entitywither.getHeadXRotation(i - 1) * (float) (Math.PI / 180.0);
+         }

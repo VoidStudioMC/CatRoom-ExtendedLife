@@ -1,0 +1,21 @@
+--- original/net/minecraft/server/management/UserList.java
++++ modified/net/minecraft/server/management/UserList.java
+@@ -133,13 +133,17 @@
+     }
+ 
+     protected UserListEntry<K> createEntry(JsonObject entryData) {
+-        return new UserListEntry<>(null, entryData);
++        return new UserListEntry<>((K)null, entryData);
+     }
+ 
+     protected Map<String, V> getValues() {
+         return this.values;
+     }
+ 
++    public Collection<V> getValuesCB() {
++        return this.values.values();
++    }
++
+     public void writeChanges() throws IOException {
+         Collection<V> collection = this.values.values();
+         String s = this.gson.toJson(collection);

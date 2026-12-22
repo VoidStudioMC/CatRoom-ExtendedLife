@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/audio/ElytraSound.java
++++ modified/net/minecraft/client/audio/ElytraSound.java
+@@ -23,7 +23,7 @@
+     /** Like the old updateEntity(), except more generic. */
+     @Override
+     public void update() {
+-        this.time++;
++        ++this.time;
+         if (!this.player.isDead && (this.time <= 20 || this.player.isElytraFlying())) {
+             this.xPosF = (float)this.player.posX;
+             this.yPosF = (float)this.player.posY;

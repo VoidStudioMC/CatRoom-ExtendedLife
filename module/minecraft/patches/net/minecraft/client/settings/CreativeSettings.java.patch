@@ -1,0 +1,29 @@
+--- original/net/minecraft/client/settings/CreativeSettings.java
++++ modified/net/minecraft/client/settings/CreativeSettings.java
+@@ -20,7 +20,7 @@
+         this.minecraft = minecraftIn;
+         this.dataFile = new File(dataDir, "hotbar.nbt");
+ 
+-        for (int i = 0; i < 9; i++) {
++        for (int i = 0; i < 9; ++i) {
+             this.hotbarSnapshots[i] = new HotbarSnapshot();
+         }
+ 
+@@ -34,7 +34,7 @@
+                 return;
+             }
+ 
+-            for (int i = 0; i < 9; i++) {
++            for (int i = 0; i < 9; ++i) {
+                 this.hotbarSnapshots[i].fromTag(nbttagcompound.getTagList(String.valueOf(i), 10));
+             }
+         } catch (Exception exception) {
+@@ -46,7 +46,7 @@
+         try {
+             NBTTagCompound nbttagcompound = new NBTTagCompound();
+ 
+-            for (int i = 0; i < 9; i++) {
++            for (int i = 0; i < 9; ++i) {
+                 nbttagcompound.setTag(String.valueOf(i), this.hotbarSnapshots[i].createTag());
+             }
+ 

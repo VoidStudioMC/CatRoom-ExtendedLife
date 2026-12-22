@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/text/TextComponentUtils.java
++++ modified/net/minecraft/util/text/TextComponentUtils.java
+@@ -49,7 +49,7 @@
+ 
+             Object[] aobject = ((TextComponentTranslation)component).getFormatArgs();
+ 
+-            for (int i = 0; i < aobject.length; i++) {
++            for (int i = 0; i < aobject.length; ++i) {
+                 Object object = aobject[i];
+                 if (object instanceof ITextComponent) {
+                     aobject[i] = processComponent(commandSender, (ITextComponent)object, entityIn);

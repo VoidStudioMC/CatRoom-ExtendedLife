@@ -1,0 +1,10 @@
+--- original/net/minecraft/entity/ai/EntityAILookAtVillager.java
++++ modified/net/minecraft/entity/ai/EntityAILookAtVillager.java
+@@ -54,6 +54,6 @@
+     @Override
+     public void updateTask() {
+         this.ironGolem.getLookHelper().setLookPositionWithEntity(this.villager, 30.0F, 30.0F);
+-        this.lookTime--;
++        --this.lookTime;
+     }
+ }

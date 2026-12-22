@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/inventory/GuiShulkerBox.java
++++ modified/net/minecraft/client/gui/inventory/GuiShulkerBox.java
+@@ -19,7 +19,7 @@
+         super(new ContainerShulkerBox(playerInventoryIn, inventoryIn, Minecraft.getMinecraft().player));
+         this.playerInventory = playerInventoryIn;
+         this.inventory = inventoryIn;
+-        this.ySize++;
++        ++this.ySize;
+     }
+ 
+     /** Draws the screen and all the components in it. */

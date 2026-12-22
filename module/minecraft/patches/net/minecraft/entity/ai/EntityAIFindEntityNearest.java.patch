@@ -1,0 +1,25 @@
+--- original/net/minecraft/entity/ai/EntityAIFindEntityNearest.java
++++ modified/net/minecraft/entity/ai/EntityAIFindEntityNearest.java
+@@ -76,15 +76,18 @@
+         }
+ 
+         double d0 = this.getFollowRange();
+-        return this.mob.getDistanceSq(entitylivingbase) > d0 * d0
+-            ? false
+-            : !(entitylivingbase instanceof EntityPlayerMP) || !((EntityPlayerMP)entitylivingbase).interactionManager.isCreative();
++
++        if (this.mob.getDistanceSq(entitylivingbase) > d0 * d0) {
++            return false;
++        } else {
++            return !(entitylivingbase instanceof EntityPlayerMP) || !((EntityPlayerMP)entitylivingbase).interactionManager.isCreative();
++        }
+     }
+ 
+     /** Execute a one shot task or start executing a continuous task */
+     @Override
+     public void startExecuting() {
+-        this.mob.setAttackTarget(this.target);
++        this.mob.setGoalTarget(this.target, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY, true);
+         super.startExecuting();
+     }
+ 

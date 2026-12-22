@@ -1,0 +1,14 @@
+--- original/net/minecraft/item/ItemPickaxe.java
++++ modified/net/minecraft/item/ItemPickaxe.java
+@@ -74,8 +74,10 @@
+             Material material = blockIn.getMaterial();
+             if (material == Material.ROCK) {
+                 return true;
++            } else if (material == Material.IRON) {
++                return true;
+             } else {
+-                return material == Material.IRON ? true : material == Material.ANVIL;
++                return material == Material.ANVIL;
+             }
+         } else {
+             return this.toolMaterial.getHarvestLevel() >= 2;

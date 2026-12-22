@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAIPlay.java
++++ modified/net/minecraft/entity/ai/EntityAIPlay.java
+@@ -79,7 +79,7 @@
+     /** Keep ticking a continuous task that has already been started */
+     @Override
+     public void updateTask() {
+-        this.playTime--;
++        --this.playTime;
+         if (this.targetVillager != null) {
+             if (this.villager.getDistanceSq(this.targetVillager) > 4.0) {
+                 this.villager.getNavigator().tryMoveToEntityLiving(this.targetVillager, this.speed);

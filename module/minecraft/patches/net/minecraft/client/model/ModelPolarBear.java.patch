@@ -1,0 +1,23 @@
+--- original/net/minecraft/client/model/ModelPolarBear.java
++++ modified/net/minecraft/client/model/ModelPolarBear.java
+@@ -37,14 +37,14 @@
+         this.leg4 = new ModelRenderer(this, 50, 40);
+         this.leg4.addBox(-2.0F, 0.0F, -2.0F, 4, 10, 6, 0.0F);
+         this.leg4.setRotationPoint(2.5F, 14.0F, -7.0F);
+-        this.leg1.rotationPointX--;
+-        this.leg2.rotationPointX++;
++        --this.leg1.rotationPointX;
++        ++this.leg2.rotationPointX;
+         this.leg1.rotationPointZ += 0.0F;
+         this.leg2.rotationPointZ += 0.0F;
+-        this.leg3.rotationPointX--;
+-        this.leg4.rotationPointX++;
+-        this.leg3.rotationPointZ--;
+-        this.leg4.rotationPointZ--;
++        --this.leg3.rotationPointX;
++        ++this.leg4.rotationPointX;
++        --this.leg3.rotationPointZ;
++        --this.leg4.rotationPointZ;
+         this.childZOffset += 2.0F;
+     }
+ 

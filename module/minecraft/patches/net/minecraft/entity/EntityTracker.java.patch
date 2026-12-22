@@ -1,0 +1,78 @@
+--- original/net/minecraft/entity/EntityTracker.java
++++ modified/net/minecraft/entity/EntityTracker.java
+@@ -54,13 +54,13 @@
+     /** List of tracked entities, used for iteration operations on tracked entities. */
+     private final Set<EntityTrackerEntry> entries = Sets.newHashSet();
+     /** Used for identity lookup of tracked entities. */
+-    private final IntHashMap<EntityTrackerEntry> trackedEntityHashTable = new IntHashMap<>();
++    public final IntHashMap<EntityTrackerEntry> trackedEntityHashTable = new IntHashMap();
+     /** "Max track distance", measured in blocks. */
+     private int maxTrackingDistanceThreshold;
+ 
+     public EntityTracker(WorldServer theWorldIn) {
+         this.world = theWorldIn;
+-        this.maxTrackingDistanceThreshold = theWorldIn.getMinecraftServer().getPlayerList().getEntityViewDistance();
++        this.maxTrackingDistanceThreshold = net.minecraft.server.management.PlayerChunkMap.getFurthestViewableBlock(theWorldIn.spigotConfig.viewDistance); // Spigot
+     }
+ 
+     public static long getPositionLong(double value) {
+@@ -75,6 +75,8 @@
+     }
+ 
+     public void track(Entity entityIn) {
++        if (net.minecraftforge.fml.common.registry.EntityRegistry.instance().tryTrackingEntity(this, entityIn)) return;
++
+         if (entityIn instanceof EntityPlayerMP) {
+             this.track(entityIn, 512, 2);
+             EntityPlayerMP entityplayermp = (EntityPlayerMP)entityIn;
+@@ -137,7 +139,7 @@
+         } else if (entityIn instanceof EntityXPOrb) {
+             this.track(entityIn, 160, 20, true);
+         } else if (entityIn instanceof EntityAreaEffectCloud) {
+-            this.track(entityIn, 160, Integer.MAX_VALUE, true);
++            this.track(entityIn, 160, 10 /*Integer.MAX_VALUE*/, true); // CraftBukkit
+         } else if (entityIn instanceof EntityEnderCrystal) {
+             this.track(entityIn, 256, Integer.MAX_VALUE, false);
+         } else if (entityIn instanceof EntityEvokerFangs) {
+@@ -151,6 +153,8 @@
+ 
+     /** Args : Entity, trackingRange, updateFrequency, sendVelocityUpdates */
+     public void track(Entity entityIn, int trackingRange, final int updateFrequency, boolean sendVelocityUpdates) {
++        catserver.server.CatAsyncCatcher.catchOp("entity track"); // Spigot
++        trackingRange = org.spigotmc.TrackingRange.getEntityTrackingRange(entityIn, trackingRange); // Spigot
+         try {
+             if (this.trackedEntityHashTable.containsItem(entityIn.getEntityId())) {
+                 throw new IllegalStateException("Entity is already tracked!");
+@@ -194,6 +198,7 @@
+      * @param entityIn The entity to untrack
+      */
+     public void untrack(Entity entityIn) {
++        catserver.server.CatAsyncCatcher.catchOp("entity untrack"); // Spigot
+         if (entityIn instanceof EntityPlayerMP) {
+             EntityPlayerMP entityplayermp = (EntityPlayerMP)entityIn;
+ 
+@@ -250,6 +255,24 @@
+         }
+     }
+ 
++    /* ======================================== FORGE START =====================================*/
++
++    // don't expose the EntityTrackerEntry directly so mods can't mess with the data in there as easily
++    /**
++     * Get all players tracking the given Entity. The Entity must be part of the World that this Tracker belongs to.
++     * @param entity the Entity
++     * @return all players tracking the Entity
++     */
++    public Set<? extends net.minecraft.entity.player.EntityPlayer> getTrackingPlayers(Entity entity) {
++        EntityTrackerEntry entry = (EntityTrackerEntry) trackedEntityHashTable.lookup(entity.getEntityId());
++        if (entry == null)
++            return java.util.Collections.emptySet();
++        else
++            return java.util.Collections.unmodifiableSet(entry.trackingPlayers);
++    }
++
++    /* ======================================== FORGE END   =====================================*/
++
+     public void sendToTrackingAndSelf(Entity entityIn, Packet<?> packetIn) {
+         EntityTrackerEntry entitytrackerentry = this.trackedEntityHashTable.lookup(entityIn.getEntityId());
+         if (entitytrackerentry != null) {

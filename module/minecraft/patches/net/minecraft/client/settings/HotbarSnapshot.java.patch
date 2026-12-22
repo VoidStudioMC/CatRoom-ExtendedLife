@@ -1,0 +1,37 @@
+--- original/net/minecraft/client/settings/HotbarSnapshot.java
++++ modified/net/minecraft/client/settings/HotbarSnapshot.java
+@@ -15,7 +15,7 @@
+     public HotbarSnapshot() {
+         this.ensureCapacity(HOTBAR_SIZE);
+ 
+-        for (int i = 0; i < HOTBAR_SIZE; i++) {
++        for (int i = 0; i < HOTBAR_SIZE; ++i) {
+             this.add(ItemStack.EMPTY);
+         }
+     }
+@@ -23,7 +23,7 @@
+     public NBTTagList createTag() {
+         NBTTagList nbttaglist = new NBTTagList();
+ 
+-        for (int i = 0; i < HOTBAR_SIZE; i++) {
++        for (int i = 0; i < HOTBAR_SIZE; ++i) {
+             nbttaglist.appendTag(this.get(i).writeToNBT(new NBTTagCompound()));
+         }
+ 
+@@ -31,14 +31,14 @@
+     }
+ 
+     public void fromTag(NBTTagList tag) {
+-        for (int i = 0; i < HOTBAR_SIZE; i++) {
++        for (int i = 0; i < HOTBAR_SIZE; ++i) {
+             this.set(i, new ItemStack(tag.getCompoundTagAt(i)));
+         }
+     }
+ 
+     @Override
+     public boolean isEmpty() {
+-        for (int i = 0; i < HOTBAR_SIZE; i++) {
++        for (int i = 0; i < HOTBAR_SIZE; ++i) {
+             if (!this.get(i).isEmpty()) {
+                 return false;
+             }

@@ -1,0 +1,37 @@
+--- original/net/minecraft/world/gen/layer/GenLayerDeepOcean.java
++++ modified/net/minecraft/world/gen/layer/GenLayerDeepOcean.java
+@@ -19,8 +19,8 @@
+         int[] aint = this.parent.getInts(i, j, k, l);
+         int[] aint1 = IntCache.getIntCache(areaWidth * areaHeight);
+ 
+-        for (int i1 = 0; i1 < areaHeight; i1++) {
+-            for (int j1 = 0; j1 < areaWidth; j1++) {
++        for (int i1 = 0; i1 < areaHeight; ++i1) {
++            for (int j1 = 0; j1 < areaWidth; ++j1) {
+                 int k1 = aint[j1 + 1 + (i1 + 1 - 1) * (areaWidth + 2)];
+                 int l1 = aint[j1 + 1 + 1 + (i1 + 1) * (areaWidth + 2)];
+                 int i2 = aint[j1 + 1 - 1 + (i1 + 1) * (areaWidth + 2)];
+@@ -28,19 +28,19 @@
+                 int k2 = aint[j1 + 1 + (i1 + 1) * k];
+                 int l2 = 0;
+                 if (k1 == 0) {
+-                    l2++;
++                    ++l2;
+                 }
+ 
+                 if (l1 == 0) {
+-                    l2++;
++                    ++l2;
+                 }
+ 
+                 if (i2 == 0) {
+-                    l2++;
++                    ++l2;
+                 }
+ 
+                 if (j2 == 0) {
+-                    l2++;
++                    ++l2;
+                 }
+ 
+                 if (k2 == 0 && l2 > 3) {

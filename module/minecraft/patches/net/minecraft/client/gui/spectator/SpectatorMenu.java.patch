@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/spectator/SpectatorMenu.java
++++ modified/net/minecraft/client/gui/spectator/SpectatorMenu.java
+@@ -67,7 +67,7 @@
+     public List<ISpectatorMenuObject> getItems() {
+         List<ISpectatorMenuObject> list = Lists.newArrayList();
+ 
+-        for (int i = 0; i <= 8; i++) {
++        for (int i = 0; i <= 8; ++i) {
+             list.add(this.getItem(i));
+         }
+ 

@@ -1,0 +1,279 @@
+--- original/net/minecraft/server/network/NetHandlerLoginServer.java
++++ modified/net/minecraft/server/network/NetHandlerLoginServer.java
+@@ -49,6 +49,8 @@
+     private SecretKey secretKey;
+     private EntityPlayerMP player;
+ 
++    public String hostname = "";
++
+     public NetHandlerLoginServer(MinecraftServer serverIn, NetworkManager networkManagerIn) {
+         this.server = serverIn;
+         this.networkManager = networkManagerIn;
+@@ -64,7 +66,7 @@
+             EntityPlayerMP entityplayermp = this.server.getPlayerList().getPlayerByUUID(this.loginGameProfile.getId());
+             if (entityplayermp == null) {
+                 this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+-                this.server.getPlayerList().initializeConnectionToPlayer(this.networkManager, this.player);
++                net.minecraftforge.fml.common.network.internal.FMLNetworkHandler.fmlServerHandshake(this.server.getPlayerList(), this.networkManager, this.player);
+                 this.player = null;
+             }
+         }
+@@ -74,6 +76,19 @@
+         }
+     }
+ 
++    // CraftBukkit start
++    @Deprecated
++    public void disconnect(String s) {
++        try {
++            ITextComponent ichatbasecomponent = new TextComponentTranslation(s);
++            this.networkManager.sendPacket(new SPacketDisconnect(ichatbasecomponent));
++            this.networkManager.closeChannel(ichatbasecomponent);
++        } catch (Exception exception) {
++            NetHandlerLoginServer.LOGGER.error("Error whilst disconnecting player", exception);
++        }
++    }
++    // CraftBukkit end
++
+     public void disconnect(ITextComponent reason) {
+         try {
+             LOGGER.info("Disconnecting {}: {}", this.getConnectionInfo(), reason.getUnformattedText());
+@@ -84,14 +99,39 @@
+         }
+     }
+ 
++    // Spigot start
++    public void initUUID() {
++        UUID uuid;
++        if ( networkManager.spoofedUUID != null ) {
++            uuid = networkManager.spoofedUUID;
++        } else {
++            uuid = UUID.nameUUIDFromBytes( ( "OfflinePlayer:" + this.loginGameProfile.getName() ).getBytes( StandardCharsets.UTF_8 ) );
++        }
++
++        this.loginGameProfile = new GameProfile( uuid, this.loginGameProfile.getName() );
++
++        if (networkManager.spoofedProfile != null) {
++            for ( com.mojang.authlib.properties.Property property : networkManager.spoofedProfile ) {
++                this.loginGameProfile.getProperties().put( property.getName(), property );
++            }
++        }
++    }
++    // Spigot end
++
+     public void tryAcceptPlayer() {
++        // Spigot start - Moved to initUUID
++        /*
+         if (!this.loginGameProfile.isComplete()) {
+-            this.loginGameProfile = this.getOfflineProfile(this.loginGameProfile);
+-        }
++        this.loginGameProfile = this.getOfflineProfile(this.loginGameProfile);
++    }
++        */
++        // Spigot end
+ 
+-        String s = this.server.getPlayerList().allowUserToConnect(this.networkManager.getRemoteAddress(), this.loginGameProfile);
+-        if (s != null) {
+-            this.disconnect(new TextComponentTranslation(s));
++        // String s = this.server.getPlayerList().allowUserToConnect(this.networkManager.getRemoteAddress(), this.loginGameProfile);
++        // CraftBukkit start - fire PlayerLoginEvent
++        EntityPlayerMP s = this.server.getPlayerList().allowUserToConnect(this, this.loginGameProfile, hostname);
++        if (s == null) {
++            // this.disconnect(new TextComponentTranslation(s, new Object[0]));
+         } else {
+             this.currentLoginState = NetHandlerLoginServer.LoginState.ACCEPTED;
+             if (this.server.getNetworkCompressionThreshold() >= 0 && !this.networkManager.isLocalChannel()) {
+@@ -108,7 +148,7 @@
+                 this.currentLoginState = NetHandlerLoginServer.LoginState.DELAY_ACCEPT;
+                 this.player = this.server.getPlayerList().createPlayerForUser(this.loginGameProfile);
+             } else {
+-                this.server.getPlayerList().initializeConnectionToPlayer(this.networkManager, this.server.getPlayerList().createPlayerForUser(this.loginGameProfile));
++                net.minecraftforge.fml.common.network.internal.FMLNetworkHandler.fmlServerHandshake(this.server.getPlayerList(), this.networkManager, this.server.getPlayerList().createPlayerForUser(this.loginGameProfile, s));
+             }
+         }
+     }
+@@ -133,74 +173,133 @@
+             this.currentLoginState = NetHandlerLoginServer.LoginState.KEY;
+             this.networkManager.sendPacket(new SPacketEncryptionRequest("", this.server.getKeyPair().getPublic(), this.verifyToken));
+         } else {
+-            this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
++            // Spigot start
++            new Thread(net.minecraftforge.fml.common.thread.SidedThreadGroups.SERVER, "User Authenticator #" + NetHandlerLoginServer.AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
++                @Override
++                public void run() {
++                    try {
++                        initUUID();
++                        new LoginHandler().fireEvents();
++                    } catch (Exception ex) {
++                        disconnect("Failed to verify username!");
++                        server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + loginGameProfile.getName(), ex);
++                    }
++                }
++            }.start();
++            // Spigot end
+         }
+     }
+ 
+-    @Override
+     public void processEncryptionResponse(CPacketEncryptionResponse packetIn) {
+         Validate.validState(this.currentLoginState == NetHandlerLoginServer.LoginState.KEY, "Unexpected key packet");
+         PrivateKey privatekey = this.server.getKeyPair().getPrivate();
++
+         if (!Arrays.equals(this.verifyToken, packetIn.getVerifyToken(privatekey))) {
+             throw new IllegalStateException("Invalid nonce!");
+-        }
++        } else {
++            this.secretKey = packetIn.getSecretKey(privatekey);
++            this.currentLoginState = NetHandlerLoginServer.LoginState.AUTHENTICATING;
++            this.networkManager.enableEncryption(this.secretKey);
++            (new Thread(net.minecraftforge.fml.common.thread.SidedThreadGroups.SERVER, "User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
++                    @Override
++                    public void run() {
++                        GameProfile gameprofile = NetHandlerLoginServer.this.loginGameProfile;
+ 
+-        this.secretKey = packetIn.getSecretKey(privatekey);
+-        this.currentLoginState = NetHandlerLoginServer.LoginState.AUTHENTICATING;
+-        this.networkManager.enableEncryption(this.secretKey);
+-        (new Thread("User Authenticator #" + AUTHENTICATOR_THREAD_ID.incrementAndGet()) {
+-                @Override
+-                public void run() {
+-                    GameProfile gameprofile = NetHandlerLoginServer.this.loginGameProfile;
+-
+-                    try {
+-                        String s = new BigInteger(
+-                                CryptManager.getServerIdHash(
+-                                    "", NetHandlerLoginServer.this.server.getKeyPair().getPublic(), NetHandlerLoginServer.this.secretKey
++                        try {
++                            String s = new BigInteger(
++                                    CryptManager.getServerIdHash(
++                                        "", NetHandlerLoginServer.this.server.getKeyPair().getPublic(), NetHandlerLoginServer.this.secretKey
++                                    )
+                                 )
+-                            )
+-                            .toString(16);
+-                        NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.server
+-                            .getMinecraftSessionService()
+-                            .hasJoinedServer(new GameProfile(null, gameprofile.getName()), s, this.getAddress());
+-                        if (NetHandlerLoginServer.this.loginGameProfile != null) {
+-                            NetHandlerLoginServer.LOGGER
+-                                .info(
+-                                    "UUID of player {} is {}",
+-                                    NetHandlerLoginServer.this.loginGameProfile.getName(),
+-                                    NetHandlerLoginServer.this.loginGameProfile.getId()
+-                                );
+-                            NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+-                        } else if (NetHandlerLoginServer.this.server.isSinglePlayer()) {
+-                            NetHandlerLoginServer.LOGGER.warn("Failed to verify username but will let them in anyway!");
+-                            NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.getOfflineProfile(gameprofile);
+-                            NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+-                        } else {
+-                            NetHandlerLoginServer.this.disconnect(new TextComponentTranslation("multiplayer.disconnect.unverified_username"));
+-                            NetHandlerLoginServer.LOGGER.error("Username '{}' tried to join with an invalid session", gameprofile.getName());
++                                .toString(16);
++                            NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.server
++                                .getMinecraftSessionService()
++                                .hasJoinedServer(new GameProfile(null, gameprofile.getName()), s, this.getAddress());
++
++                            if (NetHandlerLoginServer.this.loginGameProfile != null) {
++                            // CraftBukkit start - fire PlayerPreLoginEvent
++                            if (!networkManager.isChannelOpen()){
++                                return;
++                            }
++
++                            new LoginHandler().fireEvents();
++                            } else if (NetHandlerLoginServer.this.server.isSinglePlayer()) {
++                                NetHandlerLoginServer.LOGGER.warn("Failed to verify username but will let them in anyway!");
++                                NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.getOfflineProfile(gameprofile);
++                                NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
++                            } else {
++                                NetHandlerLoginServer.this.disconnect(new TextComponentTranslation("multiplayer.disconnect.unverified_username"));
++                                NetHandlerLoginServer.LOGGER.error("Username '{}' tried to join with an invalid session", gameprofile.getName());
++                            }
++                        } catch (AuthenticationUnavailableException authenticationunavailableexception) {
++                            if (NetHandlerLoginServer.this.server.isSinglePlayer()) {
++                                NetHandlerLoginServer.LOGGER.warn("Authentication servers are down but will let them in anyway!");
++                                NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.getOfflineProfile(gameprofile);
++                                NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
++                            } else {
++                                NetHandlerLoginServer.this.disconnect(new TextComponentTranslation("multiplayer.disconnect.authservers_down"));
++                                NetHandlerLoginServer.LOGGER.error("Couldn't verify username because servers are unavailable");
++
+                         }
+-                    } catch (AuthenticationUnavailableException authenticationunavailableexception) {
+-                        if (NetHandlerLoginServer.this.server.isSinglePlayer()) {
+-                            NetHandlerLoginServer.LOGGER.warn("Authentication servers are down but will let them in anyway!");
+-                            NetHandlerLoginServer.this.loginGameProfile = NetHandlerLoginServer.this.getOfflineProfile(gameprofile);
+-                            NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+-                        } else {
+-                            NetHandlerLoginServer.this.disconnect(new TextComponentTranslation("multiplayer.disconnect.authservers_down"));
+-                            NetHandlerLoginServer.LOGGER.error("Couldn't verify username because servers are unavailable");
++                        // CraftBukkit start - catch all exceptions
++                    } catch (Exception exception) {
++                        disconnect("Failed to verify username!");
++                        server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + gameprofile.getName(), exception);
++                        // CraftBukkit end
+                         }
+                     }
++                    @Nullable
++                    private InetAddress getAddress() {
++                        SocketAddress socketaddress = NetHandlerLoginServer.this.networkManager.getRemoteAddress();
++                        return NetHandlerLoginServer.this.server.getPreventProxyConnections() && socketaddress instanceof InetSocketAddress
++                            ? ((InetSocketAddress)socketaddress).getAddress()
++                            : null;
++                    }
++                })
++                .start();
++        }
++    }
++
++    // Spigot start
++    public class LoginHandler {
++        public void fireEvents() throws Exception {
++            String playerName = loginGameProfile.getName();
++            java.net.InetAddress address = ((java.net.InetSocketAddress) networkManager.getRemoteAddress()).getAddress();
++            java.util.UUID uniqueId = loginGameProfile.getId();
++            final org.bukkit.craftbukkit.v1_12_R1.CraftServer server = NetHandlerLoginServer.this.server.server;
++
++            org.bukkit.event.player.AsyncPlayerPreLoginEvent asyncEvent = new org.bukkit.event.player.AsyncPlayerPreLoginEvent(playerName, address, uniqueId);
++            server.getPluginManager().callEvent(asyncEvent);
++
++            if (org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length != 0) {
++                final org.bukkit.event.player.PlayerPreLoginEvent event = new org.bukkit.event.player.PlayerPreLoginEvent(playerName, address, uniqueId);
++                if (asyncEvent.getResult() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
++                    event.disallow(asyncEvent.getResult(), asyncEvent.getKickMessage());
+                 }
++                org.bukkit.craftbukkit.v1_12_R1.util.Waitable<org.bukkit.event.player.PlayerPreLoginEvent.Result> waitable = new org.bukkit.craftbukkit.v1_12_R1.util.Waitable<org.bukkit.event.player.PlayerPreLoginEvent.Result>() {
++                    @Override
++                    protected org.bukkit.event.player.PlayerPreLoginEvent.Result evaluate() {
++                        server.getPluginManager().callEvent(event);
++                        return event.getResult();
++                    }};
+ 
+-                @Nullable
+-                private InetAddress getAddress() {
+-                    SocketAddress socketaddress = NetHandlerLoginServer.this.networkManager.getRemoteAddress();
+-                    return NetHandlerLoginServer.this.server.getPreventProxyConnections() && socketaddress instanceof InetSocketAddress
+-                        ? ((InetSocketAddress)socketaddress).getAddress()
+-                        : null;
++                    NetHandlerLoginServer.this.server.processQueue.add(waitable);
++                    if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
++                        disconnect(event.getKickMessage());
++                        return;
++                    }
++            } else {
++                if (asyncEvent.getLoginResult() != org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
++                    disconnect(asyncEvent.getKickMessage());
++                    return;
+                 }
+-            })
+-            .start();
++            }
++            // CraftBukkit end
++            NetHandlerLoginServer.LOGGER.info("UUID of player {} is {}", NetHandlerLoginServer.this.loginGameProfile.getName(), NetHandlerLoginServer.this.loginGameProfile.getId());
++            NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
++        }
+     }
++    // Spigot end
+ 
+     protected GameProfile getOfflineProfile(GameProfile original) {
+         UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + original.getName()).getBytes(StandardCharsets.UTF_8));

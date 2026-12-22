@@ -1,0 +1,20 @@
+--- original/net/minecraft/client/multiplayer/ServerList.java
++++ modified/net/minecraft/client/multiplayer/ServerList.java
+@@ -36,7 +36,7 @@
+ 
+             NBTTagList nbttaglist = nbttagcompound.getTagList("servers", 10);
+ 
+-            for (int i = 0; i < nbttaglist.tagCount(); i++) {
++            for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                 this.servers.add(ServerData.getServerDataFromNBTCompound(nbttaglist.getCompoundTagAt(i)));
+             }
+         } catch (Exception exception) {
+@@ -97,7 +97,7 @@
+         ServerList serverlist = new ServerList(Minecraft.getMinecraft());
+         serverlist.loadServerList();
+ 
+-        for (int i = 0; i < serverlist.countServers(); i++) {
++        for (int i = 0; i < serverlist.countServers(); ++i) {
+             ServerData serverdata = serverlist.getServerData(i);
+             if (serverdata.serverName.equals(server.serverName) && serverdata.serverIP.equals(server.serverIP)) {
+                 serverlist.set(i, server);

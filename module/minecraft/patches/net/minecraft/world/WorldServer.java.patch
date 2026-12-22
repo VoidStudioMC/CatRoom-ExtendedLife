@@ -1,0 +1,822 @@
+--- original/net/minecraft/world/WorldServer.java
++++ modified/net/minecraft/world/WorldServer.java
+@@ -85,7 +85,7 @@
+     private static final Logger LOGGER = LogManager.getLogger();
+     private final MinecraftServer server;
+     /** The entity tracker for this server world. */
+-    private final EntityTracker entityTracker;
++    public final EntityTracker entityTracker;
+     /** The player chunk map for this server world. */
+     private final PlayerChunkMap playerChunkMap;
+     private final Set<NextTickListEntry> pendingTickListEntriesHashSet = Sets.newHashSet();
+@@ -107,43 +107,109 @@
+     private int blockEventCacheIndex;
+     private final List<NextTickListEntry> pendingTickListEntriesThisTick = Lists.newArrayList();
+ 
++    /** Stores the recently processed (lighting) chunks */
++    protected Set<ChunkPos> doneChunks = new java.util.HashSet<>();
++    public List<Teleporter> customTeleporters = new ArrayList<>();
++
++    public final int dimension;
++
++    private int lastTick = 0; // CatServer - implement realtime
++
++    public WorldServer(MinecraftServer server, ISaveHandler saveHandlerIn, WorldInfo info, int dimensionId, Profiler methodprofiler, org.bukkit.World.Environment env, org.bukkit.generator.ChunkGenerator gen) {
++        super(saveHandlerIn, info, net.minecraftforge.common.DimensionManager.createProviderFor(dimensionId), methodprofiler, false, gen, env);
++        this.pvpMode = server.isPVPEnabled();
++        info.world = this;
++        this.dimension = dimensionId;
++        this.server = server;
++        this.entityTracker = new EntityTracker(this);
++        this.playerChunkMap = new PlayerChunkMap(this);
++        // Guarantee the dimension ID was not reset by the provider
++        int providerDim = this.provider.getDimension();
++        this.provider.setWorld(this);
++        this.provider.setDimension(providerDim);
++        this.chunkProvider = this.createChunkProvider();
++        this.worldTeleporter = new org.bukkit.craftbukkit.v1_12_R1.CraftTravelAgent(this); // CraftBukkit
++        this.calculateInitialSkylight();
++        this.calculateInitialWeather();
++        this.getWorldBorder().setSize(server.getMaxWorldSize());
++        // CatServer start - if overworld has loaded, use its mapstorage
++        WorldServer overworld = net.minecraftforge.common.DimensionManager.getWorld(0);
++        if (overworld != null) {
++            this.mapStorage = overworld.mapStorage;
++            perWorldStorage = new MapStorage(new net.minecraftforge.common.WorldSpecificSaveHandler(this, overworld.saveHandler));
++        } else {
++            this.mapStorage = new MapStorage(saveHandlerIn);
++            perWorldStorage = new MapStorage(new net.minecraftforge.common.WorldSpecificSaveHandler(this, saveHandler));
++        }
++        // CatServer end
++        net.minecraftforge.common.DimensionManager.setWorld(dimensionId, this, server);
++    }
++
+     public WorldServer(MinecraftServer server, ISaveHandler saveHandlerIn, WorldInfo info, int dimensionId, Profiler profilerIn) {
+-        super(saveHandlerIn, info, DimensionType.getById(dimensionId).createDimension(), profilerIn, false);
++        super(saveHandlerIn, info, net.minecraftforge.common.DimensionManager.createProviderFor(dimensionId), profilerIn, false);
+         this.server = server;
+         this.entityTracker = new EntityTracker(this);
+         this.playerChunkMap = new PlayerChunkMap(this);
++        this.dimension = dimensionId;
++        // Guarantee the dimension ID was not reset by the provider
++        int providerDim = this.provider.getDimension();
+         this.provider.setWorld(this);
++        this.provider.setDimension(providerDim);
+         this.chunkProvider = this.createChunkProvider();
+         this.worldTeleporter = new Teleporter(this);
+         this.calculateInitialSkylight();
+         this.calculateInitialWeather();
+         this.getWorldBorder().setSize(server.getMaxWorldSize());
++        // CatServer start - if overworld has loaded, use its mapstorage
++        WorldServer overworld = net.minecraftforge.common.DimensionManager.getWorld(0);
++        if (overworld != null) {
++            this.mapStorage = overworld.mapStorage;
++            perWorldStorage = new MapStorage(new net.minecraftforge.common.WorldSpecificSaveHandler(this, overworld.saveHandler));
++        } else {
++            this.mapStorage = new MapStorage(saveHandlerIn);
++            perWorldStorage = new MapStorage(new net.minecraftforge.common.WorldSpecificSaveHandler(this, saveHandler));
++        }
++        // CatServer end
++        net.minecraftforge.common.DimensionManager.setWorld(dimensionId, this, server);
+     }
+ 
+     @Override
+     public World init() {
+         this.mapStorage = new MapStorage(this.saveHandler);
+         String s = VillageCollection.fileNameForProvider(this.provider);
+-        VillageCollection villagecollection = (VillageCollection)this.mapStorage.getOrLoadData(VillageCollection.class, s);
++        VillageCollection villagecollection = (VillageCollection)this.perWorldStorage.getOrLoadData(VillageCollection.class, s);
++
+         if (villagecollection == null) {
+             this.villageCollection = new VillageCollection(this);
+-            this.mapStorage.setData(s, this.villageCollection);
++            this.perWorldStorage.setData(s, this.villageCollection);
+         } else {
+             this.villageCollection = villagecollection;
+             this.villageCollection.setWorldsForAll(this);
+         }
+ 
+-        this.worldScoreboard = new ServerScoreboard(this.server);
+-        ScoreboardSaveData scoreboardsavedata = (ScoreboardSaveData)this.mapStorage.getOrLoadData(ScoreboardSaveData.class, "scoreboard");
+-        if (scoreboardsavedata == null) {
+-            scoreboardsavedata = new ScoreboardSaveData();
+-            this.mapStorage.setData("scoreboard", scoreboardsavedata);
++        if (getServer().getScoreboardManager() == null) { // CraftBukkit
++            this.worldScoreboard = new ServerScoreboard(this.server);
++            ScoreboardSaveData scoreboardsavedata = (ScoreboardSaveData)this.mapStorage.getOrLoadData(ScoreboardSaveData.class, "scoreboard");
++            if (scoreboardsavedata == null) {
++                scoreboardsavedata = new ScoreboardSaveData();
++                this.mapStorage.setData("scoreboard", scoreboardsavedata);
++            }
++
++            scoreboardsavedata.setScoreboard(this.worldScoreboard);
++            ((ServerScoreboard)this.worldScoreboard).addDirtyRunnable(new WorldSavedDataCallableSave(scoreboardsavedata));
++        } else {
++            this.worldScoreboard = getServer().getScoreboardManager().getMainScoreboard().getHandle();
+         }
+ 
+-        scoreboardsavedata.setScoreboard(this.worldScoreboard);
+-        ((ServerScoreboard)this.worldScoreboard).addDirtyRunnable(new WorldSavedDataCallableSave(scoreboardsavedata));
+         this.lootTable = new LootTableManager(new File(new File(this.saveHandler.getWorldDirectory(), "data"), "loot_tables"));
+-        this.advancementManager = new AdvancementManager(new File(new File(this.saveHandler.getWorldDirectory(), "data"), "advancements"));
++        // CraftBukkit start
++        if (this.dimension != 0) { // SPIGOT-3899 multiple worlds of advancements not supported
++            this.advancementManager = this.server.getAdvancementManager();
++        }
++        if (this.advancementManager == null) {
++            this.advancementManager = new AdvancementManager(new File(new File(this.saveHandler.getWorldDirectory(), "data"), "advancements"));
++        }
++        // CraftBukkit end
+         this.functionManager = new FunctionManager(new File(new File(this.saveHandler.getWorldDirectory(), "data"), "functions"), this.server);
+         this.getWorldBorder().setCenter(this.worldInfo.getBorderCenterX(), this.worldInfo.getBorderCenterZ());
+         this.getWorldBorder().setDamageAmount(this.worldInfo.getBorderDamagePerBlock());
+@@ -156,13 +222,46 @@
+             this.getWorldBorder().setTransition(this.worldInfo.getBorderSize());
+         }
+ 
++        this.initCapabilities();
+         return this;
+     }
+ 
++    @Override
++    public net.minecraft.tileentity.TileEntity getTileEntity(BlockPos pos) {
++        return super.getTileEntity(pos); // CatServer - not fix te
++    }
++
++    private net.minecraft.tileentity.TileEntity fixTileEntity(BlockPos pos, Block type, net.minecraft.tileentity.TileEntity found) {
++        this.getServer().getLogger().log(java.util.logging.Level.SEVERE, "Block at {0},{1},{2} is {3} but has {4}" + ". "
++                + "Bukkit will attempt to fix this, but there may be additional damage that we cannot recover.", new Object[]{pos.getX(), pos.getY(), pos.getZ(), org.bukkit.Material.getBlockMaterial(Block.getIdFromBlock(type)).toString(), found});
++        if (type instanceof net.minecraft.block.ITileEntityProvider) {
++            net.minecraft.tileentity.TileEntity replacement = ((net.minecraft.block.ITileEntityProvider) type).createNewTileEntity(this, type.getMetaFromState(this.getBlockState(pos)));
++            replacement.world = this;
++            this.setTileEntity(pos, replacement);
++            return replacement;
++        } else {
++            this.getServer().getLogger().severe("Don't know how to fix for this type... Can't do anything! :(");
++            return found;
++        }
++    }
++
++    private boolean canSpawn(int x, int z) {
++        if (this.generator != null) {
++            return this.generator.canSpawn(this.getWorld(), x, z);
++        } else {
++            return this.provider.canCoordinateBeSpawn(x, z);
++        }
++    }
++
+     /** Runs a single tick for the world */
+     @Override
+     public void tick() {
+         super.tick();
++
++        // CatServer start - implement realtime
++        int elapsedTicks = this.lastTick > 0 ? catserver.server.CatServer.getCurrentTick() - this.lastTick : 1;
++        this.lastTick = catserver.server.CatServer.getCurrentTick();
++        // CatServer end
+         if (this.getWorldInfo().isHardcoreModeEnabled() && this.getDifficulty() != EnumDifficulty.HARD) {
+             this.getWorldInfo().setDifficulty(EnumDifficulty.HARD);
+         }
+@@ -170,16 +269,19 @@
+         this.provider.getBiomeProvider().cleanupCache();
+         if (this.areAllPlayersAsleep()) {
+             if (this.getGameRules().getBoolean("doDaylightCycle")) {
+-                long i = this.worldInfo.getWorldTime() + 24000L;
+-                this.worldInfo.setWorldTime(i - i % 24000L);
++                long i = this.getWorldTime() + 24000L;
++                this.setWorldTime(i - i % 24000L);
+             }
+ 
+             this.wakeAllPlayers();
+         }
+ 
+         this.profiler.startSection("mobSpawner");
+-        if (this.getGameRules().getBoolean("doMobSpawning") && this.worldInfo.getTerrainType() != WorldType.DEBUG_ALL_BLOCK_STATES) {
+-            this.entitySpawner.findChunksForSpawning(this, this.spawnHostileMobs, this.spawnPeacefulMobs, this.worldInfo.getWorldTotalTime() % 400L == 0L);
++        // CraftBukkit start - Only call spawner if we have players online and the world allows for mobs or animals
++        long time = this.worldInfo.getWorldTotalTime();
++        if (this.getGameRules().getBoolean("doMobSpawning") && this.worldInfo.getTerrainType() != WorldType.DEBUG_ALL_BLOCK_STATES && (this.spawnHostileMobs || this.spawnPeacefulMobs) && this.playerEntities.size() > 0) {
++            this.entitySpawner.findChunksForSpawning(this, this.spawnHostileMobs && (this.ticksPerMonsterSpawns != 0 && time % this.ticksPerMonsterSpawns == 0L), this.spawnPeacefulMobs && (this.ticksPerAnimalSpawns != 0 && time % this.ticksPerAnimalSpawns == 0L), this.worldInfo.getWorldTotalTime() % 400L == 0L);
++            // CraftBukkit end
+         }
+ 
+         this.profiler.endStartSection("chunkSource");
+@@ -191,7 +293,8 @@
+ 
+         this.worldInfo.setWorldTotalTime(this.worldInfo.getWorldTotalTime() + 1L);
+         if (this.getGameRules().getBoolean("doDaylightCycle")) {
+-            this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + 1L);
++            if (catserver.server.CatServer.getConfig().enableRealtime) this.setWorldTime(this.getWorldTime() + elapsedTicks); else // CatServer - implement realtime
++            this.setWorldTime(this.getWorldTime() + 1L);
+         }
+ 
+         this.profiler.endStartSection("tickPending");
+@@ -205,18 +308,25 @@
+         this.villageSiege.tick();
+         this.profiler.endStartSection("portalForcer");
+         this.worldTeleporter.removeStalePortalLocations(this.getTotalWorldTime());
++        for (Teleporter tele : customTeleporters) {
++            tele.removeStalePortalLocations(getTotalWorldTime());
++        }
+         this.profiler.endSection();
+         this.sendQueuedBlockEvents();
++
++        this.getWorld().processChunkGC();
+     }
+ 
+     @Nullable
+     public Biome.SpawnListEntry getSpawnListEntryForTypeAt(EnumCreatureType creatureType, BlockPos pos) {
+         List<Biome.SpawnListEntry> list = this.getChunkProvider().getPossibleCreatures(creatureType, pos);
++        list = net.minecraftforge.event.ForgeEventFactory.getPotentialSpawns(this, creatureType, pos, list);
+         return list != null && !list.isEmpty() ? WeightedRandom.getRandomItem(this.rand, list) : null;
+     }
+ 
+     public boolean canCreatureTypeSpawnHere(EnumCreatureType creatureType, Biome.SpawnListEntry spawnListEntry, BlockPos pos) {
+         List<Biome.SpawnListEntry> list = this.getChunkProvider().getPossibleCreatures(creatureType, pos);
++        list = net.minecraftforge.event.ForgeEventFactory.getPotentialSpawns(this, creatureType, pos, list);
+         return list != null && !list.isEmpty() ? list.contains(spawnListEntry) : false;
+     }
+ 
+@@ -231,7 +341,7 @@
+             for (EntityPlayer entityplayer : this.playerEntities) {
+                 if (entityplayer.isSpectator()) {
+                     i++;
+-                } else if (entityplayer.isPlayerSleeping()) {
++                } else if (entityplayer.isPlayerSleeping() || entityplayer.fauxSleeping) {
+                     j++;
+                 }
+             }
+@@ -254,22 +364,26 @@
+ 
+     /** Clears the current rain and thunder weather states. */
+     private void resetRainAndThunder() {
+-        this.worldInfo.setRainTime(0);
+-        this.worldInfo.setRaining(false);
+-        this.worldInfo.setThunderTime(0);
+-        this.worldInfo.setThundering(false);
++        this.provider.resetRainAndThunder();
+     }
+ 
++    // TODO: Test this method
+     /** Checks if all players in this world are sleeping. */
+     public boolean areAllPlayersAsleep() {
+         if (this.allPlayersSleeping && !this.isRemote) {
++            // CraftBukkit - This allows us to assume that some people are in bed but not really, allowing time to pass in spite of AFKers
++            boolean foundActualSleepers = false;
++
+             for (EntityPlayer entityplayer : this.playerEntities) {
+-                if (!entityplayer.isSpectator() && !entityplayer.isPlayerFullyAsleep()) {
++                if (entityplayer.isPlayerFullyAsleep()) {
++                    foundActualSleepers = true;
++                }
++                if (!entityplayer.isSpectator() && !entityplayer.isPlayerFullyAsleep() || entityplayer.fauxSleeping) {
+                     return false;
+                 }
+             }
+ 
+-            return true;
++            return foundActualSleepers;
+         } else {
+             return false;
+         }
+@@ -300,13 +414,13 @@
+     }
+ 
+     @Override
+-    protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
++    public boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
+         return this.getChunkProvider().chunkExists(x, z);
+     }
+ 
+     protected void playerCheckLight() {
+         this.profiler.startSection("playerCheckLight");
+-        if (!this.playerEntities.isEmpty()) {
++        if (spigotConfig.randomLightUpdates && !this.playerEntities.isEmpty()) { // Spigot
+             int i = this.rand.nextInt(this.playerEntities.size());
+             EntityPlayer entityplayer = this.playerEntities.get(i);
+             int j = MathHelper.floor(entityplayer.posX) + this.rand.nextInt(11) - 5;
+@@ -333,7 +447,7 @@
+             boolean flag1 = this.isThundering();
+             this.profiler.startSection("pollingChunks");
+ 
+-            for (Iterator<Chunk> iterator = this.playerChunkMap.getChunkIterator(); iterator.hasNext(); this.profiler.endSection()) {
++            for (Iterator<Chunk> iterator = getPersistentChunkIterable(this.playerChunkMap.getChunkIterator()); iterator.hasNext(); this.profiler.endSection()) {
+                 this.profiler.startSection("getChunk");
+                 Chunk chunk = iterator.next();
+                 int j = chunk.x * 16;
+@@ -342,8 +456,10 @@
+                 chunk.enqueueRelightChecks();
+                 this.profiler.endStartSection("tickChunk");
+                 chunk.onTick(false);
++                if (!chunk.areNeighborsLoaded(1)) continue; // Spigot
+                 this.profiler.endStartSection("thunder");
+-                if (flag && flag1 && this.rand.nextInt(100000) == 0) {
++
++                if (this.provider.canDoLightning(chunk) && flag && flag1 && this.rand.nextInt(100000) == 0) {
+                     this.updateLCG = this.updateLCG * 3 + 1013904223;
+                     int l = this.updateLCG >> 2;
+                     BlockPos blockpos = this.adjustPosToNearbyEntity(new BlockPos(j + (l & 15), 0, k + (l >> 8 & 15)));
+@@ -354,7 +470,7 @@
+                             entityskeletonhorse.setTrap(true);
+                             entityskeletonhorse.setGrowingAge(0);
+                             entityskeletonhorse.setPosition(blockpos.getX(), blockpos.getY(), blockpos.getZ());
+-                            this.spawnEntity(entityskeletonhorse);
++                            this.addEntity(entityskeletonhorse, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
+                             this.addWeatherEffect(new EntityLightningBolt(this, blockpos.getX(), blockpos.getY(), blockpos.getZ(), true));
+                         } else {
+                             this.addWeatherEffect(
+@@ -365,17 +481,22 @@
+                 }
+ 
+                 this.profiler.endStartSection("iceandsnow");
+-                if (this.rand.nextInt(16) == 0) {
++
++                if (this.provider.canDoRainSnowIce(chunk) && this.rand.nextInt(16) == 0) {
+                     this.updateLCG = this.updateLCG * 3 + 1013904223;
+                     int j2 = this.updateLCG >> 2;
+                     BlockPos blockpos1 = this.getPrecipitationHeight(new BlockPos(j + (j2 & 15), 0, k + (j2 >> 8 & 15)));
+                     BlockPos blockpos2 = blockpos1.down();
++
++                    if (this.isAreaLoaded(blockpos2, 1)) // Forge: check area to avoid loading neighbors in unloaded chunks
+                     if (this.canBlockFreezeNoWater(blockpos2)) {
+-                        this.setBlockState(blockpos2, Blocks.ICE.getDefaultState());
++                        // this.setBlockState(blockpos2, Blocks.ICE.getDefaultState());
++                        org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.handleBlockFormEvent(this, blockpos2, Blocks.ICE.getDefaultState(), null);
+                     }
+ 
+                     if (flag && this.canSnowAt(blockpos1, true)) {
+-                        this.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState());
++                        // this.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState());
++                        org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.handleBlockFormEvent(this, blockpos1, Blocks.SNOW_LAYER.getDefaultState(), null);
+                     }
+ 
+                     if (flag && this.getBiome(blockpos2).canRain()) {
+@@ -456,7 +577,10 @@
+         Material material = blockIn.getDefaultState().getMaterial();
+         if (this.scheduledUpdatesAreImmediate && material != Material.AIR) {
+             if (blockIn.requiresUpdates()) {
+-                if (this.isAreaLoaded(pos.add(-8, -8, -8), pos.add(8, 8, 8))) {
++                //Keeping here as a note for future when it may be restored.
++                boolean isForced = getPersistentChunks().containsKey(new ChunkPos(pos));
++                int range = isForced ? 0 : 8;
++                if (this.isAreaLoaded(pos.add(-range, -range, -range), pos.add(range, range, range))) {
+                     IBlockState iblockstate = this.getBlockState(pos);
+                     if (iblockstate.getMaterial() != Material.AIR && iblockstate.getBlock() == blockIn) {
+                         iblockstate.getBlock().updateTick(this, pos, iblockstate, this.rand);
+@@ -486,6 +610,7 @@
+     /** Called by CommandClone and AnvilChunkLoader to force a block update. */
+     @Override
+     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
++        if (blockIn == null) return; //Forge: Prevent null blocks from ticking, can happen if blocks are removed in old worlds. TODO: Fix real issue causing block to be null.
+         NextTickListEntry nextticklistentry = new NextTickListEntry(pos, blockIn);
+         nextticklistentry.setPriority(priority);
+         Material material = blockIn.getDefaultState().getMaterial();
+@@ -502,8 +627,8 @@
+     /** Updates (and cleans up) entities and tile entities */
+     @Override
+     public void updateEntities() {
+-        if (this.playerEntities.isEmpty()) {
+-            if (this.updateEntityTick++ >= 300) {
++        if (this.playerEntities.isEmpty() && getPersistentChunks().isEmpty()) { // CatServer - Use Forge logic here
++            if (this.updateEntityTick++ >= 300 && MinecraftServer.currentTick % 20 > 0) { // CatServer - Prevent entity cleanup, other issues on servers with no players
+                 return;
+             }
+         } else {
+@@ -512,6 +637,8 @@
+ 
+         this.provider.onWorldUpdateEntities();
+         super.updateEntities();
++        catserver.server.WorldTickSkipManager.update(this); // CatServer
++        spigotConfig.currentPrimedTnt = 0; // Spigot
+     }
+ 
+     @Override
+@@ -572,12 +699,20 @@
+         }
+ 
+         int i = this.pendingTickListEntriesTreeSet.size();
++        // TODO: Check if this condition should be always false(HashTreeSet from CB related)
+         if (i != this.pendingTickListEntriesHashSet.size()) {
+             throw new IllegalStateException("TickNextTick list out of synch");
+         }
+ 
+         if (i > 65536) {
+-            i = 65536;
++            // i = 65536;
++            // CraftBukkit start - If the server has too much to process over time, try to alleviate that
++            if (i > 20 * 65536) {
++                i = i / 20;
++            } else {
++                i = 65536;
++            }
++            // CraftBukkit end
+         }
+ 
+         this.profiler.startSection("cleaning");
+@@ -600,7 +735,10 @@
+         while (iterator.hasNext()) {
+             NextTickListEntry nextticklistentry1 = iterator.next();
+             iterator.remove();
+-            int k = 0;
++            //Keeping here as a note for future when it may be restored.
++            //boolean isForced = getPersistentChunks().containsKey(new ChunkPos(nextticklistentry.xCoord >> 4, nextticklistentry.zCoord >> 4));
++            //byte b0 = isForced ? 0 : 8;
++            int k = 0; // for asm? yes
+             if (this.isAreaLoaded(nextticklistentry1.position.add(0, 0, 0), nextticklistentry1.position.add(0, 0, 0))) {
+                 IBlockState iblockstate = this.getBlockState(nextticklistentry1.position);
+                 if (iblockstate.getMaterial() != Material.AIR
+@@ -675,19 +813,20 @@
+         return list;
+     }
+ 
+-    /** Updates the entity in the world if the chunk the entity is in is currently loaded or its forced to update. */
++    /* CraftBukkit start - We prevent spawning in general, so this butchering is not needed
+     @Override
+     public void updateEntityWithOptionalForce(Entity entityIn, boolean forceUpdate) {
+-        if (!this.canSpawnAnimals() && (entityIn instanceof EntityAnimal || entityIn instanceof EntityWaterMob)) {
+-            entityIn.setDead();
+-        }
++    if (!this.canSpawnAnimals() && (entityIn instanceof EntityAnimal || entityIn instanceof EntityWaterMob)) {
++    entityIn.setDead();
++}
+ 
+-        if (!this.canSpawnNPCs() && entityIn instanceof INpc) {
+-            entityIn.setDead();
+-        }
++    if (!this.canSpawnNPCs() && entityIn instanceof INpc) {
++    entityIn.setDead();
++}
+ 
+-        super.updateEntityWithOptionalForce(entityIn, forceUpdate);
+-    }
++    super.updateEntityWithOptionalForce(entityIn, forceUpdate);
++}
++    // CraftBukkit end */
+ 
+     private boolean canSpawnNPCs() {
+         return this.server.getCanSpawnNPCs();
+@@ -701,11 +840,67 @@
+     @Override
+     protected IChunkProvider createChunkProvider() {
+         IChunkLoader ichunkloader = this.saveHandler.getChunkLoader(this.provider);
+-        return new ChunkProviderServer(this, ichunkloader, this.provider.createChunkGenerator());
++        // CatServer - if provider is vanilla, proceed to create a bukkit compatible chunk generator
++        if (this.provider.getClass().toString().length() <= 3 || this.provider.getClass().toString().contains("net.minecraft")) {
++            // CraftBukkit start
++            org.bukkit.craftbukkit.v1_12_R1.generator.InternalChunkGenerator gen;
++
++            if (this.generator != null) {
++                gen = new org.bukkit.craftbukkit.v1_12_R1.generator.CustomChunkGenerator(this, this.getSeed(), this.generator);
++            } else if (this.provider instanceof WorldProviderHell) {
++                gen = new org.bukkit.craftbukkit.v1_12_R1.generator.NetherChunkGenerator(this, this.getSeed());
++            } else if (this.provider instanceof WorldProviderEnd) {
++                gen = new org.bukkit.craftbukkit.v1_12_R1.generator.SkyLandsChunkGenerator(this, this.getSeed());
++            } else {
++                gen = new org.bukkit.craftbukkit.v1_12_R1.generator.NormalChunkGenerator(this, this.getSeed());
++            }
++
++            this.chunkProvider = new ChunkProviderServer(this, ichunkloader, gen);
++            // CraftBukkit end
++        } else { // custom provider, load normally for forge compatibility
++            this.chunkProvider = new ChunkProviderServer(this, ichunkloader, this.provider.createChunkGenerator());
++        }
++        return chunkProvider;
+     }
+ 
++    public List<net.minecraft.tileentity.TileEntity> getTileEntities(int i, int j, int k, int l, int i1, int j1) {
++        ArrayList arraylist = Lists.newArrayList();
++
++        // CraftBukkit start - Get tile entities from chunks instead of world
++        for (int chunkX = (i >> 4); chunkX <= ((l - 1) >> 4); chunkX++) {
++            for (int chunkZ = (k >> 4); chunkZ <= ((j1 - 1) >> 4); chunkZ++) {
++                Chunk chunk = getChunk(chunkX, chunkZ);
++                if (chunk == null) {
++                    continue;
++                }
++                for (Object te : chunk.getTileEntityMap().values()) {
++                    net.minecraft.tileentity.TileEntity tileentity = (net.minecraft.tileentity.TileEntity) te;
++                    if ((tileentity.getPos().getX() >= i) && (tileentity.getPos().getY() >= j) && (tileentity.getPos().getZ() >= k) && (tileentity.getPos().getX() < l) && (tileentity.getPos().getY() < i1) && (tileentity.getPos().getZ() < j1)) {
++                        arraylist.add(tileentity);
++                    }
++                }
++            }
++        }
++        /*
++        for (int k1 = 0; k1 < this.tileEntityList.size(); ++k1) {
++            TileEntity tileentity = (TileEntity) this.tileEntityList.get(k1);
++            BlockPosition blockposition = tileentity.getPosition();
++
++            if (blockposition.getX() >= i && blockposition.getY() >= j && blockposition.getZ() >= k && blockposition.getX() < l && blockposition.getY() < i1 && blockposition.getZ() < j1) {
++                arraylist.add(tileentity);
++    }
++        }
++        */
++        // CraftBukkit end
++
++        return arraylist;
++    }
++
+     @Override
+     public boolean isBlockModifiable(EntityPlayer player, BlockPos pos) {
++        return super.isBlockModifiable(player, pos);
++    }
++    public boolean canMineBlockBody(EntityPlayer player, BlockPos pos) {
+         return !this.server.isBlockProtected(this, pos, player) && this.getWorldBorder().contains(pos);
+     }
+ 
+@@ -755,6 +950,7 @@
+         } else if (this.worldInfo.getTerrainType() == WorldType.DEBUG_ALL_BLOCK_STATES) {
+             this.worldInfo.setSpawn(BlockPos.ORIGIN.up());
+         } else {
++            if (net.minecraftforge.event.ForgeEventFactory.onCreateWorldSpawn(this, settings)) return;
+             this.findingSpawnPoint = true;
+             BiomeProvider biomeprovider = this.provider.getBiomeProvider();
+             List<Biome> list = biomeprovider.getBiomesToSpawnIn();
+@@ -763,6 +959,23 @@
+             int i = 8;
+             int j = this.provider.getAverageGroundLevel();
+             int k = 8;
++            // CraftBukkit start
++            if (this.generator != null) {
++                Random rand = new Random(this.getSeed());
++                org.bukkit.Location spawn = this.generator.getFixedSpawnLocation(((WorldServer) this).getWorld(), rand);
++
++                if (spawn != null) {
++                    if (spawn.getWorld() != ((WorldServer) this).getWorld()) {
++                        throw new IllegalStateException("Cannot set spawn point for " + this.worldInfo.getWorldName() + " to be in another world (" + spawn.getWorld().getName() + ")");
++                    } else {
++                        this.worldInfo.setSpawn(new BlockPos(spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()));
++                        this.findingSpawnPoint = false;
++                        return;
++                    }
++                }
++            }
++            // CraftBukkit end
++
+             if (blockpos != null) {
+                 i = blockpos.getX();
+                 k = blockpos.getZ();
+@@ -772,7 +985,7 @@
+ 
+             int l = 0;
+ 
+-            while (!this.provider.canCoordinateBeSpawn(i, k)) {
++            while (!this.canSpawn(i, k)) { // CraftBukkit - use our own canSpawn
+                 i += random.nextInt(64) - random.nextInt(64);
+                 k += random.nextInt(64) - random.nextInt(64);
+                 if (++l == 1000) {
+@@ -812,6 +1025,7 @@
+     public void saveAllChunks(boolean all, @Nullable IProgressUpdate progressCallback) throws MinecraftException {
+         ChunkProviderServer chunkproviderserver = this.getChunkProvider();
+         if (chunkproviderserver.canSave()) {
++            org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldSaveEvent(getWorld()));
+             if (progressCallback != null) {
+                 progressCallback.displaySavingString("Saving level");
+             }
+@@ -822,12 +1036,15 @@
+             }
+ 
+             chunkproviderserver.saveChunks(all);
++            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Save(this));
+ 
+-            for (Chunk chunk : Lists.newArrayList(chunkproviderserver.getLoadedChunks())) {
++            chunkproviderserver.getLoadedChunks().forEach(chunk -> // did it concurrent protect? but loadedChunks have only sync calls...
++            {
+                 if (chunk != null && !this.playerChunkMap.contains(chunk.x, chunk.z)) {
+                     chunkproviderserver.queueUnload(chunk);
+                 }
+             }
++            );
+         }
+     }
+ 
+@@ -849,6 +1066,12 @@
+             }
+         }
+ 
++        // CraftBukkit start - Save secondary data for nether/end
++        if (this instanceof WorldServerMulti) {
++            ((WorldServerMulti) this).saveAdditionalData();
++        }
++        // CraftBukkit end
++
+         this.worldInfo.setBorderSize(this.getWorldBorder().getDiameter());
+         this.worldInfo.getBorderCenterX(this.getWorldBorder().getCenterX());
+         this.worldInfo.getBorderCenterZ(this.getWorldBorder().getCenterZ());
+@@ -860,8 +1083,15 @@
+         this.worldInfo.setBorderLerpTime(this.getWorldBorder().getTimeUntilTarget());
+         this.saveHandler.saveWorldInfoWithPlayer(this.worldInfo, this.server.getPlayerList().getHostPlayerData());
+         this.mapStorage.saveAllData();
++        this.perWorldStorage.saveAllData();
+     }
+ 
++    public boolean addEntity(Entity entityIn, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
++        // World.spawnEntity(Entity) will call this, and we still want to perform
++        // existing entity checking when it's called with a SpawnReason
++        return this.canAddEntity(entityIn) && super.addEntity(entityIn, spawnReason);
++    }
++
+     /** Called when an entity is spawned in the world. This includes players. */
+     @Override
+     public boolean spawnEntity(Entity entityIn) {
+@@ -871,7 +1101,7 @@
+     @Override
+     public void loadEntities(Collection<Entity> entityCollection) {
+         for (Entity entity : Lists.newArrayList(entityCollection)) {
+-            if (this.canAddEntity(entity)) {
++            if (this.canAddEntity(entity) && !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.EntityJoinWorldEvent(entity, this))) {
+                 this.loadedEntityList.add(entity);
+                 this.onEntityAdded(entity);
+             }
+@@ -880,7 +1110,7 @@
+ 
+     private boolean canAddEntity(Entity entityIn) {
+         if (entityIn.isDead) {
+-            LOGGER.warn("Tried to add entity {} but it was marked as removed already", EntityList.getKey(entityIn));
++            // LOGGER.warn("Tried to add entity {} but it was marked as removed already", EntityList.getKey(entityIn));
+             return false;
+         }
+ 
+@@ -891,7 +1121,7 @@
+                 this.unloadedEntityList.remove(entity);
+             } else {
+                 if (!(entityIn instanceof EntityPlayer)) {
+-                    LOGGER.warn("Keeping entity {} that already exists with UUID {}", EntityList.getKey(entity), uuid.toString());
++                    // LOGGER.warn("Keeping entity {} that already exists with UUID {}", EntityList.getKey(entity), uuid.toString());
+                     return false;
+                 }
+ 
+@@ -933,18 +1163,27 @@
+     /** adds a lightning bolt to the list of lightning bolts in this world. */
+     @Override
+     public boolean addWeatherEffect(Entity entityIn) {
++        // CatServer - ignore modded weather effect
++        if (entityIn.getBukkitEntity() instanceof org.bukkit.entity.LightningStrike) {
++            org.bukkit.event.weather.LightningStrikeEvent lightning = new org.bukkit.event.weather.LightningStrikeEvent(this.getWorld(), (org.bukkit.entity.LightningStrike) entityIn.getBukkitEntity());
++            this.getServer().getPluginManager().callEvent(lightning);
++
++            if (lightning.isCancelled()) {
++                return false;
++            }
++        }
+         if (super.addWeatherEffect(entityIn)) {
+             this.server
+-                .getPlayerList()
+-                .sendToAllNearExcept(
+-                    null,
+-                    entityIn.posX,
+-                    entityIn.posY,
+-                    entityIn.posZ,
+-                    512.0,
+-                    this.provider.getDimensionType().getId(),
+-                    new SPacketSpawnGlobalEntity(entityIn)
+-                );
++            .getPlayerList()
++            .sendToAllNearExcept(
++                null,
++                entityIn.posX,
++                entityIn.posY,
++                entityIn.posZ,
++                512.0,
++                this.provider.getDimension(),
++                new SPacketSpawnGlobalEntity(entityIn)
++            );
+             return true;
+         } else {
+             return false;
+@@ -967,10 +1206,19 @@
+     public Explosion newExplosion(
+         @Nullable Entity entityIn, double x, double y, double z, float strength, boolean causesFire, boolean damagesTerrain
+     ) {
+-        Explosion explosion = new Explosion(this, entityIn, x, y, z, strength, causesFire, damagesTerrain);
++        Explosion explosion = super.newExplosion(entityIn, x, y, z, strength, causesFire, damagesTerrain);
++
++        if (explosion.wasCanceled) {
++            return explosion;
++        }
++        if (net.minecraftforge.event.ForgeEventFactory.onExplosionStart(this, explosion)) return explosion;
++        /* Remove
++        Explosion explosion = new Explosion(this, entityIn, x, y, z, strength, isFlaming, isSmoking);
+         explosion.doExplosionA();
+         explosion.doExplosionB(false);
+-        if (!damagesTerrain) {
++        */
++        // CraftBukkit - TODO: Check if explosions are still properly implemented
++        if (!causesFire) {
+             explosion.clearAffectedBlockPositions();
+         }
+ 
+@@ -1009,19 +1257,20 @@
+ 
+             for (BlockEventData blockeventdata : this.blockEventQueue[i]) {
+                 if (this.fireBlockEvent(blockeventdata)) {
++                    // CraftBukkit - this.provider.dimension -> this.dimension
+                     this.server
+-                        .getPlayerList()
+-                        .sendToAllNearExcept(
+-                            null,
+-                            blockeventdata.getPosition().getX(),
+-                            blockeventdata.getPosition().getY(),
+-                            blockeventdata.getPosition().getZ(),
+-                            64.0,
+-                            this.provider.getDimensionType().getId(),
+-                            new SPacketBlockAction(
+-                                blockeventdata.getPosition(), blockeventdata.getBlock(), blockeventdata.getEventID(), blockeventdata.getEventParameter()
+-                            )
+-                        );
++                    .getPlayerList()
++                    .sendToAllNearExcept(
++                        null,
++                        blockeventdata.getPosition().getX(),
++                        blockeventdata.getPosition().getY(),
++                        blockeventdata.getPosition().getZ(),
++                        64.0,
++                        this.dimension,
++                        new SPacketBlockAction(
++                            blockeventdata.getPosition(), blockeventdata.getBlock(), blockeventdata.getEventID(), blockeventdata.getEventParameter()
++                        )
++                    );
+                 }
+             }
+ 
+@@ -1048,25 +1297,29 @@
+         super.updateWeather();
+         if (this.prevRainingStrength != this.rainingStrength) {
+             this.server
+-                .getPlayerList()
+-                .sendPacketToAllPlayersInDimension(new SPacketChangeGameState(7, this.rainingStrength), this.provider.getDimensionType().getId());
++            .getPlayerList()
++            .sendPacketToAllPlayersInDimension(new SPacketChangeGameState(7, this.rainingStrength), this.provider.getDimension());
+         }
+ 
+         if (this.prevThunderingStrength != this.thunderingStrength) {
+             this.server
+-                .getPlayerList()
+-                .sendPacketToAllPlayersInDimension(new SPacketChangeGameState(8, this.thunderingStrength), this.provider.getDimensionType().getId());
++            .getPlayerList()
++            .sendPacketToAllPlayersInDimension(new SPacketChangeGameState(8, this.thunderingStrength), this.provider.getDimension());
+         }
+ 
++        /* The function in use here has been replaced in order to only send the weather info to players in the correct dimension,
++         * rather than to all players on the server. This is what causes the client-side rain, as the
++         * client believes that it has started raining locally, rather than in another dimension.
++         */
+         if (flag != this.isRaining()) {
+             if (flag) {
+-                this.server.getPlayerList().sendPacketToAllPlayers(new SPacketChangeGameState(2, 0.0F));
++                this.server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketChangeGameState(2, 0.0F), this.provider.getDimension());
+             } else {
+-                this.server.getPlayerList().sendPacketToAllPlayers(new SPacketChangeGameState(1, 0.0F));
++                this.server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketChangeGameState(1, 0.0F), this.provider.getDimension());
+             }
+ 
+-            this.server.getPlayerList().sendPacketToAllPlayers(new SPacketChangeGameState(7, this.rainingStrength));
+-            this.server.getPlayerList().sendPacketToAllPlayers(new SPacketChangeGameState(8, this.thunderingStrength));
++            this.server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketChangeGameState(7, this.rainingStrength), this.provider.getDimension());
++            this.server.getPlayerList().sendPacketToAllPlayersInDimension(new SPacketChangeGameState(8, this.thunderingStrength), this.provider.getDimension());
+         }
+     }
+ 
+@@ -1126,22 +1379,29 @@
+         double particleSpeed,
+         int... particleArguments
+     ) {
+-        SPacketParticles spacketparticles = new SPacketParticles(
++        // CraftBukkit - visibility api support
++        sendParticles(null,
+             particleType,
+             longDistance,
+             (float)xCoord,
+             (float)yCoord,
+             (float)zCoord,
++            numberOfParticles,
+             (float)xOffset,
+             (float)yOffset,
+             (float)zOffset,
+             (float)particleSpeed,
+-            numberOfParticles,
+             particleArguments
+         );
++    }
+ 
++    public void sendParticles(@Nullable EntityPlayerMP sender, EnumParticleTypes particleType, boolean longDistance, double xCoord, double yCoord, double zCoord, int numberOfParticles, double xOffset, double yOffset, double zOffset, double particleSpeed, int... particleArguments) {
++        // CraftBukkit end
++        SPacketParticles spacketparticles = new SPacketParticles(particleType, longDistance, (float)xCoord, (float)yCoord, (float)zCoord, (float)xOffset, (float)yOffset, (float)zOffset, (float)particleSpeed, numberOfParticles, particleArguments);
++
+         for (int i = 0; i < this.playerEntities.size(); i++) {
+             EntityPlayerMP entityplayermp = (EntityPlayerMP)this.playerEntities.get(i);
++            if (sender != null && !entityplayermp.getBukkitEntity().canSee(sender.getBukkitEntity())) continue;
+             this.sendPacketWithinDistance(entityplayermp, longDistance, xCoord, yCoord, zCoord, spacketparticles);
+         }
+     }
+@@ -1215,6 +1475,10 @@
+         return this.functionManager;
+     }
+ 
++    public java.io.File getChunkSaveLocation() {
++        return ((net.minecraft.world.chunk.storage.AnvilChunkLoader)getChunkProvider().chunkLoader).chunkSaveLocation;
++    }
++
+     static class ServerBlockEventList extends ArrayList<BlockEventData> {
+         private ServerBlockEventList() {
+         }

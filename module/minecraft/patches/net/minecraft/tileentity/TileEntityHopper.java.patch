@@ -1,0 +1,194 @@
+--- original/net/minecraft/tileentity/TileEntityHopper.java
++++ modified/net/minecraft/tileentity/TileEntityHopper.java
+@@ -32,7 +32,33 @@
+     private NonNullList<ItemStack> inventory = NonNullList.withSize(5, ItemStack.EMPTY);
+     private int transferCooldown = -1;
+     private long tickedGameTime;
++    // CraftBukkit start - add fields and methods
++    public List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
++    private int maxStack = MAX_STACK;
+ 
++    public List<ItemStack> getContents() {
++        return this.inventory;
++    }
++
++    public void onOpen(org.bukkit.craftbukkit.v1_12_R1.entity.CraftHumanEntity who) {
++        transaction.add(who);
++    }
++
++    public void onClose(org.bukkit.craftbukkit.v1_12_R1.entity.CraftHumanEntity who) {
++        transaction.remove(who);
++    }
++
++    public List<org.bukkit.entity.HumanEntity> getViewers() {
++        return transaction;
++    }
++
++    public void setMaxStackSize(int size) {
++        maxStack = size;
++    }
++    // CraftBukkit end
++
++    public static boolean skipHopperEvents = false; // CatServer
++
+     public static void registerFixesHopper(DataFixer fixer) {
+         fixer.registerWalker(FixTypes.BLOCK_ENTITY, new ItemStackDataLists(TileEntityHopper.class, "Items"));
+     }
+@@ -77,7 +103,8 @@
+     @Override
+     public ItemStack decrStackSize(int index, int count) {
+         this.fillWithLoot(null);
+-        return ItemStackHelper.getAndSplit(this.getItems(), index, count);
++        ItemStack itemstack = ItemStackHelper.getAndSplit(this.getItems(), index, count);
++        return itemstack;
+     }
+ 
+     /** Sets the given item stack to the specified slot in the inventory (can be crafting or armor sections). */
+@@ -113,7 +140,7 @@
+     /** Returns the maximum stack size for a inventory slot. Seems to always be 64, possibly will be extended. */
+     @Override
+     public int getInventoryStackLimit() {
+-        return 64;
++        return this.maxStack;
+     }
+ 
+     /** Like the old updateEntity(), except more generic. */
+@@ -142,7 +169,7 @@
+                 }
+ 
+                 if (flag) {
+-                    this.setTransferCooldown(8);
++                    this.setTransferCooldown(world.spigotConfig.hopperTransfer); // Spigot
+                     this.markDirty();
+                     return true;
+                 }
+@@ -180,6 +207,7 @@
+     }
+ 
+     private boolean transferItemsOut() {
++        if (net.minecraftforge.items.VanillaInventoryCodeHooks.insertHook(this)) { return true; }
+         IInventory iinventory = this.getInventoryForHopperTransfer();
+         if (iinventory == null) {
+             return false;
+@@ -263,6 +291,8 @@
+      * @return whether any items were successfully added to the hopper
+      */
+     public static boolean pullItems(IHopper hopper) {
++        Boolean ret = net.minecraftforge.items.VanillaInventoryCodeHooks.extractHook(hopper);
++        if (ret != null) return ret;
+         IInventory iinventory = getSourceInventory(hopper);
+         if (iinventory != null) {
+             EnumFacing enumfacing = EnumFacing.DOWN;
+@@ -301,17 +331,54 @@
+         return false;
+     }
+ 
++    // CatServer - TODO: move into Forge, support handle Forge container
+     /** Pulls from the specified slot in the inventory and places in any available slot in the hopper. Returns true if the entire stack was moved */
+     private static boolean pullItemFromSlot(IHopper hopper, IInventory inventoryIn, int index, EnumFacing direction) {
+         ItemStack itemstack = inventoryIn.getStackInSlot(index);
+         if (!itemstack.isEmpty() && canExtractItemFromSlot(inventoryIn, itemstack, index, direction)) {
+             ItemStack itemstack1 = itemstack.copy();
+-            ItemStack itemstack2 = putStackInInventoryAllSlots(inventoryIn, hopper, inventoryIn.decrStackSize(index, 1), null);
++            // CatServer start - Optimized of call event on collection of items from inventories into the hopper
++            ItemStack originNMSStack = inventoryIn.decrStackSize(index, hopper.getWorld().spigotConfig.hopperAmount);
++            ItemStack resultNMSStack = originNMSStack;
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = null;
++            if (!TileEntityHopper.skipHopperEvents) {
++                org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asCraftMirror(originNMSStack);
++
++                org.bukkit.inventory.Inventory sourceInventory;
++                // Have to special case large chests as they work oddly
++                if (inventoryIn instanceof net.minecraft.inventory.InventoryLargeChest) {
++                    sourceInventory = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryDoubleChest((net.minecraft.inventory.InventoryLargeChest) inventoryIn);
++                } else {
++                    sourceInventory = catserver.server.inventory.CatInventoryUtils.getBukkitInventory(inventoryIn);
++                }
++
++                if (sourceInventory != null) {
++                    event = new org.bukkit.event.inventory.InventoryMoveItemEvent(sourceInventory, oitemstack, catserver.server.inventory.CatInventoryUtils.getBukkitInventory(hopper), false);
++                    hopper.getWorld().getServer().getPluginManager().callEvent(event);
++
++                    if (event.isCancelled()) {
++                        inventoryIn.setInventorySlotContents(index, itemstack1);
++                        return true;
++                    }
++
++                    if (event.isCallSetItem) resultNMSStack = org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack.asNMSCopy(event.getRawItem());
++                }
++            }
++
++            int origCount = resultNMSStack.getCount();
++            ItemStack itemstack2 = putStackInInventoryAllSlots(inventoryIn, hopper, resultNMSStack, null);
++
+             if (itemstack2.isEmpty()) {
+-                inventoryIn.markDirty();
++                // inventoryIn.markDirty();
++                if (event == null || !event.isCallSetItem || ItemStack.areItemStacksEqual(resultNMSStack, originNMSStack)) {
++                    inventoryIn.markDirty();
++                } else {
++                    inventoryIn.setInventorySlotContents(index, itemstack1);
++                }
+                 return true;
+             }
+-
++            itemstack1.shrink(origCount - itemstack2.getCount());
++            // CatServer end
+             inventoryIn.setInventorySlotContents(index, itemstack1);
+         }
+ 
+@@ -325,6 +392,11 @@
+             return false;
+         }
+ 
++        org.bukkit.event.inventory.InventoryPickupItemEvent event = new org.bukkit.event.inventory.InventoryPickupItemEvent(catserver.server.inventory.CatInventoryUtils.getBukkitInventory(destination) , (org.bukkit.entity.Item) entity.getBukkitEntity());
++        entity.world.getServer().getPluginManager().callEvent(event);
++        if (event.isCancelled()) {
++            return false;
++        }
+         ItemStack itemstack = entity.getItem().copy();
+         ItemStack itemstack1 = putStackInInventoryAllSlots(source, destination, itemstack, null);
+         if (itemstack1.isEmpty()) {
+@@ -337,7 +409,11 @@
+         return flag;
+     }
+ 
+-    /** Attempts to place the passed stack in the inventory, using as many slots as required. Returns leftover items */
++
++    protected net.minecraftforge.items.IItemHandler createUnSidedHandler() {
++        return new net.minecraftforge.items.VanillaHopperItemHandler(this);
++    }
++
+     public static ItemStack putStackInInventoryAllSlots(IInventory source, IInventory destination, ItemStack stack, @Nullable EnumFacing direction) {
+         if (destination instanceof ISidedInventory && direction != null) {
+             ISidedInventory isidedinventory = (ISidedInventory)destination;
+@@ -399,7 +475,7 @@
+                             }
+                         }
+ 
+-                        tileentityhopper1.setTransferCooldown(8 - k);
++                        tileentityhopper1.setTransferCooldown(tileentityhopper1.world.spigotConfig.hopperTransfer - k); // Spigot
+                     }
+                 }
+ 
+@@ -441,8 +517,11 @@
+         int j = MathHelper.floor(y);
+         int k = MathHelper.floor(z);
+         BlockPos blockpos = new BlockPos(i, j, k);
+-        Block block = worldIn.getBlockState(blockpos).getBlock();
+-        if (block.hasTileEntity()) {
++        if (!worldIn.isBlockLoaded(blockpos)) return null; // Spigot
++        net.minecraft.block.state.IBlockState state = worldIn.getBlockState(blockpos);
++        Block block = state.getBlock();
++
++        if (block.hasTileEntity(state)) {
+             TileEntity tileentity = worldIn.getTileEntity(blockpos);
+             if (tileentity instanceof IInventory) {
+                 iinventory = (IInventory)tileentity;
+@@ -521,4 +600,6 @@
+     protected NonNullList<ItemStack> getItems() {
+         return this.inventory;
+     }
++
++    public long getLastUpdateTime() { return tickedGameTime; } // Forge
+ }

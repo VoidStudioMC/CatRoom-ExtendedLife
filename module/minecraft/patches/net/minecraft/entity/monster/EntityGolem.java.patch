@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/monster/EntityGolem.java
++++ modified/net/minecraft/entity/monster/EntityGolem.java
+@@ -42,7 +42,7 @@
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+     @Override
+-    protected boolean canDespawn() {
++    public boolean canDespawn() {
+         return false;
+     }
+ }

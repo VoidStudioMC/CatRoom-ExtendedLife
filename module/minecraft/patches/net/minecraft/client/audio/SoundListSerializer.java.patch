@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/audio/SoundListSerializer.java
++++ modified/net/minecraft/client/audio/SoundListSerializer.java
+@@ -29,7 +29,7 @@
+         if (object.has("sounds")) {
+             JsonArray jsonarray = JsonUtils.getJsonArray(object, "sounds");
+ 
+-            for (int i = 0; i < jsonarray.size(); i++) {
++            for (int i = 0; i < jsonarray.size(); ++i) {
+                 JsonElement jsonelement = jsonarray.get(i);
+                 if (JsonUtils.isString(jsonelement)) {
+                     String s = JsonUtils.getString(jsonelement, "sound");

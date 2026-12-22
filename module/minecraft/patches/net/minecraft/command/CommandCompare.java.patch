@@ -1,0 +1,24 @@
+--- original/net/minecraft/command/CommandCompare.java
++++ modified/net/minecraft/command/CommandCompare.java
+@@ -69,9 +69,9 @@
+                 BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
+                 BlockPos.MutableBlockPos blockpos$mutableblockpos1 = new BlockPos.MutableBlockPos();
+ 
+-                for (int j = structureboundingbox.minZ; j <= structureboundingbox.maxZ; j++) {
+-                    for (int k = structureboundingbox.minY; k <= structureboundingbox.maxY; k++) {
+-                        for (int l = structureboundingbox.minX; l <= structureboundingbox.maxX; l++) {
++                for (int j = structureboundingbox.minZ; j <= structureboundingbox.maxZ; ++j) {
++                    for (int k = structureboundingbox.minY; k <= structureboundingbox.maxY; ++k) {
++                        for (int l = structureboundingbox.minX; l <= structureboundingbox.maxX; ++l) {
+                             blockpos$mutableblockpos.setPos(l, k, j);
+                             blockpos$mutableblockpos1.setPos(l + blockpos3.getX(), k + blockpos3.getY(), j + blockpos3.getZ());
+                             boolean flag1 = false;
+@@ -99,7 +99,7 @@
+                                     flag1 = true;
+                                 }
+ 
+-                                i++;
++                                ++i;
+                                 if (flag1) {
+                                     throw new CommandException("commands.compare.failed");
+                                 }

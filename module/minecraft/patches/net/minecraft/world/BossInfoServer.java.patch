@@ -1,0 +1,20 @@
+--- original/net/minecraft/world/BossInfoServer.java
++++ modified/net/minecraft/world/BossInfoServer.java
+@@ -13,7 +13,7 @@
+ public class BossInfoServer extends BossInfo {
+     private final Set<EntityPlayerMP> players = Sets.newHashSet();
+     private final Set<EntityPlayerMP> readOnlyPlayers = Collections.unmodifiableSet(this.players);
+-    private boolean visible = true;
++    public boolean visible = true;
+ 
+     public BossInfoServer(ITextComponent nameIn, BossInfo.Color colorIn, BossInfo.Overlay overlayIn) {
+         super(MathHelper.getRandomUUID(), nameIn, colorIn, overlayIn);
+@@ -81,7 +81,7 @@
+         }
+     }
+ 
+-    private void sendUpdate(SPacketUpdateBossInfo.Operation operationIn) {
++    public void sendUpdate(SPacketUpdateBossInfo.Operation operationIn) {
+         if (this.visible) {
+             SPacketUpdateBossInfo spacketupdatebossinfo = new SPacketUpdateBossInfo(operationIn, this);
+ 

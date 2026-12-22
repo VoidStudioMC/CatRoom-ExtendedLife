@@ -1,0 +1,14 @@
+--- original/net/minecraft/util/datafix/walkers/Filtered.java
++++ modified/net/minecraft/util/datafix/walkers/Filtered.java
+@@ -13,9 +13,9 @@
+ 
+     public Filtered(Class<?> p_i47309_1_) {
+         if (Entity.class.isAssignableFrom(p_i47309_1_)) {
+-            this.key = EntityList.getKey((Class<? extends Entity>)p_i47309_1_);
++            this.key = EntityList.getKey((Class<Entity>)p_i47309_1_);
+         } else if (TileEntity.class.isAssignableFrom(p_i47309_1_)) {
+-            this.key = TileEntity.getKey((Class<? extends TileEntity>)p_i47309_1_);
++            this.key = TileEntity.getKey((Class<TileEntity>)p_i47309_1_);
+         } else {
+             this.key = null;
+         }

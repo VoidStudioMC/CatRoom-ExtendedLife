@@ -1,0 +1,20 @@
+--- original/net/minecraft/block/BlockBrewingStand.java
++++ modified/net/minecraft/block/BlockBrewingStand.java
+@@ -199,7 +199,7 @@
+     public IBlockState getStateFromMeta(int meta) {
+         IBlockState iblockstate = this.getDefaultState();
+ 
+-        for (int i = 0; i < 3; i++) {
++        for (int i = 0; i < 3; ++i) {
+             iblockstate = iblockstate.withProperty(HAS_BOTTLE[i], (meta & 1 << i) > 0);
+         }
+ 
+@@ -211,7 +211,7 @@
+     public int getMetaFromState(IBlockState state) {
+         int i = 0;
+ 
+-        for (int j = 0; j < 3; j++) {
++        for (int j = 0; j < 3; ++j) {
+             if (state.getValue(HAS_BOTTLE[j])) {
+                 i |= 1 << j;
+             }

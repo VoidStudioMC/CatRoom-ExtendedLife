@@ -1,0 +1,16 @@
+--- original/net/minecraft/advancements/critereon/MobEffectsPredicate.java
++++ modified/net/minecraft/advancements/critereon/MobEffectsPredicate.java
+@@ -97,10 +97,10 @@
+                 return false;
+             } else if (!this.duration.test(effect.getDuration())) {
+                 return false;
++                } else if (this.ambient != null && this.ambient != effect.getIsAmbient()) {
++                    return false;
+             } else {
+-                return this.ambient != null && this.ambient != effect.getIsAmbient()
+-                    ? false
+-                    : this.visible == null || this.visible == effect.doesShowParticles();
++                    return this.visible == null || this.visible == effect.doesShowParticles();
+             }
+         }
+ 

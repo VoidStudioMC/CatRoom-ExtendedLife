@@ -1,0 +1,30 @@
+--- original/net/minecraft/entity/ai/EntityAIFollowOwner.java
++++ modified/net/minecraft/entity/ai/EntityAIFollowOwner.java
+@@ -13,6 +13,9 @@
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.util.math.MathHelper;
+ import net.minecraft.world.World;
++import org.bukkit.Location;
++import org.bukkit.craftbukkit.v1_12_R1.entity.CraftEntity;
++import org.bukkit.event.entity.EntityTeleportEvent;
+ 
+ public class EntityAIFollowOwner extends EntityAIBase {
+     private final EntityTameable tameable;
+@@ -103,8 +106,15 @@
+                             for (int l = 0; l <= 4; l++) {
+                                 for (int i1 = 0; i1 <= 4; i1++) {
+                                     if ((l < 1 || i1 < 1 || l > 3 || i1 > 3) && this.isTeleportFriendlyBlock(i, j, k, l, i1)) {
+-                                        this.tameable
+-                                            .setLocationAndAngles(i + l + 0.5F, k, j + i1 + 0.5F, this.tameable.rotationYaw, this.tameable.rotationPitch);
++                                        CraftEntity entity = this.tameable.getBukkitEntity();
++                                        Location to = new Location(entity.getWorld(), i + l + 0.5F, k, j + i1 + 0.5F, this.tameable.rotationYaw, this.tameable.rotationPitch);
++                                        EntityTeleportEvent event = new EntityTeleportEvent(entity, entity.getLocation(), to);
++                                        this.tameable.world.getServer().getPluginManager().callEvent(event);
++                                        if (event.isCancelled()) {
++                                            return;
++                                        }
++                                        to = event.getTo();
++                                        this.tameable.setLocationAndAngles(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+                                         this.petPathfinder.clearPath();
+                                         return;
+                                     }

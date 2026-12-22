@@ -1,0 +1,52 @@
+--- original/net/minecraft/entity/passive/EntityOcelot.java
++++ modified/net/minecraft/entity/passive/EntityOcelot.java
+@@ -97,8 +97,8 @@
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+     @Override
+-    protected boolean canDespawn() {
+-        return !this.isTamed() && this.ticksExisted > 2400;
++    public boolean canDespawn() {
++        return !this.isTamed() /*&& this.ticksExisted > 2400*/; // CraftBukkit
+     }
+ 
+     @Override
+@@ -173,7 +173,8 @@
+         }
+ 
+         if (this.aiSit != null) {
+-            this.aiSit.setSitting(false);
++            // CraftBukkit - moved into EntityLiving.damageEntity(DamageSource, float)
++            // this.aiSit.setSitting(false);
+         }
+ 
+         return super.attackEntityFrom(source, amount);
+@@ -200,7 +201,8 @@
+             }
+ 
+             if (!this.world.isRemote) {
+-                if (this.rand.nextInt(3) == 0) {
++                // CraftBukkit - added event call and isCancelled check
++                if (this.rand.nextInt(3) == 0 && !net.minecraftforge.event.ForgeEventFactory.onAnimalTame(this, player) && !org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callEntityTameEvent(this, player).isCancelled()) {
+                     this.setTamedBy(player);
+                     this.setTameSkin(1 + this.world.rand.nextInt(3));
+                     this.playTameEffect(true);
+@@ -281,7 +283,8 @@
+ 
+             IBlockState iblockstate = this.world.getBlockState(blockpos.down());
+             Block block = iblockstate.getBlock();
+-            if (block == Blocks.GRASS || iblockstate.getMaterial() == Material.LEAVES) {
++
++            if (block == Blocks.GRASS || block.isLeaves(iblockstate, this.world, blockpos.down())) {
+                 return true;
+             }
+         }
+@@ -344,7 +347,7 @@
+                 EntityOcelot entityocelot = new EntityOcelot(this.world);
+                 entityocelot.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, 0.0F);
+                 entityocelot.setGrowingAge(-24000);
+-                this.world.spawnEntity(entityocelot);
++                this.world.addEntity(entityocelot, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.OCELOT_BABY);
+             }
+         }
+ 

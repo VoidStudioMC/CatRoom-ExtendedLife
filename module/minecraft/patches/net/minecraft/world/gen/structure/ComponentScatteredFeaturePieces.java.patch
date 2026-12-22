@@ -1,0 +1,65 @@
+--- original/net/minecraft/world/gen/structure/ComponentScatteredFeaturePieces.java
++++ modified/net/minecraft/world/gen/structure/ComponentScatteredFeaturePieces.java
+@@ -88,7 +88,7 @@
+                 false
+             );
+ 
+-            for (int i = 1; i <= 9; i++) {
++                for (int i = 1; i <= 9; ++i) {
+                 this.fillWithBlocks(
+                     worldIn,
+                     structureBoundingBoxIn,
+@@ -117,8 +117,8 @@
+                 );
+             }
+ 
+-            for (int i2 = 0; i2 < this.width; i2++) {
+-                for (int j = 0; j < this.depth; j++) {
++                for (int i2 = 0; i2 < this.width; ++i2) {
++                    for (int j = 0; j < this.depth; ++j) {
+                     int k = -5;
+                     this.replaceAirAndLiquidDownwards(worldIn, Blocks.SANDSTONE.getDefaultState(), i2, -5, j, structureBoundingBoxIn);
+                 }
+@@ -607,12 +607,12 @@
+             int j = 0;
+             BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
+ 
+-            for (int k = this.boundingBox.minZ; k <= this.boundingBox.maxZ; k++) {
+-                for (int l = this.boundingBox.minX; l <= this.boundingBox.maxX; l++) {
++                for (int k = this.boundingBox.minZ; k <= this.boundingBox.maxZ; ++k) {
++                    for (int l = this.boundingBox.minX; l <= this.boundingBox.maxX; ++l) {
+                     blockpos$mutableblockpos.setPos(l, 64, k);
+                     if (structurebb.isVecInside(blockpos$mutableblockpos)) {
+                         i += Math.max(worldIn.getTopSolidOrLiquidBlock(blockpos$mutableblockpos).getY(), worldIn.provider.getAverageGroundLevel());
+-                        j++;
++                            ++j;
+                     }
+                 }
+             }
+@@ -662,7 +662,7 @@
+                 Template template2 = templatemanager.getTemplate(minecraftserver, IGLOO_BOTTOM_ID);
+                 int i = randomIn.nextInt(8) + 4;
+ 
+-                for (int j = 0; j < i; j++) {
++                    for (int j = 0; j < i; ++j) {
+                     BlockPos blockpos1 = template.calculateConnectedPos(placementsettings, new BlockPos(3, -1 - j * 3, 5), placementsettings, new BlockPos(1, 2, 1));
+                     template1.addBlocksToWorldChunk(worldIn, blockpos.add(blockpos1), placementsettings);
+                 }
+@@ -813,7 +813,7 @@
+             this.setBlockState(worldIn, iblockstate2, 4, 4, 5, structureBoundingBoxIn);
+             this.setBlockState(worldIn, iblockstate3, 7, 4, 5, structureBoundingBoxIn);
+ 
+-            for (int k = 0; k < 4; k++) {
++                for (int k = 0; k < 4; ++k) {
+                 this.setBlockState(worldIn, iblockstate, 5, 0 - k, 6 + k, structureBoundingBoxIn);
+                 this.setBlockState(worldIn, iblockstate, 6, 0 - k, 6 + k, structureBoundingBoxIn);
+                 this.fillWithAir(worldIn, structureBoundingBoxIn, 5, 0 - k, 7 + k, 6, 0 - k, 9 + k);
+@@ -1146,7 +1146,7 @@
+                     entitywitch.enablePersistence();
+                     entitywitch.setLocationAndAngles(l + 0.5, i1, k + 0.5, 0.0F, 0.0F);
+                     entitywitch.onInitialSpawn(worldIn.getDifficultyForLocation(new BlockPos(l, i1, k)), null);
+-                    worldIn.spawnEntity(entitywitch);
++                        worldIn.addEntity(entitywitch, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN);
+                 }
+             }
+ 

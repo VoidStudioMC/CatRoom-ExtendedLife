@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/particle/ParticleFootStep.java
++++ modified/net/minecraft/client/particle/ParticleFootStep.java
+@@ -70,7 +70,7 @@
+ 
+     @Override
+     public void onUpdate() {
+-        this.footstepAge++;
++        ++this.footstepAge;
+         if (this.footstepAge == this.footstepMaxAge) {
+             this.setExpired();
+         }

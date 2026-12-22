@@ -1,0 +1,39 @@
+--- original/net/minecraft/entity/passive/AbstractChestHorse.java
++++ modified/net/minecraft/entity/passive/AbstractChestHorse.java
+@@ -70,14 +70,16 @@
+     /** Called when the mob's health reaches 0. */
+     @Override
+     public void onDeath(DamageSource cause) {
+-        super.onDeath(cause);
++        // super.onDeath(cause); // CraftBukkit - moved down
+         if (this.hasChest()) {
+             if (!this.world.isRemote) {
+                 this.dropItem(Item.getItemFromBlock(Blocks.CHEST), 1);
+             }
+ 
+-            this.setChested(false);
++            // this.setChested(false); // CraftBukkit - moved down
+         }
++        super.onDeath(cause);
++        this.setChested(false);
+     }
+ 
+     public static void registerFixesAbstractChestHorse(DataFixer fixer, Class<?> entityClass) {
+@@ -93,7 +95,7 @@
+         if (this.hasChest()) {
+             NBTTagList nbttaglist = new NBTTagList();
+ 
+-            for (int i = 2; i < this.horseChest.getSizeInventory(); i++) {
++            for (int i = 2; i < this.horseChest.getSizeInventory(); ++i) {
+                 ItemStack itemstack = this.horseChest.getStackInSlot(i);
+                 if (!itemstack.isEmpty()) {
+                     NBTTagCompound nbttagcompound = new NBTTagCompound();
+@@ -116,7 +118,7 @@
+             NBTTagList nbttaglist = compound.getTagList("Items", 10);
+             this.initHorseChest();
+ 
+-            for (int i = 0; i < nbttaglist.tagCount(); i++) {
++            for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                 NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+                 int j = nbttagcompound.getByte("Slot") & 255;
+                 if (j >= 2 && j < this.horseChest.getSizeInventory()) {

@@ -1,9 +1,0 @@
---- before/net/minecraft/world/storage/ISaveHandler.java
-+++ after/net/minecraft/world/storage/ISaveHandler.java
-@@ -30,4 +30,6 @@
-     File getMapFileFromName(String mapName);
- 
-     TemplateManager getStructureTemplateManager();
-+
-+    java.util.UUID getUUID(); // CraftBukkit
- }

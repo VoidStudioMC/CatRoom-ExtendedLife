@@ -1,0 +1,24 @@
+--- original/net/minecraft/entity/projectile/EntityEvokerFangs.java
++++ modified/net/minecraft/entity/projectile/EntityEvokerFangs.java
+@@ -79,9 +79,9 @@
+         super.onUpdate();
+         if (this.world.isRemote) {
+             if (this.clientSideAttackStarted) {
+-                this.lifeTicks--;
++                --this.lifeTicks;
+                 if (this.lifeTicks == 14) {
+-                    for (int i = 0; i < 12; i++) {
++                    for (int i = 0; i < 12; ++i) {
+                         double d0 = this.posX + (this.rand.nextDouble() * 2.0 - 1.0) * this.width * 0.5;
+                         double d1 = this.posY + 0.05 + this.rand.nextDouble() * 1.0;
+                         double d2 = this.posZ + (this.rand.nextDouble() * 2.0 - 1.0) * this.width * 0.5;
+@@ -115,7 +115,9 @@
+         EntityLivingBase entitylivingbase = this.getCaster();
+         if (p_190551_1_.isEntityAlive() && !p_190551_1_.getIsInvulnerable() && p_190551_1_ != entitylivingbase) {
+             if (entitylivingbase == null) {
++                org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.entityDamage = this;
+                 p_190551_1_.attackEntityFrom(DamageSource.MAGIC, 6.0F);
++                org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.entityDamage = null;
+             } else {
+                 if (entitylivingbase.isOnSameTeam(p_190551_1_)) {
+                     return;

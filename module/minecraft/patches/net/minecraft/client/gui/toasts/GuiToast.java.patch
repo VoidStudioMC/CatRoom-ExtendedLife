@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/toasts/GuiToast.java
++++ modified/net/minecraft/client/gui/toasts/GuiToast.java
+@@ -27,7 +27,7 @@
+         if (!this.mc.gameSettings.hideGUI) {
+             RenderHelper.disableStandardItemLighting();
+ 
+-            for (int i = 0; i < this.visible.length; i++) {
++            for (int i = 0; i < this.visible.length; ++i) {
+                 GuiToast.ToastInstance<?> toastinstance = this.visible[i];
+                 if (toastinstance != null && toastinstance.render(resolution.getScaledWidth(), i)) {
+                     this.visible[i] = null;

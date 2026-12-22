@@ -1,0 +1,28 @@
+--- original/net/minecraft/world/gen/feature/WorldGenBlockBlob.java
++++ modified/net/minecraft/world/gen/feature/WorldGenBlockBlob.java
+@@ -18,15 +18,13 @@
+ 
+     @Override
+     public boolean generate(World worldIn, Random rand, BlockPos position) {
+-        while (position.getY() > 3) {
++        for (; position.getY() > 3; position = position.down()) {
+             if (!worldIn.isAirBlock(position.down())) {
+                 Block block = worldIn.getBlockState(position.down()).getBlock();
+                 if (block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.STONE) {
+                     break;
+                 }
+             }
+-
+-            position = position.down();
+         }
+ 
+         if (position.getY() <= 3) {
+@@ -35,7 +33,7 @@
+ 
+         int i1 = this.startRadius;
+ 
+-        for (int i = 0; i1 >= 0 && i < 3; i++) {
++        for (int i = 0; i1 >= 0 && i < 3; ++i) {
+             int j = i1 + rand.nextInt(2);
+             int k = i1 + rand.nextInt(2);
+             int l = i1 + rand.nextInt(2);

@@ -1,0 +1,18 @@
+--- original/net/minecraft/advancements/critereon/LocationPredicate.java
++++ modified/net/minecraft/advancements/critereon/LocationPredicate.java
+@@ -63,9 +63,12 @@
+         }
+ 
+         BlockPos blockpos = new BlockPos(x, y, z);
+-        return this.biome != null && this.biome != world.getBiome(blockpos)
+-            ? false
+-            : this.feature == null || world.getChunkProvider().isInsideStructure(world, this.feature, blockpos);
++
++        if (this.biome != null && this.biome != world.getBiome(blockpos)) {
++            return false;
++        } else {
++            return this.feature == null || world.getChunkProvider().isInsideStructure(world, this.feature, blockpos);
++        }
+     }
+ 
+     public static LocationPredicate deserialize(@Nullable JsonElement element) {

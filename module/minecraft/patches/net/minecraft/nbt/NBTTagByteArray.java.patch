@@ -1,0 +1,20 @@
+--- original/net/minecraft/nbt/NBTTagByteArray.java
++++ modified/net/minecraft/nbt/NBTTagByteArray.java
+@@ -24,7 +24,7 @@
+     private static byte[] toArray(List<Byte> p_193589_0_) {
+         byte[] abyte = new byte[p_193589_0_.size()];
+ 
+-        for (int i = 0; i < p_193589_0_.size(); i++) {
++        for (int i = 0; i < p_193589_0_.size(); ++i) {
+             Byte obyte = p_193589_0_.get(i);
+             abyte[i] = obyte == null ? 0 : obyte;
+         }
+@@ -58,7 +58,7 @@
+     public String toString() {
+         StringBuilder stringbuilder = new StringBuilder("[B;");
+ 
+-        for (int i = 0; i < this.data.length; i++) {
++        for (int i = 0; i < this.data.length; ++i) {
+             if (i != 0) {
+                 stringbuilder.append(',');
+             }

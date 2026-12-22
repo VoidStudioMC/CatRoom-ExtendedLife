@@ -1,0 +1,16 @@
+--- original/net/minecraft/entity/passive/EntityDonkey.java
++++ modified/net/minecraft/entity/passive/EntityDonkey.java
+@@ -48,10 +48,10 @@
+     public boolean canMateWith(EntityAnimal otherAnimal) {
+         if (otherAnimal == this) {
+             return false;
++        } else if (!(otherAnimal instanceof EntityDonkey) && !(otherAnimal instanceof EntityHorse)) {
++            return false;
+         } else {
+-            return !(otherAnimal instanceof EntityDonkey) && !(otherAnimal instanceof EntityHorse)
+-                ? false
+-                : this.canMate() && ((AbstractHorse)otherAnimal).canMate();
++            return this.canMate() && ((AbstractHorse)otherAnimal).canMate();
+         }
+     }
+ 

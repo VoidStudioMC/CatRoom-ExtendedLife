@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/monster/EntityPolarBear.java
++++ modified/net/minecraft/entity/monster/EntityPolarBear.java
+@@ -134,7 +134,7 @@
+         }
+ 
+         if (this.warningSoundTicks > 0) {
+-            this.warningSoundTicks--;
++            --this.warningSoundTicks;
+         }
+     }
+ 

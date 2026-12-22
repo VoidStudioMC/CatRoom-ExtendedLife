@@ -1,0 +1,34 @@
+--- original/net/minecraft/entity/passive/EntityWolf.java
++++ modified/net/minecraft/entity/passive/EntityWolf.java
+@@ -111,6 +111,22 @@
+         this.getAttributeMap().registerAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(2.0);
+     }
+ 
++    // CraftBukkit - add overriden version
++    @Override
++    public boolean setGoalTarget(@Nullable EntityLivingBase entityliving, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fire) {
++        if (!super.setGoalTarget(entityliving, reason, fire)) {
++            return false;
++        }
++        entityliving = getAttackTarget();
++        if (entityliving == null) {
++            this.setAngry(false);
++        } else if (!this.isTamed()) {
++            this.setAngry(true);
++        }
++        return true;
++    }
++    // CraftBukkit end
++
+     /** Sets the active target the Task system uses for tracking */
+     @Override
+     public void setAttackTarget(@Nullable EntityLivingBase entitylivingbaseIn) {
+@@ -388,7 +404,7 @@
+             }
+ 
+             if (!this.world.isRemote) {
+-                if (this.rand.nextInt(3) == 0) {
++                if (this.rand.nextInt(3) == 0 && !net.minecraftforge.event.ForgeEventFactory.onAnimalTame(this, player)) {
+                     this.setTamedBy(player);
+                     this.navigator.clearPath();
+                     this.setAttackTarget(null);

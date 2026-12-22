@@ -1,0 +1,27 @@
+--- original/net/minecraft/entity/item/EntityItemFrame.java
++++ modified/net/minecraft/entity/item/EntityItemFrame.java
+@@ -60,6 +60,9 @@
+ 
+         if (!source.isExplosion() && !this.getDisplayedItem().isEmpty()) {
+             if (!this.world.isRemote) {
++                if (org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, amount, false) || this.isDead) {
++                    return true;
++                }
+                 this.dropItemOrSelf(source.getTrueSource(), false);
+                 this.playSound(SoundEvents.ENTITY_ITEMFRAME_REMOVE_ITEM, 1.0F, 1.0F);
+                 this.setDisplayedItem(ItemStack.EMPTY);
+@@ -128,12 +131,13 @@
+     /** Removes the dot representing this frame's position from the map when the item frame is broken. */
+     private void removeFrameFromMap(ItemStack stack) {
+         if (!stack.isEmpty()) {
+-            if (stack.getItem() == Items.FILLED_MAP) {
++            if (stack.getItem() instanceof net.minecraft.item.ItemMap) {
+                 MapData mapdata = ((ItemMap)stack.getItem()).getMapData(stack, this.world);
+                 mapdata.mapDecorations.remove("frame-" + this.getEntityId());
+             }
+ 
+             stack.setItemFrame(null);
++            this.setDisplayedItem(ItemStack.EMPTY); //Forge: Fix MC-124833 Pistons duplicating Items.
+         }
+     }
+ 

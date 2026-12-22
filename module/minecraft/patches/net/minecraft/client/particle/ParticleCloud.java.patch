@@ -1,0 +1,13 @@
+--- original/net/minecraft/client/particle/ParticleCloud.java
++++ modified/net/minecraft/client/particle/ParticleCloud.java
+@@ -71,8 +71,8 @@
+         if (entityplayer != null) {
+             AxisAlignedBB axisalignedbb = entityplayer.getEntityBoundingBox();
+             if (this.posY > axisalignedbb.minY) {
+-                this.posY = this.posY + (axisalignedbb.minY - this.posY) * 0.2;
+-                this.motionY = this.motionY + (entityplayer.motionY - this.motionY) * 0.2;
++                this.posY += (axisalignedbb.minY - this.posY) * 0.2;
++                this.motionY += (entityplayer.motionY - this.motionY) * 0.2;
+                 this.setPosition(this.posX, this.posY, this.posZ);
+             }
+         }

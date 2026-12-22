@@ -1,0 +1,20 @@
+--- original/net/minecraft/client/gui/GuiMerchant.java
++++ modified/net/minecraft/client/gui/GuiMerchant.java
+@@ -81,7 +81,7 @@
+     protected void actionPerformed(GuiButton button) throws IOException {
+         boolean flag = false;
+         if (button == this.nextButton) {
+-            this.selectedMerchantRecipe++;
++            ++this.selectedMerchantRecipe;
+             MerchantRecipeList merchantrecipelist = this.merchant.getRecipes(this.mc.player);
+             if (merchantrecipelist != null && this.selectedMerchantRecipe >= merchantrecipelist.size()) {
+                 this.selectedMerchantRecipe = merchantrecipelist.size() - 1;
+@@ -89,7 +89,7 @@
+ 
+             flag = true;
+         } else if (button == this.previousButton) {
+-            this.selectedMerchantRecipe--;
++            --this.selectedMerchantRecipe;
+             if (this.selectedMerchantRecipe < 0) {
+                 this.selectedMerchantRecipe = 0;
+             }

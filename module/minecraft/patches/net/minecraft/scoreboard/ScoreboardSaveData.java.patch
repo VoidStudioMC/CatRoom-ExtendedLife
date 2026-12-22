@@ -1,0 +1,54 @@
+--- original/net/minecraft/scoreboard/ScoreboardSaveData.java
++++ modified/net/minecraft/scoreboard/ScoreboardSaveData.java
+@@ -47,7 +47,7 @@
+     }
+ 
+     protected void readTeams(NBTTagList tagList) {
+-        for (int i = 0; i < tagList.tagCount(); i++) {
++        for (int i = 0; i < tagList.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = tagList.getCompoundTagAt(i);
+             String s = nbttagcompound.getString("Name");
+             if (s.length() > 16) {
+@@ -101,13 +101,13 @@
+     }
+ 
+     protected void loadTeamPlayers(ScorePlayerTeam playerTeam, NBTTagList tagList) {
+-        for (int i = 0; i < tagList.tagCount(); i++) {
++        for (int i = 0; i < tagList.tagCount(); ++i) {
+             this.scoreboard.addPlayerToTeam(tagList.getStringTagAt(i), playerTeam.getName());
+         }
+     }
+ 
+     protected void readDisplayConfig(NBTTagCompound compound) {
+-        for (int i = 0; i < 19; i++) {
++        for (int i = 0; i < 19; ++i) {
+             if (compound.hasKey("slot_" + i, 8)) {
+                 String s = compound.getString("slot_" + i);
+                 ScoreObjective scoreobjective = this.scoreboard.getObjective(s);
+@@ -117,7 +117,7 @@
+     }
+ 
+     protected void readObjectives(NBTTagList nbt) {
+-        for (int i = 0; i < nbt.tagCount(); i++) {
++        for (int i = 0; i < nbt.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = nbt.getCompoundTagAt(i);
+             IScoreCriteria iscorecriteria = IScoreCriteria.INSTANCES.get(nbttagcompound.getString("CriteriaName"));
+             if (iscorecriteria != null) {
+@@ -134,7 +134,7 @@
+     }
+ 
+     protected void readScores(NBTTagList nbt) {
+-        for (int i = 0; i < nbt.tagCount(); i++) {
++        for (int i = 0; i < nbt.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = nbt.getCompoundTagAt(i);
+             ScoreObjective scoreobjective = this.scoreboard.getObjective(nbttagcompound.getString("Objective"));
+             String s = nbttagcompound.getString("Name");
+@@ -199,7 +199,7 @@
+         NBTTagCompound nbttagcompound = new NBTTagCompound();
+         boolean flag = false;
+ 
+-        for (int i = 0; i < 19; i++) {
++        for (int i = 0; i < 19; ++i) {
+             ScoreObjective scoreobjective = this.scoreboard.getObjectiveInDisplaySlot(i);
+             if (scoreobjective != null) {
+                 nbttagcompound.setString("slot_" + i, scoreobjective.getName());

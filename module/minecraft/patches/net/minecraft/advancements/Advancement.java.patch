@@ -1,0 +1,37 @@
+--- original/net/minecraft/advancements/Advancement.java
++++ modified/net/minecraft/advancements/Advancement.java
+@@ -31,6 +31,7 @@
+     private final String[][] requirements;
+     private final Set<Advancement> children = Sets.newLinkedHashSet();
+     private final ITextComponent displayText;
++    public final org.bukkit.advancement.Advancement bukkit = new org.bukkit.craftbukkit.v1_12_R1.advancement.CraftAdvancement(this);
+ 
+     public Advancement(
+         ResourceLocation id,
+@@ -295,11 +296,11 @@
+             JsonArray jsonarray = JsonUtils.getJsonArray(json, "requirements", new JsonArray());
+             String[][] astring = new String[jsonarray.size()][];
+ 
+-            for (int i = 0; i < jsonarray.size(); i++) {
++                for (int i = 0; i < jsonarray.size(); ++i) {
+                 JsonArray jsonarray1 = JsonUtils.getJsonArray(jsonarray.get(i), "requirements[" + i + "]");
+                 astring[i] = new String[jsonarray1.size()];
+ 
+-                for (int j = 0; j < jsonarray1.size(); j++) {
++                    for (int j = 0; j < jsonarray1.size(); ++j) {
+                     astring[i][j] = JsonUtils.getString(jsonarray1.get(j), "requirements[" + i + "][" + j + "]");
+                 }
+             }
+@@ -351,10 +352,10 @@
+             Map<String, Criterion> map = Criterion.criteriaFromNetwork(buf);
+             String[][] astring = new String[buf.readVarInt()][];
+ 
+-            for (int i = 0; i < astring.length; i++) {
++                for (int i = 0; i < astring.length; ++i) {
+                 astring[i] = new String[buf.readVarInt()];
+ 
+-                for (int j = 0; j < astring[i].length; j++) {
++                    for (int j = 0; j < astring[i].length; ++j) {
+                     astring[i][j] = buf.readString(32767);
+                 }
+             }

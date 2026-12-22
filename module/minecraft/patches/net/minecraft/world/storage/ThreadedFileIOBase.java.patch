@@ -1,0 +1,40 @@
+--- original/net/minecraft/world/storage/ThreadedFileIOBase.java
++++ modified/net/minecraft/world/storage/ThreadedFileIOBase.java
+@@ -32,20 +32,22 @@
+ 
+     /** Process the items that are in the queue */
+     private void processQueue() {
+-        for (int i = 0; i < this.threadedIOQueue.size(); i++) {
++        for (int i = 0; i < this.threadedIOQueue.size(); ++i) {
+             IThreadedFileIO ithreadedfileio = this.threadedIOQueue.get(i);
+             boolean flag = ithreadedfileio.writeNextIO();
+             if (!flag) {
+                 this.threadedIOQueue.remove(i--);
+-                this.savedIOCounter++;
++                ++this.savedIOCounter;
+             }
+ 
++            /*
+             try {
+-                Thread.sleep(this.isThreadWaiting ? 0L : 10L);
+-            } catch (InterruptedException interruptedexception1) {
+-                interruptedexception1.printStackTrace();
+-            }
++            Thread.sleep(this.isThreadWaiting ? 0L : 10L);
++        } catch (InterruptedException interruptedexception1) {
++            interruptedexception1.printStackTrace();
+         }
++            */
++        }
+ 
+         if (this.threadedIOQueue.isEmpty()) {
+             try {
+@@ -59,7 +61,7 @@
+     /** Queues an IO task. If the given task has already been queued, nothing happens. */
+     public void queueIO(IThreadedFileIO fileIo) {
+         if (!this.threadedIOQueue.contains(fileIo)) {
+-            this.writeQueuedCounter++;
++            ++this.writeQueuedCounter;
+             this.threadedIOQueue.add(fileIo);
+         }
+     }

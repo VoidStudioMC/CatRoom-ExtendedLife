@@ -1,0 +1,11 @@
+--- original/net/minecraft/block/properties/PropertyHelper.java
++++ modified/net/minecraft/block/properties/PropertyHelper.java
+@@ -41,7 +41,7 @@
+             return false;
+         }
+ 
+-        PropertyHelper<?> propertyhelper = (PropertyHelper<?>)p_equals_1_;
++        PropertyHelper<?> propertyhelper = (PropertyHelper)p_equals_1_;
+         return this.valueClass.equals(propertyhelper.valueClass) && this.name.equals(propertyhelper.name);
+     }
+ 

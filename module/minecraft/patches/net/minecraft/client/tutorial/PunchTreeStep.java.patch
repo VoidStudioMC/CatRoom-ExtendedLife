@@ -1,0 +1,20 @@
+--- original/net/minecraft/client/tutorial/PunchTreeStep.java
++++ modified/net/minecraft/client/tutorial/PunchTreeStep.java
+@@ -33,7 +33,7 @@
+ 
+     @Override
+     public void update() {
+-        this.timeWaiting++;
++        ++this.timeWaiting;
+         if (this.tutorial.getGameType() != GameType.SURVIVAL) {
+             this.tutorial.setStep(TutorialSteps.NONE);
+         } else {
+@@ -91,7 +91,7 @@
+         } else if (this.toast != null) {
+             this.toast.setProgress(0.0F);
+         } else if (flag) {
+-            this.resetCount++;
++            ++this.resetCount;
+         }
+     }
+ 

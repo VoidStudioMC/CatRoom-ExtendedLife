@@ -1,0 +1,73 @@
+--- original/net/minecraft/nbt/JsonToNBT.java
++++ modified/net/minecraft/nbt/JsonToNBT.java
+@@ -25,7 +25,7 @@
+         NBTTagCompound nbttagcompound = this.readStruct();
+         this.skipWhitespace();
+         if (this.canRead()) {
+-            this.cursor++;
++            ++this.cursor;
+             throw this.exception("Trailing data found");
+         } else {
+             return nbttagcompound;
+@@ -146,7 +146,7 @@
+         int i = this.cursor;
+ 
+         while (this.canRead() && this.isAllowedInKey(this.peek())) {
+-            this.cursor++;
++            ++this.cursor;
+         }
+ 
+         return this.string.substring(i, this.cursor);
+@@ -248,21 +248,22 @@
+     }
+ 
+     private <T extends Number> List<T> readArray(byte p_193603_1_, byte p_193603_2_) throws NBTException {
+-        List<T> list = Lists.newArrayList();
++        List list = Lists.newArrayList();
+ 
+         while (this.peek() != ']') {
+             NBTBase nbtbase = this.readValue();
+             int i = nbtbase.getId();
++
+             if (i != p_193603_2_) {
+                 throw this.exception("Unable to insert " + NBTBase.getTypeName(i) + " into " + NBTBase.getTypeName(p_193603_1_));
+             }
+ 
+             if (p_193603_2_ == 1) {
+-                list.add((T)Byte.valueOf(((NBTPrimitive)nbtbase).getByte()));
++                list.add(((NBTPrimitive)nbtbase).getByte());
+             } else if (p_193603_2_ == 4) {
+-                list.add((T)Long.valueOf(((NBTPrimitive)nbtbase).getLong()));
++                list.add(((NBTPrimitive)nbtbase).getLong());
+             } else {
+-                list.add((T)Integer.valueOf(((NBTPrimitive)nbtbase).getInt()));
++                list.add(((NBTPrimitive)nbtbase).getInt());
+             }
+ 
+             if (!this.hasElementSeparator()) {
+@@ -280,14 +281,14 @@
+ 
+     private void skipWhitespace() {
+         while (this.canRead() && Character.isWhitespace(this.peek())) {
+-            this.cursor++;
++            ++this.cursor;
+         }
+     }
+ 
+     private boolean hasElementSeparator() {
+         this.skipWhitespace();
+         if (this.canRead() && this.peek() == ',') {
+-            this.cursor++;
++            ++this.cursor;
+             this.skipWhitespace();
+             return true;
+         } else {
+@@ -299,7 +300,7 @@
+         this.skipWhitespace();
+         boolean flag = this.canRead();
+         if (flag && this.peek() == expected) {
+-            this.cursor++;
++            ++this.cursor;
+         } else {
+             throw new NBTException(
+                 "Expected '" + expected + "' but got '" + (flag ? this.peek() : "<EOF>") + "'", this.string, this.cursor + 1

@@ -1,0 +1,202 @@
+--- original/net/minecraft/command/CommandReplaceItem.java
++++ modified/net/minecraft/command/CommandReplaceItem.java
+@@ -46,92 +46,99 @@
+     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+         if (args.length < 1) {
+             throw new WrongUsageException("commands.replaceitem.usage");
+-        }
+-
+-        boolean flag;
+-        if ("entity".equals(args[0])) {
+-            flag = false;
+         } else {
+-            if (!"block".equals(args[0])) {
+-                throw new WrongUsageException("commands.replaceitem.usage");
+-            }
++            boolean flag;
+ 
+-            flag = true;
+-        }
++            if ("entity".equals(args[0])) {
++                flag = false;
++            } else {
++                if (!"block".equals(args[0])) {
++                    throw new WrongUsageException("commands.replaceitem.usage");
++                }
+ 
+-        int i;
+-        if (flag) {
+-            if (args.length < 6) {
+-                throw new WrongUsageException("commands.replaceitem.block.usage");
++                flag = true;
+             }
+ 
+-            i = 4;
+-        } else {
+-            if (args.length < 4) {
+-                throw new WrongUsageException("commands.replaceitem.entity.usage");
+-            }
++            int i;
+ 
+-            i = 2;
+-        }
++            if (flag) {
++                if (args.length < 6) {
++                    throw new WrongUsageException("commands.replaceitem.block.usage");
++                }
+ 
+-        String s = args[i];
+-        int j = this.getSlotForShortcut(args[i++]);
++                i = 4;
++            } else {
++                if (args.length < 4) {
++                    throw new WrongUsageException("commands.replaceitem.entity.usage");
++                }
+ 
+-        Item item;
+-        try {
+-            item = getItemByText(sender, args[i]);
+-        } catch (NumberInvalidException numberinvalidexception) {
+-            if (Block.getBlockFromName(args[i]) != Blocks.AIR) {
+-                throw numberinvalidexception;
++                i = 2;
+             }
+ 
+-            item = null;
+-        }
++            String s = args[i];
++            int j = this.getSlotForShortcut(args[i++]);
++            Item item;
+ 
+-        int k = args.length > ++i ? parseInt(args[i++], 1, item.getItemStackLimit()) : 1;
+-        int l = args.length > i ? parseInt(args[i++]) : 0;
+-        ItemStack itemstack = new ItemStack(item, k, l);
+-        if (args.length > i) {
+-            String s1 = buildString(args, i);
+-
+             try {
+-                itemstack.setTagCompound(JsonToNBT.getTagFromJson(s1));
+-            } catch (NBTException nbtexception) {
+-                throw new CommandException("commands.replaceitem.tagError", nbtexception.getMessage());
+-            }
+-        }
++                item = getItemByText(sender, args[i]);
++            } catch (NumberInvalidException numberinvalidexception) {
++                if (Block.getBlockFromName(args[i]) != Blocks.AIR) {
++                    throw numberinvalidexception;
++                }
+ 
+-        if (flag) {
+-            sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, 0);
+-            BlockPos blockpos = parseBlockPos(sender, args, 1, false);
+-            World world = sender.getEntityWorld();
+-            TileEntity tileentity = world.getTileEntity(blockpos);
+-            if (tileentity == null || !(tileentity instanceof IInventory)) {
+-                throw new CommandException("commands.replaceitem.noContainer", blockpos.getX(), blockpos.getY(), blockpos.getZ());
++                item = null;
+             }
+ 
+-            IInventory iinventory = (IInventory)tileentity;
+-            if (j >= 0 && j < iinventory.getSizeInventory()) {
+-                iinventory.setInventorySlotContents(j, itemstack);
+-            }
+-        } else {
+-            Entity entity = getEntity(server, sender, args[1]);
+-            sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, 0);
+-            if (entity instanceof EntityPlayer) {
+-                ((EntityPlayer)entity).inventoryContainer.detectAndSendChanges();
+-            }
++            ++i;
++            int k = args.length > i ? parseInt(args[i++], 1, item.getItemStackLimit()) : 1;
++            int l = args.length > i ? parseInt(args[i++]) : 0;
++            ItemStack itemstack = new ItemStack(item, k, l);
+ 
+-            if (!entity.replaceItemInInventory(j, itemstack)) {
+-                throw new CommandException("commands.replaceitem.failed", s, k, itemstack.isEmpty() ? "Air" : itemstack.getTextComponent());
++            if (args.length > i) {
++                String s1 = buildString(args, i);
++
++                try {
++                    itemstack.setTagCompound(JsonToNBT.getTagFromJson(s1));
++                } catch (NBTException nbtexception) {
++                    throw new CommandException("commands.replaceitem.tagError", nbtexception.getMessage());
++                }
+             }
+ 
+-            if (entity instanceof EntityPlayer) {
+-                ((EntityPlayer)entity).inventoryContainer.detectAndSendChanges();
++            if (flag) {
++                sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, 0);
++                BlockPos blockpos = parseBlockPos(sender, args, 1, false);
++                World world = sender.getEntityWorld();
++                TileEntity tileentity = world.getTileEntity(blockpos);
++
++                if (tileentity == null || !(tileentity instanceof IInventory)) {
++                    throw new CommandException("commands.replaceitem.noContainer", blockpos.getX(), blockpos.getY(), blockpos.getZ());
++                }
++
++                IInventory iinventory = (IInventory)tileentity;
++
++                if (j >= 0 && j < iinventory.getSizeInventory()) {
++                    iinventory.setInventorySlotContents(j, itemstack);
++                }
++            } else {
++                Entity entity = getEntity(server, sender, args[1]);
++                sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, 0);
++
++                if (entity instanceof EntityPlayer) {
++                    ((EntityPlayer)entity).inventoryContainer.detectAndSendChanges();
++                }
++
++                if (!entity.replaceItemInInventory(j, itemstack)) {
++                    throw new CommandException("commands.replaceitem.failed", s, k, itemstack.isEmpty() ? "Air" : itemstack.getTextComponent());
++                }
++
++                if (entity instanceof EntityPlayer) {
++                    ((EntityPlayer)entity).inventoryContainer.detectAndSendChanges();
++                }
+             }
+-        }
+ 
+-        sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, k);
+-        notifyCommandListener(sender, this, "commands.replaceitem.success", s, k, itemstack.isEmpty() ? "Air" : itemstack.getTextComponent());
++            sender.setCommandStat(CommandResultStats.Type.AFFECTED_ITEMS, k);
++            notifyCommandListener(sender, this, "commands.replaceitem.success", s, k, itemstack.isEmpty() ? "Air" : itemstack.getTextComponent());
++        }
+     }
+ 
+     private int getSlotForShortcut(String shortcut) throws CommandException {
+@@ -167,27 +174,27 @@
+     }
+ 
+     static {
+-        for (int i = 0; i < 54; i++) {
++        for (int i = 0; i < 54; ++i) {
+             SHORTCUTS.put("slot.container." + i, i);
+         }
+ 
+-        for (int j = 0; j < 9; j++) {
++        for (int j = 0; j < 9; ++j) {
+             SHORTCUTS.put("slot.hotbar." + j, j);
+         }
+ 
+-        for (int k = 0; k < 27; k++) {
++        for (int k = 0; k < 27; ++k) {
+             SHORTCUTS.put("slot.inventory." + k, 9 + k);
+         }
+ 
+-        for (int l = 0; l < 27; l++) {
++        for (int l = 0; l < 27; ++l) {
+             SHORTCUTS.put("slot.enderchest." + l, 200 + l);
+         }
+ 
+-        for (int i1 = 0; i1 < 8; i1++) {
++        for (int i1 = 0; i1 < 8; ++i1) {
+             SHORTCUTS.put("slot.villager." + i1, 300 + i1);
+         }
+ 
+-        for (int j1 = 0; j1 < 15; j1++) {
++        for (int j1 = 0; j1 < 15; ++j1) {
+             SHORTCUTS.put("slot.horse." + j1, 500 + j1);
+         }
+ 

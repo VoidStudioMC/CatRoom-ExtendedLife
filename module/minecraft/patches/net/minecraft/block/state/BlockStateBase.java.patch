@@ -1,0 +1,37 @@
+--- original/net/minecraft/block/state/BlockStateBase.java
++++ modified/net/minecraft/block/state/BlockStateBase.java
+@@ -19,7 +19,7 @@
+                 return "<NULL>";
+             }
+ 
+-            IProperty<?> iproperty = p_apply_1_.getKey();
++            IProperty<?> iproperty = (IProperty)p_apply_1_.getKey();
+             return iproperty.getName() + "=" + this.getPropertyName(iproperty, p_apply_1_.getValue());
+         }
+ 
+@@ -29,7 +29,6 @@
+     };
+ 
+     /** Create a version of this BlockState with the given property cycled to the next value in order. If the property was at the highest possible value, it is set to the lowest one instead. */
+-    @Override
+     public <T extends Comparable<T>> IBlockState cycleProperty(IProperty<T> property) {
+         return this.withProperty(property, cyclePropertyValue(property.getAllowedValues(), this.getValue(property)));
+     }
+@@ -51,7 +50,6 @@
+         return iterator.next();
+     }
+ 
+-    @Override
+     public String toString() {
+         StringBuilder stringbuilder = new StringBuilder();
+         stringbuilder.append(Block.REGISTRY.getNameForObject(this.getBlock()));
+@@ -63,4 +61,9 @@
+ 
+         return stringbuilder.toString();
+     }
++
++    @Nullable
++    public com.google.common.collect.ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> getPropertyValueTable() {
++        return null;
++    }
+ }

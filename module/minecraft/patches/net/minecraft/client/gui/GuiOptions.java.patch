@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiOptions.java
++++ modified/net/minecraft/client/gui/GuiOptions.java
+@@ -53,7 +53,7 @@
+                 this.buttonList.add(guioptionbutton);
+             }
+ 
+-            i++;
++            ++i;
+         }
+ 
+         if (this.mc.world != null) {

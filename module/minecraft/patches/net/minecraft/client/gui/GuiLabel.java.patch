@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiLabel.java
++++ modified/net/minecraft/client/gui/GuiLabel.java
+@@ -66,7 +66,7 @@
+             int i = this.y + this.height / 2 + this.border / 2;
+             int j = i - this.labels.size() * 10 / 2;
+ 
+-            for (int k = 0; k < this.labels.size(); k++) {
++            for (int k = 0; k < this.labels.size(); ++k) {
+                 if (this.centered) {
+                     this.drawCenteredString(
+                         this.fontRenderer, this.labels.get(k), this.x + this.width / 2, j + k * 10, this.textColor

@@ -1,0 +1,80 @@
+--- original/net/minecraft/entity/ai/EntityAITarget.java
++++ modified/net/minecraft/entity/ai/EntityAITarget.java
+@@ -13,6 +13,7 @@
+ import net.minecraft.scoreboard.Team;
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.util.math.MathHelper;
++import org.bukkit.event.entity.EntityTargetEvent;
+ 
+ public abstract class EntityAITarget extends EntityAIBase {
+     /** The entity that this task belongs to */
+@@ -79,7 +80,7 @@
+             return false;
+         }
+ 
+-        this.taskOwner.setAttackTarget(entitylivingbase);
++        this.taskOwner.setGoalTarget(entitylivingbase, EntityTargetEvent.TargetReason.CLOSEST_ENTITY, true);
+         return true;
+     }
+ 
+@@ -99,7 +100,7 @@
+     /** Reset the task's internal state. Called when this task is interrupted by another one */
+     @Override
+     public void resetTask() {
+-        this.taskOwner.setAttackTarget(null);
++        this.taskOwner.setGoalTarget((EntityLivingBase)null, EntityTargetEvent.TargetReason.FORGOT_TARGET, true);
+         this.target = null;
+     }
+ 
+@@ -107,37 +108,29 @@
+     public static boolean isSuitableTarget(EntityLiving attacker, @Nullable EntityLivingBase target, boolean includeInvincibles, boolean checkSight) {
+         if (target == null) {
+             return false;
+-        }
+-
+-        if (target == attacker) {
++        } else if (target == attacker) {
+             return false;
+-        }
+-
+-        if (!target.isEntityAlive()) {
++        } else if (!target.isEntityAlive()) {
+             return false;
+-        }
+-
+-        if (!attacker.canAttackClass((Class<? extends EntityLivingBase>)target.getClass())) {
++        } else if (!attacker.canAttackClass(target.getClass())) {
+             return false;
+-        }
+-
+-        if (attacker.isOnSameTeam(target)) {
++        } else if (attacker.isOnSameTeam(target)) {
+             return false;
+-        }
++        } else {
++            if (attacker instanceof IEntityOwnable && ((IEntityOwnable)attacker).getOwnerId() != null) {
++                if (target instanceof IEntityOwnable && ((IEntityOwnable)attacker).getOwnerId().equals(((IEntityOwnable)target).getOwnerId())) {
++                    return false;
++                }
+ 
+-        if (attacker instanceof IEntityOwnable && ((IEntityOwnable)attacker).getOwnerId() != null) {
+-            if (target instanceof IEntityOwnable && ((IEntityOwnable)attacker).getOwnerId().equals(((IEntityOwnable)target).getOwnerId())) {
++                if (target == ((IEntityOwnable)attacker).getOwner()) {
++                    return false;
++                }
++            } else if (target instanceof EntityPlayer && !includeInvincibles && ((EntityPlayer)target).capabilities.disableDamage) {
+                 return false;
+             }
+ 
+-            if (target == ((IEntityOwnable)attacker).getOwner()) {
+-                return false;
+-            }
+-        } else if (target instanceof EntityPlayer && !includeInvincibles && ((EntityPlayer)target).capabilities.disableDamage) {
+-            return false;
++            return !checkSight || attacker.getEntitySenses().canSee(target);
+         }
+-
+-        return !checkSight || attacker.getEntitySenses().canSee(target);
+     }
+ 
+     /** A method used to see if an entity is a suitable target through a number of checks. Args : entity, canTargetInvinciblePlayer */

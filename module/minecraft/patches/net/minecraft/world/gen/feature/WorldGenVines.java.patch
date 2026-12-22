@@ -1,0 +1,20 @@
+--- original/net/minecraft/world/gen/feature/WorldGenVines.java
++++ modified/net/minecraft/world/gen/feature/WorldGenVines.java
+@@ -11,7 +11,7 @@
+ public class WorldGenVines extends WorldGenerator {
+     @Override
+     public boolean generate(World worldIn, Random rand, BlockPos position) {
+-        while (position.getY() < 128) {
++        for (; position.getY() < 128; position = position.up()) {
+             if (worldIn.isAirBlock(position)) {
+                 for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facings()) {
+                     if (Blocks.VINE.canPlaceBlockOnSide(worldIn, position, enumfacing)) {
+@@ -28,8 +28,6 @@
+             } else {
+                 position = position.add(rand.nextInt(4) - rand.nextInt(4), 0, rand.nextInt(4) - rand.nextInt(4));
+             }
+-
+-            position = position.up();
+         }
+ 
+         return true;

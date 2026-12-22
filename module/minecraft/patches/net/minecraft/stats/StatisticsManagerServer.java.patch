@@ -1,0 +1,34 @@
+--- original/net/minecraft/stats/StatisticsManagerServer.java
++++ modified/net/minecraft/stats/StatisticsManagerServer.java
+@@ -32,6 +32,13 @@
+     public StatisticsManagerServer(MinecraftServer serverIn, File statsFileIn) {
+         this.server = serverIn;
+         this.statsFile = statsFileIn;
++        // Spigot start
++        for (String name : org.spigotmc.SpigotConfig.forcedStats.keySet()) {
++            TupleIntJsonSerializable wrapper = new TupleIntJsonSerializable();
++            wrapper.setIntegerValue(org.spigotmc.SpigotConfig.forcedStats.get(name));
++            statsData.put(StatList.getOneShotStat(name), wrapper);
++        }
++        // Spigot end
+     }
+ 
+     public void readStatFile() {
+@@ -48,6 +55,7 @@
+     }
+ 
+     public void saveStatFile() {
++        if (org.spigotmc.SpigotConfig.disableStatSaving) return; // Spigot
+         try {
+             FileUtils.writeStringToFile(this.statsFile, dumpJson(this.statsData));
+         } catch (IOException ioexception) {
+@@ -69,7 +77,8 @@
+     }
+ 
+     public Map<StatBase, TupleIntJsonSerializable> parseJson(String p_150881_1_) {
+-        JsonElement jsonelement = new JsonParser().parse(p_150881_1_);
++        JsonElement jsonelement = JsonParser.parseString(p_150881_1_);
++
+         if (!jsonelement.isJsonObject()) {
+             return Maps.newHashMap();
+         }

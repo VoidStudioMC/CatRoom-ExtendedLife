@@ -1,0 +1,71 @@
+--- original/net/minecraft/inventory/ContainerFurnace.java
++++ modified/net/minecraft/inventory/ContainerFurnace.java
+@@ -7,6 +7,8 @@
+ import net.minecraft.tileentity.TileEntityFurnace;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
++import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryFurnace;
++import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView;
+ 
+ public class ContainerFurnace extends Container {
+     private final IInventory tileFurnace;
+@@ -15,19 +17,23 @@
+     private int furnaceBurnTime;
+     private int currentItemBurnTime;
+ 
++    private CraftInventoryView bukkitEntity = null;
++    private InventoryPlayer player;
++
+     public ContainerFurnace(InventoryPlayer playerInventory, IInventory furnaceInventory) {
+         this.tileFurnace = furnaceInventory;
+         this.addSlotToContainer(new Slot(furnaceInventory, 0, 56, 17));
+         this.addSlotToContainer(new SlotFurnaceFuel(furnaceInventory, 1, 56, 53));
+         this.addSlotToContainer(new SlotFurnaceOutput(playerInventory.player, furnaceInventory, 2, 116, 35));
++        this.player = playerInventory;
+ 
+-        for (int i = 0; i < 3; i++) {
+-            for (int j = 0; j < 9; j++) {
++        for (int i = 0; i < 3; ++i) {
++            for (int j = 0; j < 9; ++j) {
+                 this.addSlotToContainer(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
+             }
+         }
+ 
+-        for (int k = 0; k < 9; k++) {
++        for (int k = 0; k < 9; ++k) {
+             this.addSlotToContainer(new Slot(playerInventory, k, 8 + k * 18, 142));
+         }
+     }
+@@ -43,7 +49,7 @@
+     public void detectAndSendChanges() {
+         super.detectAndSendChanges();
+ 
+-        for (int i = 0; i < this.listeners.size(); i++) {
++        for (int i = 0; i < this.listeners.size(); ++i) {
+             IContainerListener icontainerlistener = this.listeners.get(i);
+             if (this.cookTime != this.tileFurnace.getField(2)) {
+                 icontainerlistener.sendWindowProperty(this, 2, this.tileFurnace.getField(2));
+@@ -77,6 +83,7 @@
+     /** Determines whether supplied player can use this container */
+     @Override
+     public boolean canInteractWith(EntityPlayer playerIn) {
++        if (!this.checkReachable) return true;
+         return this.tileFurnace.isUsableByPlayer(playerIn);
+     }
+ 
+@@ -129,4 +136,15 @@
+ 
+         return itemstack;
+     }
++
++    @Override
++    public CraftInventoryView getBukkitView() {
++        if (bukkitEntity != null) {
++            return bukkitEntity;
++        }
++
++        CraftInventoryFurnace inventory = new CraftInventoryFurnace(this.tileFurnace); // CatServer
++        bukkitEntity = new CraftInventoryView(this.player.player.getBukkitEntity(), inventory, this);
++        return bukkitEntity;
++    }
+ }

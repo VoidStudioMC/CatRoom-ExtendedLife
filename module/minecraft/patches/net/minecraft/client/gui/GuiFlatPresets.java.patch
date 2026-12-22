@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiFlatPresets.java
++++ modified/net/minecraft/client/gui/GuiFlatPresets.java
+@@ -136,7 +136,7 @@
+     ) {
+         FlatGeneratorInfo flatgeneratorinfo = new FlatGeneratorInfo();
+ 
+-        for (int i = layers.length - 1; i >= 0; i--) {
++        for (int i = layers.length - 1; i >= 0; --i) {
+             flatgeneratorinfo.getFlatLayers().add(layers[i]);
+         }
+ 

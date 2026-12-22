@@ -1,0 +1,16 @@
+--- original/net/minecraft/advancements/critereon/DamageSourcePredicate.java
++++ modified/net/minecraft/advancements/critereon/DamageSourcePredicate.java
+@@ -70,10 +70,10 @@
+             return false;
+         } else if (this.isMagic != null && this.isMagic != source.isMagicDamage()) {
+             return false;
++        } else if (!this.directEntity.test(player, source.getImmediateSource())) {
++            return false;
+         } else {
+-            return !this.directEntity.test(player, source.getImmediateSource())
+-                ? false
+-                : this.sourceEntity.test(player, source.getTrueSource());
++            return this.sourceEntity.test(player, source.getTrueSource());
+         }
+     }
+ 

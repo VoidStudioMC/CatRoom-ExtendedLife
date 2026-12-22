@@ -1,0 +1,397 @@
+--- original/net/minecraft/world/gen/structure/StructureOceanMonumentPieces.java
++++ modified/net/minecraft/world/gen/structure/StructureOceanMonumentPieces.java
+@@ -133,7 +133,7 @@
+                 this.generateBoxOnFillOnly(worldIn, structureBoundingBoxIn, 8, 8, 1, 14, 8, 6, ROUGH_PRISMARINE);
+             }
+ 
+-            for (int i = 1; i <= 7; i++) {
++                for (int i = 1; i <= 7; ++i) {
+                 IBlockState iblockstate = BRICKS_PRISMARINE;
+                 if (i == 2 || i == 6) {
+                     iblockstate = ROUGH_PRISMARINE;
+@@ -334,7 +334,7 @@
+                 this.generateBoxOnFillOnly(worldIn, structureBoundingBoxIn, 1, 8, 8, 6, 8, 14, ROUGH_PRISMARINE);
+             }
+ 
+-            for (int i = 1; i <= 7; i++) {
++                for (int i = 1; i <= 7; ++i) {
+                 IBlockState iblockstate = BRICKS_PRISMARINE;
+                 if (i == 2 || i == 6) {
+                     iblockstate = ROUGH_PRISMARINE;
+@@ -346,7 +346,7 @@
+                 this.fillWithBlocks(worldIn, structureBoundingBoxIn, 1, i, 15, 6, i, 15, iblockstate, iblockstate, false);
+             }
+ 
+-            for (int j = 1; j <= 7; j++) {
++                for (int j = 1; j <= 7; ++j) {
+                 IBlockState iblockstate1 = DARK_PRISMARINE;
+                 if (j == 2 || j == 6) {
+                     iblockstate1 = SEA_LANTERN;
+@@ -674,24 +674,24 @@
+         private List<StructureOceanMonumentPieces.RoomDefinition> generateRoomGraph(Random p_175836_1_) {
+             StructureOceanMonumentPieces.RoomDefinition[] astructureoceanmonumentpieces$roomdefinition = new StructureOceanMonumentPieces.RoomDefinition[75];
+ 
+-            for (int i = 0; i < 5; i++) {
+-                for (int j = 0; j < 4; j++) {
++                for (int i = 0; i < 5; ++i) {
++                    for (int j = 0; j < 4; ++j) {
+                     int k = 0;
+                     int l = getRoomIndex(i, 0, j);
+                     astructureoceanmonumentpieces$roomdefinition[l] = new StructureOceanMonumentPieces.RoomDefinition(l);
+                 }
+             }
+ 
+-            for (int i2 = 0; i2 < 5; i2++) {
+-                for (int l2 = 0; l2 < 4; l2++) {
++                for (int i2 = 0; i2 < 5; ++i2) {
++                    for (int l2 = 0; l2 < 4; ++l2) {
+                     int k3 = 1;
+                     int j4 = getRoomIndex(i2, 1, l2);
+                     astructureoceanmonumentpieces$roomdefinition[j4] = new StructureOceanMonumentPieces.RoomDefinition(j4);
+                 }
+             }
+ 
+-            for (int j2 = 1; j2 < 4; j2++) {
+-                for (int i3 = 0; i3 < 2; i3++) {
++                for (int j2 = 1; j2 < 4; ++j2) {
++                    for (int i3 = 0; i3 < 2; ++i3) {
+                     int l3 = 2;
+                     int k4 = getRoomIndex(j2, 2, i3);
+                     astructureoceanmonumentpieces$roomdefinition[k4] = new StructureOceanMonumentPieces.RoomDefinition(k4);
+@@ -700,9 +700,9 @@
+ 
+             this.sourceRoom = astructureoceanmonumentpieces$roomdefinition[GRIDROOM_SOURCE_INDEX];
+ 
+-            for (int k2 = 0; k2 < 5; k2++) {
+-                for (int j3 = 0; j3 < 5; j3++) {
+-                    for (int i4 = 0; i4 < 3; i4++) {
++                for (int k2 = 0; k2 < 5; ++k2) {
++                    for (int j3 = 0; j3 < 5; ++j3) {
++                        for (int i4 = 0; i4 < 3; ++i4) {
+                         int l4 = getRoomIndex(k2, i4, j3);
+                         if (astructureoceanmonumentpieces$roomdefinition[l4] != null) {
+                             for (EnumFacing enumfacing : EnumFacing.values()) {
+@@ -766,7 +766,7 @@
+                 int k5 = 0;
+ 
+                 while (j5 < 2 && k5 < 5) {
+-                    k5++;
++                        ++k5;
+                     int l5 = p_175836_1_.nextInt(6);
+                     if (structureoceanmonumentpieces$roomdefinition3.hasOpening[l5]) {
+                         int i6 = EnumFacing.byIndex(l5).getOpposite().getIndex();
+@@ -774,7 +774,7 @@
+                         structureoceanmonumentpieces$roomdefinition3.connections[l5].hasOpening[i6] = false;
+                         if (structureoceanmonumentpieces$roomdefinition3.findSource(i5++)
+                             && structureoceanmonumentpieces$roomdefinition3.connections[l5].findSource(i5++)) {
+-                            j5++;
++                                ++j5;
+                         } else {
+                             structureoceanmonumentpieces$roomdefinition3.hasOpening[l5] = true;
+                             structureoceanmonumentpieces$roomdefinition3.connections[l5].hasOpening[i6] = true;
+@@ -803,7 +803,7 @@
+             this.generateMiddleWall(worldIn, randomIn, structureBoundingBoxIn);
+             this.generateUpperWall(worldIn, randomIn, structureBoundingBoxIn);
+ 
+-            for (int j = 0; j < 7; j++) {
++                for (int j = 0; j < 7; ++j) {
+                 int k = 0;
+ 
+                 while (k < 7) {
+@@ -814,8 +814,8 @@
+                     int l = j * 9;
+                     int i1 = k * 9;
+ 
+-                    for (int j1 = 0; j1 < 4; j1++) {
+-                        for (int k1 = 0; k1 < 4; k1++) {
++                        for (int j1 = 0; j1 < 4; ++j1) {
++                            for (int k1 = 0; k1 < 4; ++k1) {
+                             this.setBlockState(worldIn, BRICKS_PRISMARINE, l + j1, 0, i1 + k1, structureBoundingBoxIn);
+                             this.replaceAirAndLiquidDownwards(worldIn, BRICKS_PRISMARINE, l + j1, -1, i1 + k1, structureBoundingBoxIn);
+                         }
+@@ -824,12 +824,12 @@
+                     if (j != 0 && j != 6) {
+                         k += 6;
+                     } else {
+-                        k++;
++                            ++k;
+                     }
+                 }
+             }
+ 
+-            for (int l1 = 0; l1 < 5; l1++) {
++                for (int l1 = 0; l1 < 5; ++l1) {
+                 this.generateWaterBox(worldIn, structureBoundingBoxIn, -1 - l1, 0 + l1 * 2, -1 - l1, -1 - l1, 23, 58 + l1, false);
+                 this.generateWaterBox(worldIn, structureBoundingBoxIn, 58 + l1, 0 + l1 * 2, -1 - l1, 58 + l1, 23, 58 + l1, false);
+                 this.generateWaterBox(worldIn, structureBoundingBoxIn, 0 - l1, 0 + l1 * 2, -1 - l1, 57 + l1, 23, -1 - l1, false);
+@@ -851,7 +851,7 @@
+                 this.fillWithBlocks(worldIn, p_175840_5_, p_175840_2_ + 0, 0, 0, p_175840_2_ + 24, 0, 20, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 this.generateWaterBox(worldIn, p_175840_5_, p_175840_2_ + 0, 1, 0, p_175840_2_ + 24, 10, 20, false);
+ 
+-                for (int j = 0; j < 4; j++) {
++                    for (int j = 0; j < 4; ++j) {
+                     this.fillWithBlocks(worldIn, p_175840_5_, p_175840_2_ + j, j + 1, j, p_175840_2_ + j, j + 1, 20, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(
+                         worldIn, p_175840_5_, p_175840_2_ + j + 7, j + 5, j + 7, p_175840_2_ + j + 7, j + 5, 20, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false
+@@ -888,7 +888,7 @@
+                     this.setBlockState(worldIn, DOT_DECO_DATA, k, 5, k1, p_175840_5_);
+                 }
+ 
+-                for (int l1 = 0; l1 < 4; l1++) {
++                    for (int l1 = 0; l1 < 4; ++l1) {
+                     int i1 = p_175840_1_ ? p_175840_2_ + (24 - (17 - l1 * 3)) : p_175840_2_ + 17 - l1 * 3;
+                     this.setBlockState(worldIn, DOT_DECO_DATA, i1, 5, 5, p_175840_5_);
+                 }
+@@ -903,7 +903,7 @@
+             if (this.doesChunkIntersect(p_175839_3_, 22, 5, 35, 17)) {
+                 this.generateWaterBox(worldIn, p_175839_3_, 25, 0, 0, 32, 8, 20, false);
+ 
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, p_175839_3_, 24, 2, 5 + i * 4, 24, 4, 5 + i * 4, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(worldIn, p_175839_3_, 22, 4, 5 + i * 4, 23, 4, 5 + i * 4, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.setBlockState(worldIn, BRICKS_PRISMARINE, 25, 5, 5 + i * 4, p_175839_3_);
+@@ -942,12 +942,12 @@
+                 this.setBlockState(worldIn, BRICKS_PRISMARINE, 25, 1, 21, p_175837_3_);
+                 this.setBlockState(worldIn, BRICKS_PRISMARINE, 32, 1, 21, p_175837_3_);
+ 
+-                for (int i = 0; i < 7; i++) {
++                    for (int i = 0; i < 7; ++i) {
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 28 - i, 6 + i, 21, p_175837_3_);
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 29 + i, 6 + i, 21, p_175837_3_);
+                 }
+ 
+-                for (int j = 0; j < 4; j++) {
++                    for (int j = 0; j < 4; ++j) {
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 28 - j, 9 + j, 21, p_175837_3_);
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 29 + j, 9 + j, 21, p_175837_3_);
+                 }
+@@ -955,7 +955,7 @@
+                 this.setBlockState(worldIn, DARK_PRISMARINE, 28, 12, 21, p_175837_3_);
+                 this.setBlockState(worldIn, DARK_PRISMARINE, 29, 12, 21, p_175837_3_);
+ 
+-                for (int k = 0; k < 3; k++) {
++                    for (int k = 0; k < 3; ++k) {
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 22 - k * 2, 8, 21, p_175837_3_);
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 22 - k * 2, 9, 21, p_175837_3_);
+                     this.setBlockState(worldIn, DARK_PRISMARINE, 35 + k * 2, 8, 21, p_175837_3_);
+@@ -983,7 +983,7 @@
+                 this.fillWithBlocks(worldIn, p_175841_3_, 21, 0, 22, 36, 0, 36, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 this.generateWaterBox(worldIn, p_175841_3_, 21, 1, 22, 36, 23, 36, false);
+ 
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, p_175841_3_, 21 + i, 13 + i, 21 + i, 36 - i, 13 + i, 21 + i, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(worldIn, p_175841_3_, 21 + i, 13 + i, 36 - i, 36 - i, 13 + i, 36 - i, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(worldIn, p_175841_3_, 21 + i, 13 + i, 22 + i, 21 + i, 13 + i, 35 - i, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+@@ -1020,7 +1020,7 @@
+                 this.generateWaterBox(worldIn, p_175835_3_, 0, 1, 21, 6, 7, 57, false);
+                 this.fillWithBlocks(worldIn, p_175835_3_, 4, 4, 21, 6, 4, 53, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+ 
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, p_175835_3_, i, i + 1, 21, i, i + 1, 57 - i, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1030,7 +1030,7 @@
+ 
+                 this.setBlockState(worldIn, DOT_DECO_DATA, 5, 5, 52, p_175835_3_);
+ 
+-                for (int k = 0; k < 4; k++) {
++                    for (int k = 0; k < 4; ++k) {
+                     this.fillWithBlocks(worldIn, p_175835_3_, k, k + 1, 21, k, k + 1, 57 - k, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1043,7 +1043,7 @@
+                 this.generateWaterBox(worldIn, p_175835_3_, 51, 1, 21, 57, 7, 57, false);
+                 this.fillWithBlocks(worldIn, p_175835_3_, 51, 4, 21, 53, 4, 53, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+ 
+-                for (int l = 0; l < 4; l++) {
++                    for (int l = 0; l < 4; ++l) {
+                     this.fillWithBlocks(worldIn, p_175835_3_, 57 - l, l + 1, 21, 57 - l, l + 1, 57 - l, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1060,7 +1060,7 @@
+                 this.fillWithBlocks(worldIn, p_175835_3_, 7, 0, 51, 50, 0, 57, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 this.generateWaterBox(worldIn, p_175835_3_, 7, 1, 51, 50, 10, 57, false);
+ 
+-                for (int j1 = 0; j1 < 4; j1++) {
++                    for (int j1 = 0; j1 < 4; ++j1) {
+                     this.fillWithBlocks(worldIn, p_175835_3_, j1 + 1, j1 + 1, 57 - j1, 56 - j1, j1 + 1, 57 - j1, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+             }
+@@ -1072,7 +1072,7 @@
+                 this.generateWaterBox(worldIn, p_175842_3_, 7, 1, 21, 13, 10, 50, false);
+                 this.fillWithBlocks(worldIn, p_175842_3_, 11, 8, 21, 13, 8, 53, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+ 
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, p_175842_3_, i + 7, i + 5, 21, i + 7, i + 5, 54, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1086,7 +1086,7 @@
+                 this.generateWaterBox(worldIn, p_175842_3_, 44, 1, 21, 50, 10, 50, false);
+                 this.fillWithBlocks(worldIn, p_175842_3_, 44, 8, 21, 46, 8, 53, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+ 
+-                for (int k = 0; k < 4; k++) {
++                    for (int k = 0; k < 4; ++k) {
+                     this.fillWithBlocks(worldIn, p_175842_3_, 50 - k, k + 5, 21, 50 - k, k + 5, 54, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1116,7 +1116,7 @@
+                     }
+                 }
+ 
+-                for (int j1 = 0; j1 < 3; j1++) {
++                    for (int j1 = 0; j1 < 3; ++j1) {
+                     this.fillWithBlocks(worldIn, p_175842_3_, 8 + j1, 5 + j1, 54, 49 - j1, 5 + j1, 54, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 }
+ 
+@@ -1132,7 +1132,7 @@
+                 this.fillWithBlocks(worldIn, p_175838_3_, 18, 12, 22, 20, 12, 39, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 this.fillWithBlocks(worldIn, p_175838_3_, 18, 12, 21, 20, 12, 21, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+ 
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, p_175838_3_, i + 14, i + 9, 21, i + 14, i + 9, 43 - i, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1147,7 +1147,7 @@
+                 this.fillWithBlocks(worldIn, p_175838_3_, 37, 12, 22, 39, 12, 39, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+                 this.fillWithBlocks(worldIn, p_175838_3_, 37, 12, 21, 39, 12, 21, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+ 
+-                for (int k = 0; k < 4; k++) {
++                    for (int k = 0; k < 4; ++k) {
+                     this.fillWithBlocks(worldIn, p_175838_3_, 43 - k, k + 9, 21, 43 - k, k + 9, 43 - k, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1161,7 +1161,7 @@
+                 this.generateWaterBox(worldIn, p_175838_3_, 21, 1, 37, 36, 14, 43, false);
+                 this.fillWithBlocks(worldIn, p_175838_3_, 21, 12, 37, 36, 12, 39, ROUGH_PRISMARINE, ROUGH_PRISMARINE, false);
+ 
+-                for (int i1 = 0; i1 < 4; i1++) {
++                    for (int i1 = 0; i1 < 4; ++i1) {
+                     this.fillWithBlocks(worldIn, p_175838_3_, 15 + i1, i1 + 9, 43 - i1, 42 - i1, i1 + 9, 43 - i1, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1191,7 +1191,7 @@
+             this.fillWithBlocks(worldIn, structureBoundingBoxIn, 1, 7, 0, 15, 7, 0, iblockstate, iblockstate, false);
+             this.fillWithBlocks(worldIn, structureBoundingBoxIn, 1, 7, 15, 14, 7, 15, iblockstate, iblockstate, false);
+ 
+-            for (int k = 1; k <= 6; k++) {
++                for (int k = 1; k <= 6; ++k) {
+                 iblockstate = BRICKS_PRISMARINE;
+                 if (k == 2 || k == 6) {
+                     iblockstate = ROUGH_PRISMARINE;
+@@ -1296,7 +1296,7 @@
+             this.fillWithBlocks(worldIn, structureBoundingBoxIn, 6, 0, 10, 7, 0, 10, DARK_PRISMARINE, DARK_PRISMARINE, false);
+             int l = 3;
+ 
+-            for (int j = 0; j < 2; j++) {
++                for (int j = 0; j < 2; ++j) {
+                 for (int k = 2; k <= 8; k += 3) {
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, l, 0, k, l, 2, k, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+@@ -1396,9 +1396,9 @@
+             int p_181655_8_,
+             boolean p_181655_9_
+         ) {
+-            for (int i = p_181655_4_; i <= p_181655_7_; i++) {
+-                for (int j = p_181655_3_; j <= p_181655_6_; j++) {
+-                    for (int k = p_181655_5_; k <= p_181655_8_; k++) {
++                for (int i = p_181655_4_; i <= p_181655_7_; ++i) {
++                    for (int j = p_181655_3_; j <= p_181655_6_; ++j) {
++                        for (int k = p_181655_5_; k <= p_181655_8_; ++k) {
+                         if (!p_181655_9_ || this.getBlockStateFromPos(p_181655_1_, j, i, k, p_181655_2_).getMaterial() != Material.AIR) {
+                             if (this.getYWithOffset(i) >= p_181655_1_.getSeaLevel()) {
+                                 this.setBlockState(p_181655_1_, Blocks.AIR.getDefaultState(), j, i, k, p_181655_2_);
+@@ -1495,9 +1495,9 @@
+             int p_175819_8_,
+             IBlockState p_175819_9_
+         ) {
+-            for (int i = p_175819_4_; i <= p_175819_7_; i++) {
+-                for (int j = p_175819_3_; j <= p_175819_6_; j++) {
+-                    for (int k = p_175819_5_; k <= p_175819_8_; k++) {
++                for (int i = p_175819_4_; i <= p_175819_7_; ++i) {
++                    for (int j = p_175819_3_; j <= p_175819_6_; ++j) {
++                        for (int k = p_175819_5_; k <= p_175819_8_; ++k) {
+                         if (this.getBlockStateFromPos(worldIn, j, i, k, p_175819_2_) == WATER) {
+                             this.setBlockState(worldIn, p_175819_9_, j, i, k, p_175819_2_);
+                         }
+@@ -1549,7 +1549,7 @@
+         }
+ 
+         public void updateOpenings() {
+-            for (int i = 0; i < 6; i++) {
++                for (int i = 0; i < 6; ++i) {
+                 this.hasOpening[i] = this.connections[i] != null;
+             }
+         }
+@@ -1561,7 +1561,7 @@
+ 
+             this.scanIndex = p_175959_1_;
+ 
+-            for (int i = 0; i < 6; i++) {
++                for (int i = 0; i < 6; ++i) {
+                 if (this.connections[i] != null
+                     && this.hasOpening[i]
+                     && this.connections[i].scanIndex != p_175959_1_
+@@ -1580,9 +1580,9 @@
+         public int countOpenings() {
+             int i = 0;
+ 
+-            for (int j = 0; j < 6; j++) {
++                for (int j = 0; j < 6; ++j) {
+                 if (this.hasOpening[j]) {
+-                    i++;
++                        ++i;
+                 }
+             }
+ 
+@@ -1780,8 +1780,8 @@
+                 this.generateBoxOnFillOnly(worldIn, structureBoundingBoxIn, 1, 4, 1, 6, 4, 6, ROUGH_PRISMARINE);
+             }
+ 
+-            for (int i = 1; i <= 6; i++) {
+-                for (int j = 1; j <= 6; j++) {
++                for (int i = 1; i <= 6; ++i) {
++                    for (int j = 1; j <= 6; ++j) {
+                     if (randomIn.nextInt(3) != 0) {
+                         int k = 2 + (randomIn.nextInt(4) == 0 ? 0 : 1);
+                         this.fillWithBlocks(
+@@ -1830,7 +1830,7 @@
+         @Override
+         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox structureBoundingBoxIn) {
+             if (this.mainDesign == 0) {
+-                for (int i = 0; i < 4; i++) {
++                    for (int i = 0; i < 4; ++i) {
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, 10 - i, 3 - i, 20 - i, 12 + i, 3 - i, 20, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 }
+ 
+@@ -1884,7 +1884,7 @@
+                 int j = 20;
+                 int k = 5;
+ 
+-                for (int l = 0; l < 2; l++) {
++                    for (int l = 0; l < 2; ++l) {
+                     this.setBlockState(worldIn, BRICKS_PRISMARINE, j1, 6, 20, structureBoundingBoxIn);
+                     this.setBlockState(worldIn, SEA_LANTERN, j1, 5, 20, structureBoundingBoxIn);
+                     this.setBlockState(worldIn, BRICKS_PRISMARINE, j1, 4, 20, structureBoundingBoxIn);
+@@ -1894,7 +1894,7 @@
+                 this.fillWithBlocks(worldIn, structureBoundingBoxIn, 7, 3, 7, 15, 3, 14, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                 int b0 = 10;
+ 
+-                for (int k1 = 0; k1 < 2; k1++) {
++                    for (int k1 = 0; k1 < 2; ++k1) {
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, b0, 0, 10, b0, 6, 10, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, b0, 0, 12, b0, 6, 12, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.setBlockState(worldIn, SEA_LANTERN, b0, 0, 10, structureBoundingBoxIn);
+@@ -1906,7 +1906,7 @@
+ 
+                 b0 = 8;
+ 
+-                for (int l1 = 0; l1 < 2; l1++) {
++                    for (int l1 = 0; l1 < 2; ++l1) {
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, b0, 0, 7, b0, 2, 7, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     this.fillWithBlocks(worldIn, structureBoundingBoxIn, b0, 0, 14, b0, 2, 14, BRICKS_PRISMARINE, BRICKS_PRISMARINE, false);
+                     b0 = 14;

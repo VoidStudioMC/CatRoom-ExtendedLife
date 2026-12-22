@@ -1,0 +1,19 @@
+--- original/net/minecraft/entity/monster/EntityMagmaCube.java
++++ modified/net/minecraft/entity/monster/EntityMagmaCube.java
+@@ -46,7 +46,7 @@
+     }
+ 
+     @Override
+-    protected void setSlimeSize(int size, boolean resetHealth) {
++    public void setSlimeSize(int size, boolean resetHealth) {
+         super.setSlimeSize(size, resetHealth);
+         this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(size * 3);
+     }
+@@ -101,6 +101,7 @@
+     protected void jump() {
+         this.motionY = 0.42F + this.getSlimeSize() * 0.1F;
+         this.isAirBorne = true;
++        net.minecraftforge.common.ForgeHooks.onLivingJump(this);
+     }
+ 
+     @Override

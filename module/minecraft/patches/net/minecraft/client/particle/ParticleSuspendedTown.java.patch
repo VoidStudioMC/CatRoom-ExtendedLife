@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/particle/ParticleSuspendedTown.java
++++ modified/net/minecraft/client/particle/ParticleSuspendedTown.java
+@@ -16,7 +16,7 @@
+         this.particleBlue = f;
+         this.setParticleTextureIndex(0);
+         this.setSize(0.02F, 0.02F);
+-        this.particleScale = this.particleScale * (this.rand.nextFloat() * 0.6F + 0.5F);
++        this.particleScale *= this.rand.nextFloat() * 0.6F + 0.5F;
+         this.motionX *= 0.02F;
+         this.motionY *= 0.02F;
+         this.motionZ *= 0.02F;

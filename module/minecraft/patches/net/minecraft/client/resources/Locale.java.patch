@@ -1,0 +1,67 @@
+--- original/net/minecraft/client/resources/Locale.java
++++ modified/net/minecraft/client/resources/Locale.java
+@@ -20,7 +20,7 @@
+     /** Splits on "=" */
+     private static final Splitter SPLITTER = Splitter.on('=').limit(2);
+     private static final Pattern PATTERN = Pattern.compile("%(\\d+\\$)?[\\d\\.]*[df]");
+-    Map<String, String> properties = Maps.newHashMap();
++    Map<String, String> properties = Maps.<String, String>newHashMap();
+     private boolean unicode;
+ 
+     /** For each domain $D and language $L, attempts to load the resource $D:lang/$L.lang */
+@@ -33,7 +33,8 @@
+             for (String s2 : resourceManager.getResourceDomains()) {
+                 try {
+                     this.loadLocaleData(resourceManager.getAllResources(new ResourceLocation(s2, s1)));
+-                } catch (IOException ioexception) {
++                } catch (IOException var9) {
++                    ;
+                 }
+             }
+         }
+@@ -46,23 +47,6 @@
+     }
+ 
+     private void checkUnicode() {
+-        this.unicode = false;
+-        int i = 0;
+-        int j = 0;
+-
+-        for (String s : this.properties.values()) {
+-            int k = s.length();
+-            j += k;
+-
+-            for (int l = 0; l < k; l++) {
+-                if (s.charAt(l) >= 256) {
+-                    i++;
+-                }
+-            }
+-        }
+-
+-        float f = (float)i / j;
+-        this.unicode = f > 0.1;
+     }
+ 
+     /** Loads the locale data for the list of resources. */
+@@ -79,9 +63,11 @@
+     }
+ 
+     private void loadLocaleData(InputStream inputStreamIn) throws IOException {
++        inputStreamIn = net.minecraftforge.fml.common.FMLCommonHandler.instance().loadLanguage(properties, inputStreamIn);
++        if (inputStreamIn == null) return;
+         for (String s : IOUtils.readLines(inputStreamIn, StandardCharsets.UTF_8)) {
+             if (!s.isEmpty() && s.charAt(0) != '#') {
+-                String[] astring = Iterables.toArray(SPLITTER.split(s), String.class);
++                String[] astring = (String[])Iterables.toArray(SPLITTER.split(s), String.class);
+                 if (astring != null && astring.length == 2) {
+                     String s1 = astring[0];
+                     String s2 = PATTERN.matcher(astring[1]).replaceAll("%$1s");
+@@ -103,7 +89,7 @@
+ 
+         try {
+             return String.format(s, parameters);
+-        } catch (IllegalFormatException illegalformatexception) {
++        } catch (IllegalFormatException var5) {
+             return "Format error: " + s;
+         }
+     }

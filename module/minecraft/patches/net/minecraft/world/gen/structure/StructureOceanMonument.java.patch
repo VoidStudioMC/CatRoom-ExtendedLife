@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/gen/structure/StructureOceanMonument.java
++++ modified/net/minecraft/world/gen/structure/StructureOceanMonument.java
+@@ -173,7 +173,7 @@
+             if (tagCompound.hasKey("Processed", 9)) {
+                 NBTTagList nbttaglist = tagCompound.getTagList("Processed", 10);
+ 
+-                for (int i = 0; i < nbttaglist.tagCount(); i++) {
++                    for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                     NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+                     this.processed.add(new ChunkPos(nbttagcompound.getInteger("X"), nbttagcompound.getInteger("Z")));
+                 }

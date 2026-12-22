@@ -1,0 +1,35 @@
+--- original/net/minecraft/util/CooldownTracker.java
++++ modified/net/minecraft/util/CooldownTracker.java
+@@ -10,8 +10,8 @@
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class CooldownTracker {
+-    private final Map<Item, CooldownTracker.Cooldown> cooldowns = Maps.newHashMap();
+-    private int ticks;
++    public final Map<Item, Cooldown> cooldowns = Maps.<Item, Cooldown>newHashMap();
++    public int ticks;
+ 
+     public boolean hasCooldown(Item itemIn) {
+         return this.getCooldown(itemIn, 0.0F) > 0.0F;
+@@ -29,7 +29,7 @@
+     }
+ 
+     public void tick() {
+-        this.ticks++;
++        ++this.ticks;
+         if (!this.cooldowns.isEmpty()) {
+             Iterator<Entry<Item, CooldownTracker.Cooldown>> iterator = this.cooldowns.entrySet().iterator();
+ 
+@@ -60,9 +60,9 @@
+     protected void notifyOnRemove(Item itemIn) {
+     }
+ 
+-    class Cooldown {
+-        final int createTicks;
+-        final int expireTicks;
++    public class Cooldown {
++        public final int createTicks;
++        public final int expireTicks;
+ 
+         private Cooldown(int createTicksIn, int expireTicksIn) {
+             this.createTicks = createTicksIn;

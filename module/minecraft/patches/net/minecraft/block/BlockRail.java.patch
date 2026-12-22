@@ -1,0 +1,18 @@
+--- original/net/minecraft/block/BlockRail.java
++++ modified/net/minecraft/block/BlockRail.java
+@@ -43,6 +43,7 @@
+         return state.getValue(SHAPE).getMetadata();
+     }
+ 
++    @SuppressWarnings("incomplete-switch")
+     /**
+      * Returns the blockstate with the given rotation from the passed blockstate. If inapplicable, returns the passed blockstate.
+      * @deprecated call via {@link IBlockState#withRotation(Rotation)} whenever possible. Implementing/overriding is fine.
+@@ -120,6 +121,7 @@
+         }
+     }
+ 
++    @SuppressWarnings("incomplete-switch")
+     /**
+      * Returns the blockstate with the given mirror of the passed blockstate. If inapplicable, returns the passed blockstate.
+      * @deprecated call via {@link IBlockState#withMirror(Mirror)} whenever possible. Implementing/overriding is fine.

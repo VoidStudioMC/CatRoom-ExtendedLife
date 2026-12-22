@@ -1,0 +1,11 @@
+--- original/net/minecraft/command/CommandEnchant.java
++++ modified/net/minecraft/command/CommandEnchant.java
+@@ -67,7 +67,7 @@
+         if (itemstack.hasTagCompound()) {
+             NBTTagList nbttaglist = itemstack.getEnchantmentTagList();
+ 
+-            for (int j = 0; j < nbttaglist.tagCount(); j++) {
++            for (int j = 0; j < nbttaglist.tagCount(); ++j) {
+                 int k = nbttaglist.getCompoundTagAt(j).getShort("id");
+                 if (Enchantment.getEnchantmentByID(k) != null) {
+                     Enchantment enchantment1 = Enchantment.getEnchantmentByID(k);

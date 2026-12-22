@@ -1,0 +1,55 @@
+--- original/net/minecraft/util/IntHashMap.java
++++ modified/net/minecraft/util/IntHashMap.java
+@@ -95,7 +95,7 @@
+         IntHashMap.Entry<V>[] entry = this.slots;
+         int i = p_76048_1_.length;
+ 
+-        for (int j = 0; j < entry.length; j++) {
++        for (int j = 0; j < entry.length; ++j) {
+             IntHashMap.Entry<V> entry1 = entry[j];
+             if (entry1 != null) {
+                 entry[j] = null;
+@@ -127,12 +127,13 @@
+         int i = computeHash(p_76036_1_);
+         int j = getSlotIndex(i, this.slots.length);
+         IntHashMap.Entry<V> entry = this.slots[j];
+-        IntHashMap.Entry<V> entry1 = entry;
++        IntHashMap.Entry<V> entry1;
++        IntHashMap.Entry<V> entry2;
+ 
+-        while (entry1 != null) {
+-            IntHashMap.Entry<V> entry2 = entry1.nextEntry;
++        for (entry1 = entry; entry1 != null; entry1 = entry2) {
++            entry2 = entry1.nextEntry;
+             if (entry1.hashEntry == p_76036_1_) {
+-                this.count--;
++                --this.count;
+                 if (entry == entry1) {
+                     this.slots[j] = entry2;
+                 } else {
+@@ -143,7 +144,6 @@
+             }
+ 
+             entry = entry1;
+-            entry1 = entry2;
+         }
+ 
+         return entry1;
+@@ -153,7 +153,7 @@
+     public void clearMap() {
+         IntHashMap.Entry<V>[] entry = this.slots;
+ 
+-        for (int i = 0; i < entry.length; i++) {
++        for (int i = 0; i < entry.length; ++i) {
+             entry[i] = null;
+         }
+ 
+@@ -202,7 +202,7 @@
+                 return false;
+             }
+ 
+-            IntHashMap.Entry<V> entry = (IntHashMap.Entry<V>)p_equals_1_;
++                IntHashMap.Entry<V> entry = (IntHashMap.Entry)p_equals_1_;
+             if (this.hashEntry == entry.hashEntry) {
+                 Object object = this.getValue();
+                 Object object1 = entry.getValue();

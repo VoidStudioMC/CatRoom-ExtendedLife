@@ -1,0 +1,135 @@
+--- original/net/minecraft/block/BlockPumpkin.java
++++ modified/net/minecraft/block/BlockPumpkin.java
+@@ -56,43 +56,50 @@
+ 
+     private void trySpawnGolem(World worldIn, BlockPos pos) {
+         BlockPattern.PatternHelper blockpattern$patternhelper = this.getSnowmanPattern().match(worldIn, pos);
++        org.bukkit.craftbukkit.v1_12_R1.util.BlockStateListPopulator blockList = new org.bukkit.craftbukkit.v1_12_R1.util.BlockStateListPopulator(worldIn.getWorld());
+         if (blockpattern$patternhelper != null) {
+             for (int i = 0; i < this.getSnowmanPattern().getThumbLength(); i++) {
+                 BlockWorldState blockworldstate = blockpattern$patternhelper.translateOffset(0, i, 0);
+-                worldIn.setBlockState(blockworldstate.getPos(), Blocks.AIR.getDefaultState(), 2);
++//                worldIn.setBlockState(blockworldstate.getPos(), Blocks.AIR.getDefaultState(), 2);
++                BlockPos pos1 = blockworldstate.getPos();
++                blockList.setTypeId(pos1.getX(), pos1.getY(), pos1.getZ(), 0);
+             }
+ 
+             EntitySnowman entitysnowman = new EntitySnowman(worldIn);
+             BlockPos blockpos1 = blockpattern$patternhelper.translateOffset(0, 2, 0).getPos();
+-            entitysnowman.setLocationAndAngles(blockpos1.getX() + 0.5, blockpos1.getY() + 0.05, blockpos1.getZ() + 0.5, 0.0F, 0.0F);
+-            worldIn.spawnEntity(entitysnowman);
++            entitysnowman.setLocationAndAngles((double)blockpos1.getX() + 0.5D, (double)blockpos1.getY() + 0.05D, (double)blockpos1.getZ() + 0.5D, 0.0F, 0.0F);
++            if (worldIn.addEntity(entitysnowman, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_SNOWMAN)) {
++                blockList.updateList();
+ 
+-            for (EntityPlayerMP entityplayermp : worldIn.getEntitiesWithinAABB(EntityPlayerMP.class, entitysnowman.getEntityBoundingBox().grow(5.0))) {
+-                CriteriaTriggers.SUMMONED_ENTITY.trigger(entityplayermp, entitysnowman);
+-            }
++                for (EntityPlayerMP entityplayermp : worldIn.getEntitiesWithinAABB(EntityPlayerMP.class, entitysnowman.getEntityBoundingBox().grow(5.0))) {
++                    CriteriaTriggers.SUMMONED_ENTITY.trigger(entityplayermp, entitysnowman);
++                }
+ 
+-            for (int l = 0; l < 120; l++) {
+-                worldIn.spawnParticle(
+-                    EnumParticleTypes.SNOW_SHOVEL,
+-                    blockpos1.getX() + worldIn.rand.nextDouble(),
+-                    blockpos1.getY() + worldIn.rand.nextDouble() * 2.5,
+-                    blockpos1.getZ() + worldIn.rand.nextDouble(),
+-                    0.0,
+-                    0.0,
+-                    0.0
+-                );
+-            }
++                for (int l = 0; l < 120; l++) {
++                    worldIn.spawnParticle(
++                        EnumParticleTypes.SNOW_SHOVEL,
++                        blockpos1.getX() + worldIn.rand.nextDouble(),
++                        blockpos1.getY() + worldIn.rand.nextDouble() * 2.5,
++                        blockpos1.getZ() + worldIn.rand.nextDouble(),
++                        0.0,
++                        0.0,
++                        0.0
++                    );
++                }
+ 
+-            for (int i1 = 0; i1 < this.getSnowmanPattern().getThumbLength(); i1++) {
+-                BlockWorldState blockworldstate2 = blockpattern$patternhelper.translateOffset(0, i1, 0);
+-                worldIn.notifyNeighborsRespectDebug(blockworldstate2.getPos(), Blocks.AIR, false);
++                for (int i1 = 0; i1 < this.getSnowmanPattern().getThumbLength(); i1++) {
++                    BlockWorldState blockworldstate2 = blockpattern$patternhelper.translateOffset(0, i1, 0);
++                    worldIn.notifyNeighborsRespectDebug(blockworldstate2.getPos(), Blocks.AIR, false);
++                }
+             }
+         } else {
+             blockpattern$patternhelper = this.getGolemPattern().match(worldIn, pos);
+             if (blockpattern$patternhelper != null) {
+                 for (int j = 0; j < this.getGolemPattern().getPalmLength(); j++) {
+                     for (int k = 0; k < this.getGolemPattern().getThumbLength(); k++) {
+-                        worldIn.setBlockState(blockpattern$patternhelper.translateOffset(j, k, 0).getPos(), Blocks.AIR.getDefaultState(), 2);
++//                        worldIn.setBlockState(blockpattern$patternhelper.translateOffset(j, k, 0).getPos(), Blocks.AIR.getDefaultState(), 2);
++                        BlockPos pos2 = blockpattern$patternhelper.translateOffset(j, k, 0).getPos();
++                        blockList.setTypeId(pos2.getX(), pos2.getY(), pos2.getZ(), 0);
+                     }
+                 }
+ 
+@@ -100,28 +107,30 @@
+                 EntityIronGolem entityirongolem = new EntityIronGolem(worldIn);
+                 entityirongolem.setPlayerCreated(true);
+                 entityirongolem.setLocationAndAngles(blockpos.getX() + 0.5, blockpos.getY() + 0.05, blockpos.getZ() + 0.5, 0.0F, 0.0F);
+-                worldIn.spawnEntity(entityirongolem);
++                if (worldIn.addEntity(entityirongolem, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_IRONGOLEM)) {
++                    blockList.updateList();
+ 
+-                for (EntityPlayerMP entityplayermp1 : worldIn.getEntitiesWithinAABB(EntityPlayerMP.class, entityirongolem.getEntityBoundingBox().grow(5.0))) {
+-                    CriteriaTriggers.SUMMONED_ENTITY.trigger(entityplayermp1, entityirongolem);
+-                }
++                    for (EntityPlayerMP entityplayermp1 : worldIn.getEntitiesWithinAABB(EntityPlayerMP.class, entityirongolem.getEntityBoundingBox().grow(5.0))) {
++                        CriteriaTriggers.SUMMONED_ENTITY.trigger(entityplayermp1, entityirongolem);
++                    }
+ 
+-                for (int j1 = 0; j1 < 120; j1++) {
+-                    worldIn.spawnParticle(
+-                        EnumParticleTypes.SNOWBALL,
+-                        blockpos.getX() + worldIn.rand.nextDouble(),
+-                        blockpos.getY() + worldIn.rand.nextDouble() * 3.9,
+-                        blockpos.getZ() + worldIn.rand.nextDouble(),
+-                        0.0,
+-                        0.0,
+-                        0.0
+-                    );
+-                }
++                    for (int j1 = 0; j1 < 120; j1++) {
++                        worldIn.spawnParticle(
++                            EnumParticleTypes.SNOWBALL,
++                            blockpos.getX() + worldIn.rand.nextDouble(),
++                            blockpos.getY() + worldIn.rand.nextDouble() * 3.9,
++                            blockpos.getZ() + worldIn.rand.nextDouble(),
++                            0.0,
++                            0.0,
++                            0.0
++                        );
++                    }
+ 
+-                for (int k1 = 0; k1 < this.getGolemPattern().getPalmLength(); k1++) {
+-                    for (int l1 = 0; l1 < this.getGolemPattern().getThumbLength(); l1++) {
+-                        BlockWorldState blockworldstate1 = blockpattern$patternhelper.translateOffset(k1, l1, 0);
+-                        worldIn.notifyNeighborsRespectDebug(blockworldstate1.getPos(), Blocks.AIR, false);
++                    for (int k1 = 0; k1 < this.getGolemPattern().getPalmLength(); k1++) {
++                        for (int l1 = 0; l1 < this.getGolemPattern().getThumbLength(); l1++) {
++                            BlockWorldState blockworldstate1 = blockpattern$patternhelper.translateOffset(k1, l1, 0);
++                            worldIn.notifyNeighborsRespectDebug(blockworldstate1.getPos(), Blocks.AIR, false);
++                        }
+                     }
+                 }
+             }
+@@ -131,8 +140,8 @@
+     /** Checks if this block can be placed exactly at the given position. */
+     @Override
+     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
+-        return worldIn.getBlockState(pos).getBlock().material.isReplaceable()
+-            && worldIn.getBlockState(pos.down()).isTopSolid();
++        return worldIn.getBlockState(pos).getBlock().isReplaceable(worldIn, pos)
++               && worldIn.isSideSolid(pos.down(), EnumFacing.UP);
+     }
+ 
+     /**

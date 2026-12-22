@@ -1,0 +1,40 @@
+--- original/net/minecraft/entity/ai/EntityAIBreakDoor.java
++++ modified/net/minecraft/entity/ai/EntityAIBreakDoor.java
+@@ -19,9 +19,23 @@
+         if (!super.shouldExecute()) {
+             return false;
+         } else {
+-            return !this.entity.world.getGameRules().getBoolean("mobGriefing")
+-                ? false
+-                : !BlockDoor.isOpen(this.entity.world, this.doorPosition);
++            return !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.entity.world, this.entity)
++                   || !this.entity.world
++                       .getBlockState(this.doorPosition)
++                       .getBlock()
++                       .canEntityDestroy(
++                           this.entity.world.getBlockState(this.doorPosition),
++                           this.entity.world,
++                           this.doorPosition,
++                           this.entity
++                       )
++                   || !net.minecraftforge.event.ForgeEventFactory.onEntityDestroyBlock(
++                       this.entity,
++                       this.doorPosition,
++                       this.entity.world.getBlockState(this.doorPosition)
++                   )
++                   ? false
++                   : !BlockDoor.isOpen(this.entity.world, this.doorPosition);
+         }
+     }
+ 
+@@ -62,6 +76,10 @@
+         }
+ 
+         if (this.breakingTime == 240 && this.entity.world.getDifficulty() == EnumDifficulty.HARD) {
++            if (org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callEntityBreakDoorEvent(this.entity, this.doorPosition.getX(), this.doorPosition.getY(), this.doorPosition.getZ()).isCancelled()) {
++                this.startExecuting();
++                return;
++            }
+             this.entity.world.setBlockToAir(this.doorPosition);
+             this.entity.world.playEvent(1021, this.doorPosition, 0);
+             this.entity.world.playEvent(2001, this.doorPosition, Block.getIdFromBlock(this.doorBlock));

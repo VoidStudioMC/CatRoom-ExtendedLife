@@ -1,0 +1,20 @@
+--- original/net/minecraft/command/server/CommandSaveAll.java
++++ modified/net/minecraft/command/server/CommandSaveAll.java
+@@ -34,7 +34,7 @@
+         }
+ 
+         try {
+-            for (int i = 0; i < server.worlds.length; i++) {
++            for (int i = 0; i < server.worlds.length; ++i) {
+                 if (server.worlds[i] != null) {
+                     WorldServer worldserver = server.worlds[i];
+                     boolean flag = worldserver.disableLevelSaving;
+@@ -47,7 +47,7 @@
+             if (args.length > 0 && "flush".equals(args[0])) {
+                 sender.sendMessage(new TextComponentTranslation("commands.save.flushStart"));
+ 
+-                for (int j = 0; j < server.worlds.length; j++) {
++                for (int j = 0; j < server.worlds.length; ++j) {
+                     if (server.worlds[j] != null) {
+                         WorldServer worldserver1 = server.worlds[j];
+                         boolean flag1 = worldserver1.disableLevelSaving;

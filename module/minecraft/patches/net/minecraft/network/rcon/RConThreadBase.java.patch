@@ -1,0 +1,20 @@
+--- original/net/minecraft/network/rcon/RConThreadBase.java
++++ modified/net/minecraft/network/rcon/RConThreadBase.java
+@@ -137,7 +137,7 @@
+ 
+         for (DatagramSocket datagramsocket : this.socketList) {
+             if (this.closeSocket(datagramsocket, false)) {
+-                i++;
++                ++i;
+             }
+         }
+ 
+@@ -145,7 +145,7 @@
+ 
+         for (ServerSocket serversocket : this.serverSocketList) {
+             if (this.closeServerSocket_do(serversocket, false)) {
+-                i++;
++                ++i;
+             }
+         }
+ 

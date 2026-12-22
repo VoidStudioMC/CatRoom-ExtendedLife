@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/particle/ParticleLava.java
++++ modified/net/minecraft/client/particle/ParticleLava.java
+@@ -20,7 +20,7 @@
+         this.particleRed = 1.0F;
+         this.particleGreen = 1.0F;
+         this.particleBlue = 1.0F;
+-        this.particleScale = this.particleScale * (this.rand.nextFloat() * 2.0F + 0.2F);
++        this.particleScale *= this.rand.nextFloat() * 2.0F + 0.2F;
+         this.lavaParticleScale = this.particleScale;
+         this.particleMaxAge = (int)(16.0 / (Math.random() * 0.8 + 0.2));
+         this.setParticleTextureIndex(49);

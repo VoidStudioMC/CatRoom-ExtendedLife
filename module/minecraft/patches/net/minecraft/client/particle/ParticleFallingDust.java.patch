@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/particle/ParticleFallingDust.java
++++ modified/net/minecraft/client/particle/ParticleFallingDust.java
+@@ -68,7 +68,7 @@
+         }
+ 
+         this.prevParticleAngle = this.particleAngle;
+-        this.particleAngle = this.particleAngle + (float) Math.PI * this.rotSpeed * 2.0F;
++        this.particleAngle += (float) Math.PI * this.rotSpeed * 2.0F;
+         if (this.onGround) {
+             this.prevParticleAngle = this.particleAngle = 0.0F;
+         }

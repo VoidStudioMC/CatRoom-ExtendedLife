@@ -1,0 +1,62 @@
+--- original/net/minecraft/entity/item/EntityEnderEye.java
++++ modified/net/minecraft/entity/item/EntityEnderEye.java
+@@ -14,13 +14,11 @@
+ 
+ public class EntityEnderEye extends Entity {
+     /** 'x' location the eye should float towards. */
+-    private double targetX;
+-    /** 'y' location the eye should float towards. */
+-    private double targetY;
+-    /** 'z' location the eye should float towards. */
+-    private double targetZ;
+-    private int despawnTimer;
+-    private boolean shatterOrDrop;
++    public double targetX;
++    public double targetY;
++    public double targetZ;
++    public int despawnTimer;
++    public boolean shatterOrDrop;
+ 
+     public EntityEnderEye(World worldIn) {
+         super(worldIn);
+@@ -95,9 +93,9 @@
+         this.lastTickPosY = this.posY;
+         this.lastTickPosZ = this.posZ;
+         super.onUpdate();
+-        this.posX = this.posX + this.motionX;
+-        this.posY = this.posY + this.motionY;
+-        this.posZ = this.posZ + this.motionZ;
++        this.posX += this.motionX;
++        this.posY += this.motionY;
++        this.posZ += this.motionZ;
+         float f = MathHelper.sqrt(this.motionX * this.motionX + this.motionZ * this.motionZ);
+         this.rotationYaw = (float)(MathHelper.atan2(this.motionX, this.motionZ) * 180.0F / (float)Math.PI);
+         this.rotationPitch = (float)(MathHelper.atan2(this.motionY, f) * 180.0F / (float)Math.PI);
+@@ -134,15 +132,15 @@
+             this.motionX = Math.cos(f2) * d2;
+             this.motionZ = Math.sin(f2) * d2;
+             if (this.posY < this.targetY) {
+-                this.motionY = this.motionY + (1.0 - this.motionY) * 0.015F;
++                this.motionY += (1.0 - this.motionY) * 0.015F;
+             } else {
+-                this.motionY = this.motionY + (-1.0 - this.motionY) * 0.015F;
++                this.motionY += (-1.0 - this.motionY) * 0.015F;
+             }
+         }
+ 
+         float f3 = 0.25F;
+         if (this.isInWater()) {
+-            for (int i = 0; i < 4; i++) {
++            for (int i = 0; i < 4; ++i) {
+                 this.world
+                     .spawnParticle(
+                         EnumParticleTypes.WATER_BUBBLE,
+@@ -169,7 +167,7 @@
+ 
+         if (!this.world.isRemote) {
+             this.setPosition(this.posX, this.posY, this.posZ);
+-            this.despawnTimer++;
++            ++this.despawnTimer;
+             if (this.despawnTimer > 80 && !this.world.isRemote) {
+                 this.playSound(SoundEvents.ENTITY_ENDEREYE_DEATH, 1.0F, 1.0F);
+                 this.setDead();

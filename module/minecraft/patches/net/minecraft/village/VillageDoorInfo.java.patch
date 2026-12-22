@@ -1,0 +1,11 @@
+--- original/net/minecraft/village/VillageDoorInfo.java
++++ modified/net/minecraft/village/VillageDoorInfo.java
+@@ -58,7 +58,7 @@
+     }
+ 
+     public void incrementDoorOpeningRestrictionCounter() {
+-        this.doorOpeningRestrictionCounter++;
++        ++this.doorOpeningRestrictionCounter;
+     }
+ 
+     public int getDoorOpeningRestrictionCounter() {

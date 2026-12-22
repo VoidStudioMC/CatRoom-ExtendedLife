@@ -1,0 +1,35 @@
+--- original/net/minecraft/util/MovementInputFromOptions.java
++++ modified/net/minecraft/util/MovementInputFromOptions.java
+@@ -17,28 +17,28 @@
+         this.moveStrafe = 0.0F;
+         this.moveForward = 0.0F;
+         if (this.gameSettings.keyBindForward.isKeyDown()) {
+-            this.moveForward++;
++            ++this.moveForward;
+             this.forwardKeyDown = true;
+         } else {
+             this.forwardKeyDown = false;
+         }
+ 
+         if (this.gameSettings.keyBindBack.isKeyDown()) {
+-            this.moveForward--;
++            --this.moveForward;
+             this.backKeyDown = true;
+         } else {
+             this.backKeyDown = false;
+         }
+ 
+         if (this.gameSettings.keyBindLeft.isKeyDown()) {
+-            this.moveStrafe++;
++            ++this.moveStrafe;
+             this.leftKeyDown = true;
+         } else {
+             this.leftKeyDown = false;
+         }
+ 
+         if (this.gameSettings.keyBindRight.isKeyDown()) {
+-            this.moveStrafe--;
++            --this.moveStrafe;
+             this.rightKeyDown = true;
+         } else {
+             this.rightKeyDown = false;

@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/server/SPacketStatistics.java
++++ modified/net/minecraft/network/play/server/SPacketStatistics.java
+@@ -33,7 +33,7 @@
+         int i = buf.readVarInt();
+         this.statisticMap = Maps.newHashMap();
+ 
+-        for (int j = 0; j < i; j++) {
++        for (int j = 0; j < i; ++j) {
+             StatBase statbase = StatList.getOneShotStat(buf.readString(32767));
+             int k = buf.readVarInt();
+             if (statbase != null) {

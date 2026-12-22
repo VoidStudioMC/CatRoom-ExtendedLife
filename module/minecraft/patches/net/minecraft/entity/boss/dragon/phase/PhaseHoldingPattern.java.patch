@@ -1,0 +1,14 @@
+--- original/net/minecraft/entity/boss/dragon/phase/PhaseHoldingPattern.java
++++ modified/net/minecraft/entity/boss/dragon/phase/PhaseHoldingPattern.java
+@@ -87,9 +87,9 @@
+             }
+ 
+             if (this.clockwise) {
+-                k++;
++                ++k;
+             } else {
+-                k--;
++                --k;
+             }
+ 
+             if (this.dragon.getFightManager() != null && this.dragon.getFightManager().getNumAliveCrystals() >= 0) {

@@ -1,0 +1,20 @@
+--- original/net/minecraft/advancements/critereon/EnterBlockTrigger.java
++++ modified/net/minecraft/advancements/critereon/EnterBlockTrigger.java
+@@ -83,7 +83,7 @@
+                 IProperty<?> iproperty = blockstatecontainer.getProperty(entry.getKey());
+                 if (iproperty == null) {
+                     throw new JsonSyntaxException(
+-                        "Unknown block state property '" + entry.getKey() + "' for block '" + Block.REGISTRY.getNameForObject(block) + "'"
++                        "Unknown block state property '" + (String)entry.getKey() + "' for block '" + Block.REGISTRY.getNameForObject(block) + "'"
+                     );
+                 }
+ 
+@@ -94,7 +94,7 @@
+                         "Invalid block state value '"
+                             + s
+                             + "' for property '"
+-                            + entry.getKey()
++                        + (String)entry.getKey()
+                             + "' on block '"
+                             + Block.REGISTRY.getNameForObject(block)
+                             + "'"

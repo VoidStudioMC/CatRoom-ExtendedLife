@@ -1,0 +1,76 @@
+--- original/net/minecraft/inventory/InventoryLargeChest.java
++++ modified/net/minecraft/inventory/InventoryLargeChest.java
+@@ -8,15 +8,60 @@
+ import net.minecraft.util.text.TextComponentTranslation;
+ import net.minecraft.world.ILockableContainer;
+ import net.minecraft.world.LockCode;
++import org.bukkit.Location;
++import org.bukkit.craftbukkit.v1_12_R1.entity.CraftHumanEntity;
++import org.bukkit.entity.HumanEntity;
+ 
++import java.util.ArrayList;
++import java.util.List;
++
+ public class InventoryLargeChest implements ILockableContainer {
+     /** Name of the chest. */
+     private final String name;
+     /** Inventory object corresponding to double chest upper part */
+-    private final ILockableContainer upperChest;
+-    /** Inventory object corresponding to double chest lower part */
+-    private final ILockableContainer lowerChest;
++    public final ILockableContainer upperChest;
++    public final ILockableContainer lowerChest;
+ 
++    public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
++
++    public List<ItemStack> getContents() {
++        List<ItemStack> result = new ArrayList<ItemStack>(this.getSizeInventory());
++        for (int i = 0; i < this.getSizeInventory(); i++) {
++            result.add(this.getStackInSlot(i));
++        }
++        return result;
++    }
++
++    public void onOpen(CraftHumanEntity who) {
++        this.upperChest.onOpen(who);
++        this.lowerChest.onOpen(who);
++        transaction.add(who);
++    }
++
++    public void onClose(CraftHumanEntity who) {
++        this.upperChest.onClose(who);
++        this.lowerChest.onClose(who);
++        transaction.remove(who);
++    }
++
++    public List<HumanEntity> getViewers() {
++        return transaction;
++    }
++
++    public org.bukkit.inventory.InventoryHolder getOwner() {
++        return null; // This method won't be called since CraftInventoryDoubleChest doesn't defer to here
++    }
++
++    public void setMaxStackSize(int size) {
++        this.upperChest.setMaxStackSize(size);
++        this.lowerChest.setMaxStackSize(size);
++    }
++
++    @Override
++    public Location getLocation() {
++        return upperChest.getLocation(); // TODO: right?
++    }
++
+     public InventoryLargeChest(String nameIn, ILockableContainer upperChestIn, ILockableContainer lowerChestIn) {
+         this.name = nameIn;
+         if (upperChestIn == null) {
+@@ -145,7 +190,8 @@
+     /** Returns the maximum stack size for a inventory slot. Seems to always be 64, possibly will be extended. */
+     @Override
+     public int getInventoryStackLimit() {
+-        return this.upperChest.getInventoryStackLimit();
++        // return this.upperChest.getInventoryStackLimit();
++        return Math.min(this.upperChest.getInventoryStackLimit(), this.lowerChest.getInventoryStackLimit()); // CraftBukkit - check both sides
+     }
+ 
+     /** For tile entities, ensures the chunk containing the tile entity is saved to disk later - the game won't think it hasn't changed and skip it. */

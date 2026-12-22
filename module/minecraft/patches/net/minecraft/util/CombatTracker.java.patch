@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/CombatTracker.java
++++ modified/net/minecraft/util/CombatTracker.java
+@@ -138,7 +138,7 @@
+         float f = 0.0F;
+         float f1 = 0.0F;
+ 
+-        for (int i = 0; i < this.combatEntries.size(); i++) {
++        for (int i = 0; i < this.combatEntries.size(); ++i) {
+             CombatEntry combatentry2 = this.combatEntries.get(i);
+             CombatEntry combatentry3 = i > 0 ? this.combatEntries.get(i - 1) : null;
+             if ((combatentry2.getDamageSrc() == DamageSource.FALL || combatentry2.getDamageSrc() == DamageSource.OUT_OF_WORLD)

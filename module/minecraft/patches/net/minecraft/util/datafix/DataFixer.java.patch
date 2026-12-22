@@ -1,0 +1,29 @@
+--- original/net/minecraft/util/datafix/DataFixer.java
++++ modified/net/minecraft/util/datafix/DataFixer.java
+@@ -37,7 +37,7 @@
+     private NBTTagCompound processFixes(IFixType type, NBTTagCompound compound, int versionIn) {
+         List<IFixableData> list = this.fixMap.get(type);
+         if (list != null) {
+-            for (int i = 0; i < list.size(); i++) {
++            for (int i = 0; i < list.size(); ++i) {
+                 IFixableData ifixabledata = list.get(i);
+                 if (ifixabledata.getFixVersion() > versionIn) {
+                     compound = ifixabledata.fixTagCompound(compound);
+@@ -51,7 +51,7 @@
+     private NBTTagCompound processWalkers(IFixType type, NBTTagCompound compound, int versionIn) {
+         List<IDataWalker> list = this.walkerMap.get(type);
+         if (list != null) {
+-            for (int i = 0; i < list.size(); i++) {
++            for (int i = 0; i < list.size(); ++i) {
+                 compound = list.get(i).process(this, compound, versionIn);
+             }
+         }
+@@ -75,7 +75,7 @@
+             LOGGER.warn("Ignored fix registered for version: {} as the DataVersion of the game is: {}", i, this.version);
+         } else {
+             if (!list.isEmpty() && Util.getLastElement(list).getFixVersion() > i) {
+-                for (int j = 0; j < list.size(); j++) {
++                for (int j = 0; j < list.size(); ++j) {
+                     if (list.get(j).getFixVersion() > i) {
+                         list.add(j, fixable);
+                         break;

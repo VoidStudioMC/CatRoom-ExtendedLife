@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAIDefendVillage.java
++++ modified/net/minecraft/entity/ai/EntityAIDefendVillage.java
+@@ -40,7 +40,7 @@
+     /** Execute a one shot task or start executing a continuous task */
+     @Override
+     public void startExecuting() {
+-        this.irongolem.setAttackTarget(this.villageAgressorTarget);
++        this.irongolem.setGoalTarget(this.villageAgressorTarget, org.bukkit.event.entity.EntityTargetEvent.TargetReason.DEFEND_VILLAGE, true);
+         super.startExecuting();
+     }
+ }

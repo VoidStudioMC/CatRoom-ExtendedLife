@@ -1,0 +1,11 @@
+--- original/net/minecraft/advancements/Criterion.java
++++ modified/net/minecraft/advancements/Criterion.java
+@@ -83,7 +83,7 @@
+         Map<String, Criterion> map = Maps.newHashMap();
+         int i = bus.readVarInt();
+ 
+-        for (int j = 0; j < i; j++) {
++        for (int j = 0; j < i; ++j) {
+             map.put(bus.readString(32767), criterionFromNetwork(bus));
+         }
+ 

@@ -1,0 +1,360 @@
+--- original/net/minecraft/server/dedicated/DedicatedServer.java
++++ modified/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -52,28 +52,33 @@
+ public class DedicatedServer extends MinecraftServer implements IServer {
+     private static final Logger LOGGER = LogManager.getLogger();
+     private static final Pattern RESOURCE_PACK_SHA1_PATTERN = Pattern.compile("^[a-fA-F0-9]{40}$");
+-    public final List<PendingCommand> pendingCommandList = Collections.synchronizedList(Lists.newArrayList());
++//    public final List<PendingCommand> pendingCommandList = Collections.synchronizedList(Lists.newArrayList());
+     private RConThreadQuery rconQueryThread;
+-    private final RConConsoleSource rconConsoleSource = new RConConsoleSource(this);
++    public final RConConsoleSource rconConsoleSource = new RConConsoleSource(this);
+     private RConThreadMain rconThread;
+-    private PropertyManager settings;
++    public PropertyManager settings;
+     private ServerEula eula;
+     private boolean canSpawnStructures;
+     private GameType gameType;
+     private boolean guiIsEnabled;
++    public static boolean allowPlayerLogins = false;
++    public final java.util.Queue<PendingCommand> pendingCommandList = new java.util.concurrent.ConcurrentLinkedQueue<>(); // Paper - use a proper queue
+ 
++    // CraftBukkit start - Signature changed
+     public DedicatedServer(
+-        File anvilFileIn,
++        joptsimple.OptionSet options,
+         DataFixer dataFixerIn,
+         YggdrasilAuthenticationService authServiceIn,
+         MinecraftSessionService sessionServiceIn,
+         GameProfileRepository profileRepoIn,
+         PlayerProfileCache profileCacheIn
+     ) {
+-        super(anvilFileIn, Proxy.NO_PROXY, dataFixerIn, authServiceIn, sessionServiceIn, profileRepoIn, profileCacheIn);
+-        new Thread("Server Infinisleeper") {
++        super(options, Proxy.NO_PROXY, dataFixerIn, authServiceIn, sessionServiceIn, profileRepoIn, profileCacheIn);
++        if (!org.apache.commons.lang3.SystemUtils.IS_OS_WINDOWS) return;
++        Thread thread = new Thread("Server Infinisleeper") {
+             {
+                 this.setDaemon(true);
++                this.setPriority(Thread.MIN_PRIORITY);
+                 this.start();
+             }
+ 
+@@ -95,6 +100,11 @@
+         Thread thread = new Thread("Server console handler") {
+             @Override
+             public void run() {
++                if (!org.bukkit.craftbukkit.Main.useConsole) {
++                    return;
++                }
++
++                if (net.minecraftforge.server.console.TerminalHandler.handleCommands(DedicatedServer.this)) return;
+                 BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+ 
+                 String s4;
+@@ -107,6 +117,35 @@
+                 }
+             }
+         };
++
++        // CraftBukkit start - TODO: handle command-line logging arguments
++        java.util.logging.Logger global = java.util.logging.Logger.getLogger("");
++        global.setUseParentHandlers(false);
++        for (java.util.logging.Handler handler : global.getHandlers()) {
++            global.removeHandler(handler);
++        }
++        global.addHandler(new org.bukkit.craftbukkit.v1_12_R1.util.ForwardLogHandler());
++
++        // Paper start - Not needed with TerminalConsoleAppender
++        final org.apache.logging.log4j.Logger logger = LogManager.getRootLogger();
++        /*
++        final org.apache.logging.log4j.core.Logger logger = ((org.apache.logging.log4j.core.Logger) LogManager.getRootLogger());
++        for (org.apache.logging.log4j.core.Appender appender : logger.getAppenders().values()) {
++            if (appender instanceof org.apache.logging.log4j.core.appender.ConsoleAppender) {
++                logger.removeAppender(appender);
++    }
++        }
++
++        new Thread(new org.bukkit.craftbukkit.v1_12_R1.util.TerminalConsoleWriterThread(System.out, this.reader)).start();
++        */
++        // Paper end
++
++        catserver.server.threads.ConsoleWriteThread.startThread(); // CatServer
++
++        System.setOut(new java.io.PrintStream(new org.bukkit.craftbukkit.v1_12_R1.LoggerOutputStream(logger, org.apache.logging.log4j.Level.INFO), true));
++        System.setErr(new java.io.PrintStream(new org.bukkit.craftbukkit.v1_12_R1.LoggerOutputStream(logger, org.apache.logging.log4j.Level.WARN), true));
++        // CraftBukkit end
++
+         thread.setDaemon(true);
+         thread.start();
+         LOGGER.info("Starting minecraft server version 1.12.2");
+@@ -114,8 +153,10 @@
+             LOGGER.warn("To start the server with more ram, launch it as \"java -Xmx1024M -Xms1024M -jar minecraft_server.jar\"");
+         }
+ 
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onServerStart(this);
++
+         LOGGER.info("Loading properties");
+-        this.settings = new PropertyManager(new File("server.properties"));
++        this.settings = new PropertyManager(this.options); // CraftBukkit - CLI argument support
+         this.eula = new ServerEula(new File("eula.txt"));
+         if (!this.eula.hasAcceptedEULA()) {
+             LOGGER.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
+@@ -131,6 +172,12 @@
+             this.setHostname(this.settings.getStringProperty("server-ip", ""));
+         }
+ 
++        // CatRoom start - SIMD support
++        try {
++            gg.pufferfish.pufferfish.simd.SIMDDetection.initialize();
++        } catch (Throwable ignored) {}
++        // CatRoom end - SIMD support
++
+         this.setCanSpawnAnimals(this.settings.getBooleanProperty("spawn-animals", true));
+         this.setCanSpawnNPCs(this.settings.getBooleanProperty("spawn-npcs", true));
+         this.setAllowPvp(this.settings.getBooleanProperty("pvp", true));
+@@ -158,25 +205,38 @@
+             this.setServerPort(this.settings.getIntProperty("server-port", 25565));
+         }
+ 
++        // Spigot start
++        this.setPlayerList(new DedicatedPlayerList(this));
++        org.spigotmc.SpigotConfig.init((File) options.valueOf("spigot-settings"));
++        org.spigotmc.SpigotConfig.registerCommands();
++        // Spigot end
++
+         LOGGER.info("Generating keypair");
+         this.setKeyPair(CryptManager.generateKeyPair());
+         LOGGER.info("Starting Minecraft server on {}:{}", this.getServerHostname().isEmpty() ? "*" : this.getServerHostname(), this.getServerPort());
+-
+-        try {
+-            this.getNetworkSystem().addEndpoint(inetaddress, this.getServerPort());
+-        } catch (IOException ioexception) {
+-            LOGGER.warn("**** FAILED TO BIND TO PORT!");
+-            LOGGER.warn("The exception was: {}", ioexception.toString());
+-            LOGGER.warn("Perhaps a server is already running on that port?");
+-            return false;
++        if(!org.spigotmc.SpigotConfig.lateBind) {
++            try {
++                this.getNetworkSystem().addEndpoint(inetaddress, this.getServerPort());
++            } catch (IOException ioexception) {
++                LOGGER.warn("**** FAILED TO BIND TO PORT!");
++                LOGGER.warn("The exception was: {}", ioexception.toString());
++                LOGGER.warn("Perhaps a server is already running on that port?");
++                return false;
++            }
+         }
++        // this.setPlayerList(new DedicatedPlayerList(this));  // Spigot - moved up
+ 
+         if (!this.isServerInOnlineMode()) {
+             LOGGER.warn("**** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!");
+             LOGGER.warn("The server will make no attempt to authenticate usernames. Beware.");
+-            LOGGER.warn(
+-                "While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose."
+-            );
++            // Spigot start
++            if (org.spigotmc.SpigotConfig.bungee) {
++                LOGGER.warn("Whilst this makes it possible to use BungeeCord, unless access to your server is properly restricted, it also opens up the ability for hackers to connect with any username they choose.");
++                LOGGER.warn("Please see http://www.spigotmc.org/wiki/firewall-guide/ for further information.");
++            } else {
++                LOGGER.warn("While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.");
++            }
++            // Spigot end
+             LOGGER.warn("To change this, set \"online-mode\" to \"true\" in the server.properties file.");
+         }
+ 
+@@ -188,7 +248,9 @@
+             return false;
+         }
+ 
+-        this.setPlayerList(new DedicatedPlayerList(this));
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onServerStarted();
++        this.anvilConverterForAnvilFile = new net.minecraft.world.chunk.storage.AnvilSaveConverter(server.getWorldContainer(), this.dataFixer); // CraftBukkit - moved from MinecraftServer constructor
++//                this.setPlayerList(new DedicatedPlayerList(this));
+         long j = System.nanoTime();
+         if (this.getFolderName() == null) {
+             this.setFolderName(this.settings.getStringProperty("level-name", "world"));
+@@ -225,13 +287,14 @@
+         TileEntitySkull.setProfileCache(this.getPlayerProfileCache());
+         TileEntitySkull.setSessionService(this.getMinecraftSessionService());
+         PlayerProfileCache.setOnlineMode(this.isServerInOnlineMode());
++        if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerAboutToStart(this)) return false;
+         LOGGER.info("Preparing level \"{}\"", this.getFolderName());
+         this.loadAllWorlds(this.getFolderName(), this.getFolderName(), k, worldtype, s2);
+         long i1 = System.nanoTime() - j;
+         String s3 = String.format("%.3fs", i1 / 1.0E9);
+         LOGGER.info("Done ({})! For help, type \"help\" or \"?\"", s3);
+         if (this.settings.hasProperty("announce-player-achievements")) {
+-            this.worlds[0]
++            this.worldServerList.get(0)
+                 .getGameRules()
+                 .setOrCreateGameRule("announceAdvancements", this.settings.getBooleanProperty("announce-player-achievements", true) ? "true" : "false");
+             this.settings.removeProperty("announce-player-achievements");
+@@ -248,9 +311,29 @@
+             LOGGER.info("Starting remote control listener");
+             this.rconThread = new RConThreadMain(this);
+             this.rconThread.startThread();
++            this.remoteConsole = new org.bukkit.craftbukkit.v1_12_R1.command.CraftRemoteConsoleCommandSender(this.rconConsoleSource);
+         }
+ 
+-        if (this.getMaxTickTime() > 0L) {
++        if (this.server.getBukkitSpawnRadius() > -1) {
++            DedicatedServer.LOGGER.info("'settings.spawn-radius' in bukkit.yml has been moved to 'spawn-protection' in server.properties. I will move your config for you.");
++            this.settings.serverProperties.remove("spawn-protection");
++            this.settings.getIntProperty("spawn-protection", this.server.getBukkitSpawnRadius());
++            this.server.removeBukkitSpawnRadius();
++            this.settings.saveProperties();
++        }
++
++        if (org.spigotmc.SpigotConfig.lateBind) {
++            try {
++                this.getNetworkSystem().addEndpoint(inetaddress, this.getServerPort());
++            } catch (IOException ioexception) {
++                LOGGER.warn("**** FAILED TO BIND TO PORT!");
++                LOGGER.warn("The exception was: {}", (Object)ioexception.toString());
++                LOGGER.warn("Perhaps a server is already running on that port?");
++                return false;
++            }
++        }
++
++        if (this.getMaxTickTime() > 0L && false) { // CatServer - disable WatchDog
+             Thread thread1 = new Thread(new ServerHangWatchdog(this));
+             thread1.setName("Server Watchdog");
+             thread1.setDaemon(true);
+@@ -258,7 +341,8 @@
+         }
+ 
+         Items.AIR.getSubItems(CreativeTabs.SEARCH, NonNullList.create());
+-        return true;
++        // <3 you Grum for this, saves us ~30 patch files! --^
++        return net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStarting(this);
+     }
+ 
+     public String loadResourcePackSHA() {
+@@ -373,10 +457,29 @@
+     }
+ 
+     public void executePendingCommands() {
++        PendingCommand pendingcommand;
++        while ((pendingcommand = this.pendingCommandList.poll()) != null) {  // Paper - use proper queue
++            // CraftBukkit start - ServerCommand for preprocessing
++            org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(console, pendingcommand.command);
++            server.getPluginManager().callEvent(event);
++            if (event.isCancelled()) continue;
++            pendingcommand = new PendingCommand(event.getCommand(), pendingcommand.sender);
++
++            // this.getCommandManager().executeCommand(pendingcommand.sender, pendingcommand.command); // Called in dispatchServerCommand
++            server.dispatchServerCommand(console, pendingcommand);
++            // CraftBukkit end
++        }
++        // CatServer start
+         while (!this.pendingCommandList.isEmpty()) {
+-            PendingCommand pendingcommand = this.pendingCommandList.remove(0);
+-            this.getCommandManager().executeCommand(pendingcommand.sender, pendingcommand.command);
++            pendingcommand = this.pendingCommandList.poll();
++            org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(console, pendingcommand.command);
++            server.getPluginManager().callEvent(event);
++            if (event.isCancelled()) continue;
++            pendingcommand = new PendingCommand(event.getCommand(), pendingcommand.sender);
++
++            server.dispatchServerCommand(console, pendingcommand);
+         }
++        // CatServer end
+     }
+ 
+     @Override
+@@ -478,7 +581,7 @@
+ 
+     @Override
+     public boolean isBlockProtected(World worldIn, BlockPos pos, EntityPlayer playerIn) {
+-        if (worldIn.provider.getDimensionType().getId() != 0) {
++        if (worldIn.provider.getDimension() != 0) {
+             return false;
+         }
+ 
+@@ -543,6 +646,9 @@
+         return this.settings.getIntProperty("network-compression-threshold", super.getNetworkCompressionThreshold());
+     }
+ 
++    //Forge: Enable formated text for colors in console.
++    @Override public void sendMessage(net.minecraft.util.text.ITextComponent message) { LOGGER.info(message.getFormattedText()); }
++
+     protected boolean convertFiles() throws IOException {
+         boolean flag = false;
+ 
+@@ -616,14 +722,70 @@
+     /** Used by RCon's Query in the form of "MajorServerMod 1.2.3: MyPlugin 1.3; AnotherPlugin 2.1; AndSoForth 1.0". */
+     @Override
+     public String getPlugins() {
+-        return "";
++        // CraftBukkit start - Whole method
++        StringBuilder result = new StringBuilder();
++        org.bukkit.plugin.Plugin[] plugins = server.getPluginManager().getPlugins();
++
++        result.append(server.getName());
++        result.append(" on Bukkit ");
++        result.append(server.getBukkitVersion());
++
++        if (plugins.length > 0 && server.getQueryPlugins()) {
++            result.append(": ");
++
++            for (int i = 0; i < plugins.length; i++) {
++                if (i > 0) {
++                    result.append("; ");
++                }
++
++                result.append(plugins[i].getDescription().getName());
++                result.append(" ");
++                result.append(plugins[i].getDescription().getVersion().replaceAll(";", ","));
++            }
++        }
++
++        return result.toString();
++        // CraftBukkit end
+     }
+ 
++    // CraftBukkit start - fire RemoteServerCommandEvent
+     /** Handle a command received by an RCon instance */
+     @Override
+-    public String handleRConCommand(String command) {
+-        this.rconConsoleSource.resetLog();
+-        this.commandManager.executeCommand(this.rconConsoleSource, command);
+-        return this.rconConsoleSource.getLogContents();
++    public String handleRConCommand(final String command) {
++        org.bukkit.craftbukkit.v1_12_R1.util.Waitable<String> waitable = new org.bukkit.craftbukkit.v1_12_R1.util.Waitable<>() {
++            @Override
++            protected String evaluate() {
++                RConConsoleSource rconSource = DedicatedServer.this.rconConsoleSource;
++                org.bukkit.command.RemoteConsoleCommandSender rcon = DedicatedServer.this.remoteConsole;
++                org.bukkit.craftbukkit.v1_12_R1.CraftServer craftServer = DedicatedServer.this.server;
++                rconSource.resetLog();
++                // Event changes start
++                org.bukkit.event.server.RemoteServerCommandEvent event = new org.bukkit.event.server.RemoteServerCommandEvent(rcon, command);
++                craftServer.getPluginManager().callEvent(event);
++                if (event.isCancelled()) {
++                    return "";
++                }
++                // Event change end
++                PendingCommand serverCommand = new PendingCommand(event.getCommand(), rconSource);
++                craftServer.dispatchServerCommand(rcon, serverCommand);
++                return rconSource.getLogContents();
++            }
++        };
++        processQueue.add(waitable);
++        try {
++            return waitable.get();
++        } catch (java.util.concurrent.ExecutionException e) {
++            throw new RuntimeException("Exception processing rcon command " + command, e.getCause());
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt(); // Maintain interrupted state
++            throw new RuntimeException("Interrupted processing rcon command " + command, e);
++        }
+     }
++    // CraftBukkit end
++
++    // TODO: Check if it's useless
++    @Override
++    public PropertyManager getPropertyManager() {
++        return this.settings;
++    }
+ }

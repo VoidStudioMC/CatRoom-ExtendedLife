@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/item/EntityMinecartTNT.java
++++ modified/net/minecraft/entity/item/EntityMinecartTNT.java
+@@ -48,7 +48,7 @@
+     public void onUpdate() {
+         super.onUpdate();
+         if (this.minecartTNTFuse > 0) {
+-            this.minecartTNTFuse--;
++            --this.minecartTNTFuse;
+             this.world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, this.posX, this.posY + 0.5, this.posZ, 0.0, 0.0, 0.0);
+         } else if (this.minecartTNTFuse == 0) {
+             this.explodeCart(this.motionX * this.motionX + this.motionZ * this.motionZ);

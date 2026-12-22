@@ -1,0 +1,16 @@
+--- original/net/minecraft/advancements/critereon/NetherTravelTrigger.java
++++ modified/net/minecraft/advancements/critereon/NetherTravelTrigger.java
+@@ -83,10 +83,10 @@
+         public boolean test(WorldServer world, Vec3d enteredNetherPosition, double x, double y, double z) {
+             if (!this.entered.test(world, enteredNetherPosition.x, enteredNetherPosition.y, enteredNetherPosition.z)) {
+                 return false;
++                } else if (!this.exited.test(world, x, y, z)) {
++                    return false;
+             } else {
+-                return !this.exited.test(world, x, y, z)
+-                    ? false
+-                    : this.distance
++                    return this.distance
+                         .test(enteredNetherPosition.x, enteredNetherPosition.y, enteredNetherPosition.z, x, y, z);
+             }
+         }

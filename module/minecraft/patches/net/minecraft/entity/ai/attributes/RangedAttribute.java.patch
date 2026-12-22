@@ -1,0 +1,22 @@
+--- original/net/minecraft/entity/ai/attributes/RangedAttribute.java
++++ modified/net/minecraft/entity/ai/attributes/RangedAttribute.java
+@@ -5,7 +5,7 @@
+ 
+ public class RangedAttribute extends BaseAttribute {
+     private final double minimumValue;
+-    private final double maximumValue;
++    public double maximumValue;  // Spigot
+     private String description;
+ 
+     public RangedAttribute(@Nullable IAttribute parentIn, String unlocalizedNameIn, double defaultValue, double minimumValueIn, double maximumValueIn) {
+@@ -36,6 +36,9 @@
+ 
+     @Override
+     public double clampValue(double value) {
+-        return MathHelper.clamp(value, this.minimumValue, this.maximumValue);
++        if (value != value) return getDefaultValue(); // CraftBukkit
++
++        value = MathHelper.clamp(value, this.minimumValue, this.maximumValue);
++        return value;
+     }
+ }

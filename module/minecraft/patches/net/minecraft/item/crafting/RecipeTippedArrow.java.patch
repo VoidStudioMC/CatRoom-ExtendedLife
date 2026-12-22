@@ -1,0 +1,28 @@
+--- original/net/minecraft/item/crafting/RecipeTippedArrow.java
++++ modified/net/minecraft/item/crafting/RecipeTippedArrow.java
+@@ -8,8 +8,15 @@
+ import net.minecraft.util.NonNullList;
+ import net.minecraft.world.World;
+ 
+-public class RecipeTippedArrow implements IRecipe {
+-    /** Used to check if a recipe matches current crafting inventory */
++public class RecipeTippedArrow extends ShapedRecipes implements IRecipe {
++    public RecipeTippedArrow() {
++        super("", 3, 3, NonNullList.from(Ingredient.EMPTY,
++                Ingredient.fromItem(Items.ARROW), Ingredient.fromItem(Items.ARROW), Ingredient.fromItem(Items.ARROW),
++                Ingredient.fromItem(Items.ARROW), Ingredient.fromItem(Items.LINGERING_POTION), Ingredient.fromItem(Items.ARROW),
++                Ingredient.fromItem(Items.ARROW), Ingredient.fromItem(Items.ARROW), Ingredient.fromItem(Items.ARROW)),
++                new ItemStack(Items.TIPPED_ARROW, 8));
++    }
++
+     @Override
+     public boolean matches(InventoryCrafting inv, World worldIn) {
+         if (inv.getWidth() == 3 && inv.getHeight() == 3) {
+@@ -68,7 +75,6 @@
+         return true;
+     }
+ 
+-    /** Used to determine if this recipe can fit in a grid of the given width/height */
+     @Override
+     public boolean canFit(int width, int height) {
+         return width >= 2 && height >= 2;

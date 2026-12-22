@@ -1,0 +1,17 @@
+--- original/net/minecraft/advancements/critereon/PlayerHurtEntityTrigger.java
++++ modified/net/minecraft/advancements/critereon/PlayerHurtEntityTrigger.java
+@@ -80,9 +80,11 @@
+         public boolean test(
+             EntityPlayerMP player, Entity entity, DamageSource source, float dealt, float taken, boolean blocked
+         ) {
+-            return !this.damage.test(player, source, dealt, taken, blocked)
+-                ? false
+-                : this.entity.test(player, entity);
++                if (!this.damage.test(player, source, dealt, taken, blocked)) {
++                    return false;
++                } else {
++                    return this.entity.test(player, entity);
++                }
+         }
+     }
+ 

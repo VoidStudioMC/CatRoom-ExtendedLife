@@ -1,0 +1,223 @@
+--- original/net/minecraft/world/gen/ChunkProviderServer.java
++++ modified/net/minecraft/world/gen/ChunkProviderServer.java
+@@ -26,14 +26,17 @@
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ 
++// TODO: This class needs serious testing.
+ public class ChunkProviderServer implements IChunkProvider {
+     private static final Logger LOGGER = LogManager.getLogger();
+-    private final Set<Long> droppedChunks = Sets.newHashSet();
++    public final it.unimi.dsi.fastutil.longs.LongOpenHashSet droppedChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++    private static final double UNLOAD_QUEUE_RESIZE_FACTOR = 0.96;
+     public final IChunkGenerator chunkGenerator;
+     public final IChunkLoader chunkLoader;
+     /** map of chunk Id's to Chunk instances */
+     public final Long2ObjectMap<Chunk> loadedChunks = new Long2ObjectOpenHashMap<>(8192);
+     public final WorldServer world;
++    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet loadingChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+ 
+     public ChunkProviderServer(WorldServer worldObjIn, IChunkLoader chunkLoaderIn, IChunkGenerator chunkGeneratorIn) {
+         this.world = worldObjIn;
+@@ -80,21 +83,66 @@
+         return chunk;
+     }
+ 
++    // Is it copy of method above? // no
++    public Chunk getChunkIfLoaded(int x, int z) {
++        return loadedChunks.get(ChunkPos.asLong(x, z));
++    }
++
+     @Nullable
+     public Chunk loadChunk(int x, int z) {
++        return loadChunk(x, z, null);
++    }
++
++    @Nullable
++    public Chunk loadChunk(int x, int z, @Nullable Runnable runnable) {
+         Chunk chunk = this.getLoadedChunk(x, z);
+         if (chunk == null) {
+-            chunk = this.loadChunkFromFile(x, z);
+-            if (chunk != null) {
++            if ((net.minecraftforge.common.ForgeChunkManager.dormantChunkCacheSize > 0 || !(this.chunkLoader instanceof net.minecraft.world.chunk.storage.AnvilChunkLoader)) && catserver.server.CatAsyncCatcher.checkAsync("load chunk"))
++                return catserver.server.CatAsyncCatcher.ensureExecuteOnPrimaryThread(() -> loadChunk(x, z, runnable)); // CatServer - Async will break forge dormant chunk cache
++            long pos = ChunkPos.asLong(x, z);
++
++            chunk = net.minecraftforge.common.ForgeChunkManager.fetchDormantChunk(pos, this.world);
++            if (chunk != null || !(this.chunkLoader instanceof net.minecraft.world.chunk.storage.AnvilChunkLoader)) {
++                if (!loadingChunks.add(pos))
++                    net.minecraftforge.fml.common.FMLLog.bigWarning("There is an attempt to load a chunk ({},{}) in dimension {} that is already being loaded. This will cause weird chunk breakages.", x, z, this.world.provider.getDimension());
++
++                if (chunk == null)
++                    chunk = this.loadChunkFromFile(x, z);
++
++                if (chunk != null) {
+                 this.loadedChunks.put(ChunkPos.asLong(x, z), chunk);
+                 chunk.onLoad();
+-                chunk.populate(this, this.chunkGenerator);
++                    chunk.populateCB(this, this.chunkGenerator, false);
++                }
++
++                loadingChunks.remove(pos);
++            } else {
++                net.minecraft.world.chunk.storage.AnvilChunkLoader loader = (net.minecraft.world.chunk.storage.AnvilChunkLoader) this.chunkLoader;
++                if (runnable == null || !net.minecraftforge.common.ForgeChunkManager.asyncChunkLoading)
++                    chunk = net.minecraftforge.common.chunkio.ChunkIOExecutor.syncChunkLoad(this.world, loader, this, x, z);
++                else if (loader.isChunkGeneratedAt(x, z)) {
++                    // We can only use the async queue for already generated chunks
++                    net.minecraftforge.common.chunkio.ChunkIOExecutor.queueChunkLoad(this.world, loader, this, x, z, runnable);
++                    return null;
++                }
+             }
+         }
+ 
++        // If we didn't load the chunk async and have a callback run it now
++        if (runnable != null) runnable.run();
+         return chunk;
+     }
+ 
++    // CREF start - FAWE using this method, but
++    public Chunk getChunkAt(int i, int j, Runnable runnable) {
++        return provideChunk(i, j, runnable);
++    }
++
++    public Chunk getChunkAt(int x, int z, Runnable runnable, boolean generate) {
++        return provideChunk(x, z, runnable, generate);
++    }
++    // CREF end
++
+     @Override
+     public Chunk provideChunk(int x, int z) {
+         Chunk chunk = this.loadChunk(x, z);
+@@ -114,12 +162,43 @@
+ 
+             this.loadedChunks.put(i, chunk);
+             chunk.onLoad();
+-            chunk.populate(this, this.chunkGenerator);
++            chunk.populateCB(this, this.chunkGenerator, true);
+         }
+ 
+         return chunk;
+     }
+ 
++    // CatServer start
++    public Chunk provideChunk(int x, int z, Runnable runnable) {
++        return provideChunk(x, z, runnable, true);
++    }
++
++    public Chunk provideChunk(int x, int z, Runnable runnable, boolean generate) {
++        Chunk chunk = this.loadChunk(x, z, runnable);
++
++        if (chunk == null && generate) {
++            long i = ChunkPos.asLong(x, z);
++
++            try {
++                chunk = this.chunkGenerator.generateChunk(x, z);
++            } catch (Throwable throwable) {
++                CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Exception generating new chunk");
++                CrashReportCategory crashreportcategory = crashreport.makeCategory("Chunk to be generated");
++                crashreportcategory.addCrashSection("Location", String.format("%d,%d", x, z));
++                crashreportcategory.addCrashSection("Position hash", i);
++                crashreportcategory.addCrashSection("Generator", this.chunkGenerator);
++                throw new ReportedException(crashreport);
++            }
++
++            this.loadedChunks.put(i, chunk);
++            chunk.onLoad();
++            chunk.populateCB(this, this.chunkGenerator, true);
++        }
++
++        return chunk;
++    }
++    // CatServer end
++
+     @Nullable
+     private Chunk loadChunkFromFile(int x, int z) {
+         try {
+@@ -187,27 +266,80 @@
+     public boolean tick() {
+         if (!this.world.disableLevelSaving) {
+             if (!this.droppedChunks.isEmpty()) {
++                for (ChunkPos forced : this.world.getPersistentChunks().keySet()) {
++                    this.droppedChunks.remove(ChunkPos.asLong(forced.x, forced.z));
++                }
++
++                // Spigot start
++                org.spigotmc.SlackActivityAccountant activityAccountant = net.minecraft.server.MinecraftServer.getServerInst().slackActivityAccountant;
++                activityAccountant.startActivity(0.5);
++                int targetSize = (int) (this.droppedChunks.size() * UNLOAD_QUEUE_RESIZE_FACTOR);
++                // Spigot end
++
+                 Iterator<Long> iterator = this.droppedChunks.iterator();
+ 
+-                for (int i = 0; i < 100 && iterator.hasNext(); iterator.remove()) {
++                while (iterator.hasNext()) { // Spigot
+                     Long olong = iterator.next();
++                    iterator.remove(); // Spigot
+                     Chunk chunk = this.loadedChunks.get(olong);
+                     if (chunk != null && chunk.unloadQueued) {
+-                        chunk.onUnload();
+-                        this.saveChunkData(chunk);
+-                        this.saveChunkExtraData(chunk);
+-                        this.loadedChunks.remove(olong);
+-                        i++;
++                        if (!unloadChunk(chunk, true)) {
++                            continue;
++                        }
++
++                        // Spigot start
++                        if (this.droppedChunks.size() <= targetSize && activityAccountant.activityTimeIsExhausted()) {
++                            break;
++                        }
++                        // Spigot end
+                     }
+                 }
++
++                activityAccountant.endActivity(); // Spigot
+             }
+ 
++            if (this.loadedChunks.isEmpty() && !net.minecraftforge.common.DimensionManager.isBukkitDimension(this.world.provider.getDimension()) && catserver.server.CatServer.getConfig().autoUnloadDimensions.contains(this.world.provider.getDimension()))
++                net.minecraftforge.common.DimensionManager.unloadWorld(this.world.provider.getDimension()); // CatServer - Ignore Bukkit world and use unload list
++
+             this.chunkLoader.chunkTick();
+         }
+ 
+         return false;
+     }
+ 
++    public boolean unloadChunk(Chunk chunk, boolean save) {
++        org.bukkit.event.world.ChunkUnloadEvent event = new org.bukkit.event.world.ChunkUnloadEvent(chunk.bukkitChunk, save);
++        this.world.getServer().getPluginManager().callEvent(event);
++        if (event.isCancelled()) {
++            return false;
++        }
++        save = event.isSaveChunk();
++
++        // Update neighbor counts
++        for (int x = -2; x < 3; x++) {
++            for (int z = -2; z < 3; z++) {
++                if (x == 0 && z == 0) {
++                    continue;
++                }
++
++                Chunk neighbor = this.getChunkIfLoaded(chunk.x + x, chunk.z + z);
++                if (neighbor != null) {
++                    neighbor.setNeighborUnloaded(-x, -z);
++                    chunk.setNeighborUnloaded(x, z);
++                }
++            }
++        }
++        // Moved from unloadChunks above
++        chunk.onUnload();
++        if (save) {
++            net.minecraftforge.common.ForgeChunkManager.putDormantChunk(ChunkPos.asLong(chunk.x, chunk.z), chunk);
++            this.saveChunkData(chunk);
++            this.saveChunkExtraData(chunk);
++        }
++        this.loadedChunks.remove(chunk.chunkKey);
++        return true;
++    }
++
+     /** Returns if the IChunkProvider supports saving. */
+     public boolean canSave() {
+         return !this.world.disableLevelSaving;

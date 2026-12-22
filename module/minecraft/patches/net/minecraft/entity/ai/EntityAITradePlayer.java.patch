@@ -1,0 +1,14 @@
+--- original/net/minecraft/entity/ai/EntityAITradePlayer.java
++++ modified/net/minecraft/entity/ai/EntityAITradePlayer.java
+@@ -26,8 +26,10 @@
+             EntityPlayer entityplayer = this.villager.getCustomer();
+             if (entityplayer == null) {
+                 return false;
++            } else if (this.villager.getDistanceSq(entityplayer) > 16.0) {
++                return false;
+             } else {
+-                return this.villager.getDistanceSq(entityplayer) > 16.0 ? false : entityplayer.openContainer != null;
++                return entityplayer.openContainer != null;
+             }
+         }
+     }

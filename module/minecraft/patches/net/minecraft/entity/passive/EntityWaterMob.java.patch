@@ -1,0 +1,12 @@
+--- original/net/minecraft/entity/passive/EntityWaterMob.java
++++ modified/net/minecraft/entity/passive/EntityWaterMob.java
+@@ -34,8 +34,7 @@
+     }
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+-    @Override
+-    protected boolean canDespawn() {
++    public boolean canDespawn() {
+         return true;
+     }
+ 

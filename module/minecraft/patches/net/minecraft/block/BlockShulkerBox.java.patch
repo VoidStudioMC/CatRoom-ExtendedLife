@@ -1,0 +1,26 @@
+--- original/net/minecraft/block/BlockShulkerBox.java
++++ modified/net/minecraft/block/BlockShulkerBox.java
+@@ -42,7 +42,7 @@
+ 
+ public class BlockShulkerBox extends BlockContainer {
+     public static final PropertyEnum<EnumFacing> FACING = PropertyDirection.create("facing");
+-    private final EnumDyeColor color;
++    public final EnumDyeColor color;
+ 
+     public BlockShulkerBox(EnumDyeColor colorIn) {
+         super(Material.ROCK, MapColor.AIR);
+@@ -383,8 +383,12 @@
+     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
+         state = this.getActualState(state, worldIn, pos);
+         EnumFacing enumfacing = state.getValue(FACING);
+-        TileEntityShulkerBox.AnimationStatus tileentityshulkerbox$animationstatus = ((TileEntityShulkerBox)worldIn.getTileEntity(pos))
+-            .getAnimationStatus();
++        TileEntityShulkerBox te = (TileEntityShulkerBox) worldIn.getTileEntity(pos);
++
++        // CREF: getTileEntity may return null
++        TileEntityShulkerBox.AnimationStatus tileentityshulkerbox$animationstatus =
++            te == null ? TileEntityShulkerBox.AnimationStatus.CLOSED : te.getAnimationStatus();
++
+         return tileentityshulkerbox$animationstatus != TileEntityShulkerBox.AnimationStatus.CLOSED
+                 && (
+                     tileentityshulkerbox$animationstatus != TileEntityShulkerBox.AnimationStatus.OPENED

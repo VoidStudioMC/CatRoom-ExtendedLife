@@ -1,0 +1,55 @@
+--- original/net/minecraft/nbt/NBTUtil.java
++++ modified/net/minecraft/nbt/NBTUtil.java
+@@ -2,6 +2,7 @@
+ 
+ import com.google.common.annotations.VisibleForTesting;
+ import com.google.common.base.Optional;
++import com.google.common.collect.UnmodifiableIterator;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.authlib.properties.Property;
+ import java.util.UUID;
+@@ -49,7 +50,7 @@
+                 for (String s2 : nbttagcompound.getKeySet()) {
+                     NBTTagList nbttaglist = nbttagcompound.getTagList(s2, 10);
+ 
+-                    for (int i = 0; i < nbttaglist.tagCount(); i++) {
++                    for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                         NBTTagCompound nbttagcompound1 = nbttaglist.getCompoundTagAt(i);
+                         String s3 = nbttagcompound1.getString("Value");
+                         if (nbttagcompound1.hasKey("Signature", 8)) {
+@@ -139,11 +140,11 @@
+                 return nbttaglist1.isEmpty();
+             }
+ 
+-            for (int i = 0; i < nbttaglist.tagCount(); i++) {
++            for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                 NBTBase nbtbase = nbttaglist.get(i);
+                 boolean flag = false;
+ 
+-                for (int j = 0; j < nbttaglist1.tagCount(); j++) {
++                for (int j = 0; j < nbttaglist1.tagCount(); ++j) {
+                     if (areNBTEquals(nbtbase, nbttaglist1.get(j), compareTagList)) {
+                         flag = true;
+                         break;
+@@ -230,9 +231,11 @@
+         tag.setString("Name", Block.REGISTRY.getNameForObject(state.getBlock()).toString());
+         if (!state.getProperties().isEmpty()) {
+             NBTTagCompound nbttagcompound = new NBTTagCompound();
++            UnmodifiableIterator unmodifiableiterator = state.getProperties().entrySet().iterator();
+ 
+-            for (Entry<IProperty<?>, Comparable<?>> entry : state.getProperties().entrySet()) {
+-                IProperty<?> iproperty = entry.getKey();
++            while (unmodifiableiterator.hasNext()) {
++                Entry < IProperty<?>, Comparable<? >> entry = (Entry)unmodifiableiterator.next();
++                IProperty<?> iproperty = (IProperty)entry.getKey();
+                 nbttagcompound.setString(iproperty.getName(), getName(iproperty, entry.getValue()));
+             }
+ 
+@@ -242,6 +245,7 @@
+         return tag;
+     }
+ 
++
+     private static <T extends Comparable<T>> String getName(IProperty<T> p_190010_0_, Comparable<?> p_190010_1_) {
+         return p_190010_0_.getName((T)p_190010_1_);
+     }

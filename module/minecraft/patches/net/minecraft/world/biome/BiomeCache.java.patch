@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/biome/BiomeCache.java
++++ modified/net/minecraft/world/biome/BiomeCache.java
+@@ -48,7 +48,7 @@
+         if (j > 7500L || j < 0L) {
+             this.lastCleanupTime = i;
+ 
+-            for (int k = 0; k < this.cache.size(); k++) {
++            for (int k = 0; k < this.cache.size(); ++k) {
+                 BiomeCache.Block biomecache$block = this.cache.get(k);
+                 long l = i - biomecache$block.lastAccessTime;
+                 if (l > 30000L || l < 0L) {

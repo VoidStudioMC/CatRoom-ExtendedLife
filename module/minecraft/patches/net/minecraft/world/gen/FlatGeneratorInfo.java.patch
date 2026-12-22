@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/gen/FlatGeneratorInfo.java
++++ modified/net/minecraft/world/gen/FlatGeneratorInfo.java
+@@ -54,7 +54,7 @@
+         stringbuilder.append(3);
+         stringbuilder.append(";");
+ 
+-        for (int i = 0; i < this.flatLayers.size(); i++) {
++        for (int i = 0; i < this.flatLayers.size(); ++i) {
+             if (i > 0) {
+                 stringbuilder.append(",");
+             }

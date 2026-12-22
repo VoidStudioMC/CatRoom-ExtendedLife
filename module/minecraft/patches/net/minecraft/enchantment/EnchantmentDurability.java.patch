@@ -1,0 +1,14 @@
+--- original/net/minecraft/enchantment/EnchantmentDurability.java
++++ modified/net/minecraft/enchantment/EnchantmentDurability.java
+@@ -37,6 +37,10 @@
+ 
+     /** Used by ItemStack.attemptDamageItem. Randomly determines if a point of damage should be negated using the enchantment level (par1). If the ItemStack is Armor then there is a flat 60% chance for damage to be negated no matter the enchantment level, otherwise there is a 1-(par/1) chance for damage to be negated. */
+     public static boolean negateDamage(ItemStack stack, int level, Random rand) {
+-        return stack.getItem() instanceof ItemArmor && rand.nextFloat() < 0.6F ? false : rand.nextInt(level + 1) > 0;
++        if (stack.getItem() instanceof ItemArmor && rand.nextFloat() < 0.6F) {
++            return false;
++        } else {
++            return rand.nextInt(level + 1) > 0;
++        }
+     }
+ }

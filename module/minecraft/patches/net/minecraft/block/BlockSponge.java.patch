@@ -1,0 +1,11 @@
+--- original/net/minecraft/block/BlockSponge.java
++++ modified/net/minecraft/block/BlockSponge.java
+@@ -78,7 +78,7 @@
+                 if (worldIn.getBlockState(blockpos1).getMaterial() == Material.WATER) {
+                     worldIn.setBlockState(blockpos1, Blocks.AIR.getDefaultState(), 2);
+                     list.add(blockpos1);
+-                    i++;
++                    ++i;
+                     if (j < 6) {
+                         queue.add(new Tuple<>(blockpos1, j + 1));
+                     }

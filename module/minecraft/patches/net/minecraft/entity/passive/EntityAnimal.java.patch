@@ -1,0 +1,84 @@
+--- original/net/minecraft/entity/passive/EntityAnimal.java
++++ modified/net/minecraft/entity/passive/EntityAnimal.java
+@@ -24,6 +24,8 @@
+     private int inLove;
+     private UUID playerInLove;
+ 
++    public ItemStack breedItem; // CraftBukkit - Add breedItem variable
++
+     public EntityAnimal(World worldIn) {
+         super(worldIn);
+     }
+@@ -46,7 +48,7 @@
+         }
+ 
+         if (this.inLove > 0) {
+-            this.inLove--;
++            --this.inLove;
+             if (this.inLove % 10 == 0) {
+                 double d0 = this.rand.nextGaussian() * 0.02;
+                 double d1 = this.rand.nextGaussian() * 0.02;
+@@ -66,15 +68,17 @@
+     }
+ 
+     /** Called when the entity is attacked. */
+-    @Override
++    /* CraftBukkit start
++    // Function disabled as it has no special function anymore after setSitting is disabled.
+     public boolean attackEntityFrom(DamageSource source, float amount) {
+-        if (this.isEntityInvulnerable(source)) {
+-            return false;
+-        }
++    if (this.isEntityInvulnerable(source)) {
++    return false;
++}
+ 
+-        this.inLove = 0;
+-        return super.attackEntityFrom(source, amount);
+-    }
++    this.inLove = 0;
++    return super.attackEntityFrom(source, amount);
++}
++    // CraftBukkit end */
+ 
+     @Override
+     public float getBlockPathWeight(BlockPos pos) {
+@@ -126,8 +130,7 @@
+     }
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+-    @Override
+-    protected boolean canDespawn() {
++    public boolean canDespawn() {
+         return false;
+     }
+ 
+@@ -173,6 +176,7 @@
+         this.inLove = 600;
+         if (player != null) {
+             this.playerInLove = player.getUniqueID();
++            this.breedItem = player.inventory.getCurrentItem();
+         }
+ 
+         this.world.setEntityState(this, (byte)18);
+@@ -201,8 +205,10 @@
+     public boolean canMateWith(EntityAnimal otherAnimal) {
+         if (otherAnimal == this) {
+             return false;
++        } else if (otherAnimal.getClass() != this.getClass()) {
++            return false;
+         } else {
+-            return otherAnimal.getClass() != this.getClass() ? false : this.isInLove() && otherAnimal.isInLove();
++            return this.isInLove() && otherAnimal.isInLove();
+         }
+     }
+ 
+@@ -211,7 +217,7 @@
+     @Override
+     public void handleStatusUpdate(byte id) {
+         if (id == 18) {
+-            for (int i = 0; i < 7; i++) {
++            for (int i = 0; i < 7; ++i) {
+                 double d0 = this.rand.nextGaussian() * 0.02;
+                 double d1 = this.rand.nextGaussian() * 0.02;
+                 double d2 = this.rand.nextGaussian() * 0.02;

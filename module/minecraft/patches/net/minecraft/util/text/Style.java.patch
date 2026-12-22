@@ -1,0 +1,64 @@
+--- original/net/minecraft/util/text/Style.java
++++ modified/net/minecraft/util/text/Style.java
+@@ -12,6 +12,8 @@
+ import javax.annotation.Nullable;
+ import net.minecraft.util.text.event.ClickEvent;
+ import net.minecraft.util.text.event.HoverEvent;
++import net.minecraftforge.fml.relauncher.Side;
++import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class Style {
+     /** The parent of this ChatStyle.  Used for looking up values that this instance does not override. */
+@@ -155,12 +157,6 @@
+         public Style createDeepCopy() {
+             return this;
+         }
+-
+-        /**
+-         * Gets the equivilent text formatting code(s) for this style, including all needed section sign characters.
+-         *  
+-         * @return A formatted string that can be combined with text to produce this style.
+-         */
+         @Override
+         public String getFormattingCode() {
+             return "";
+@@ -289,11 +285,6 @@
+         return this;
+     }
+ 
+-    /**
+-     * Gets the equivilent text formatting code(s) for this style, including all needed section sign characters.
+-     *  
+-     * @return A formatted string that can be combined with text to produce this style.
+-     */
+     public String getFormattingCode() {
+         if (this.isEmpty()) {
+             return this.parentStyle != null ? this.parentStyle.getFormattingCode() : "";
+@@ -379,15 +370,18 @@
+ 
+     @Override
+     public int hashCode() {
+-        int i = this.color.hashCode();
+-        i = 31 * i + this.bold.hashCode();
+-        i = 31 * i + this.italic.hashCode();
+-        i = 31 * i + this.underlined.hashCode();
+-        i = 31 * i + this.strikethrough.hashCode();
+-        i = 31 * i + this.obfuscated.hashCode();
+-        i = 31 * i + this.clickEvent.hashCode();
+-        i = 31 * i + this.hoverEvent.hashCode();
+-        return 31 * i + this.insertion.hashCode();
++        // CraftBukkit start - fix npe
++        int i = color == null ? 0 : this.color.hashCode();
++        i = 31 * i + (bold == null ? 0 : this.bold.hashCode());
++        i = 31 * i + (italic == null ? 0 : this.italic.hashCode());
++        i = 31 * i + (underlined == null ? 0 : this.underlined.hashCode());
++        i = 31 * i + (strikethrough == null ? 0 : this.strikethrough.hashCode());
++        i = 31 * i + (obfuscated == null ? 0 : this.obfuscated.hashCode());
++        i = 31 * i + (clickEvent == null ? 0 : this.clickEvent.hashCode());
++        i = 31 * i + (hoverEvent == null ? 0 : this.hoverEvent.hashCode());
++        i = 31 * i + (insertion == null ? 0 : this.insertion.hashCode());
++        // CraftBukkit end
++        return i;
+     }
+ 
+     /** Creates a shallow copy of this style.  Changes to this instance's values will not be reflected in the copy, but changes to the parent style's values WILL be reflected in both this instance and the copy, wherever either does not override a value. */

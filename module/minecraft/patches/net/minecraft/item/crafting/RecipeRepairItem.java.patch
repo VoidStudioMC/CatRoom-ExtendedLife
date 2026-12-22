@@ -1,0 +1,105 @@
+--- original/net/minecraft/item/crafting/RecipeRepairItem.java
++++ modified/net/minecraft/item/crafting/RecipeRepairItem.java
+@@ -8,8 +8,13 @@
+ import net.minecraft.util.NonNullList;
+ import net.minecraft.world.World;
+ 
+-public class RecipeRepairItem implements IRecipe {
+-    /** Used to check if a recipe matches current crafting inventory */
++public class RecipeRepairItem extends ShapelessRecipes implements IRecipe {
++    // CraftBukkit start - Delegate to new parent class
++    public RecipeRepairItem() {
++        super("", new ItemStack(net.minecraft.init.Items.LEATHER_HELMET), NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(net.minecraft.init.Items.LEATHER_HELMET)));
++    }
++    // CraftBukkit end
++
+     @Override
+     public boolean matches(InventoryCrafting inv, World worldIn) {
+         List<ItemStack> list = Lists.newArrayList();
+@@ -21,9 +26,9 @@
+                 if (list.size() > 1) {
+                     ItemStack itemstack1 = list.get(0);
+                     if (itemstack.getItem() != itemstack1.getItem()
+-                        || itemstack1.getCount() != 1
+-                        || itemstack.getCount() != 1
+-                        || !itemstack1.getItem().isDamageable()) {
++                            || itemstack1.getCount() != 1
++                            || itemstack.getCount() != 1
++                            || !itemstack1.getItem().isRepairable()) {
+                         return false;
+                     }
+                 }
+@@ -45,9 +50,9 @@
+                 if (list.size() > 1) {
+                     ItemStack itemstack1 = list.get(0);
+                     if (itemstack.getItem() != itemstack1.getItem()
+-                        || itemstack1.getCount() != 1
+-                        || itemstack.getCount() != 1
+-                        || !itemstack1.getItem().isDamageable()) {
++                            || itemstack1.getCount() != 1
++                            || itemstack.getCount() != 1
++                            || !itemstack1.getItem().isRepairable()) {
+                         return ItemStack.EMPTY;
+                     }
+                 }
+@@ -58,19 +63,32 @@
+             ItemStack itemstack2 = list.get(0);
+             ItemStack itemstack3 = list.get(1);
+             if (itemstack2.getItem() == itemstack3.getItem()
+-                && itemstack2.getCount() == 1
+-                && itemstack3.getCount() == 1
+-                && itemstack2.getItem().isDamageable()) {
+-                Item item = itemstack2.getItem();
+-                int j = item.getMaxDamage() - itemstack2.getItemDamage();
+-                int k = item.getMaxDamage() - itemstack3.getItemDamage();
+-                int l = j + k + item.getMaxDamage() * 5 / 100;
+-                int i1 = item.getMaxDamage() - l;
++                    && itemstack2.getCount() == 1
++                    && itemstack3.getCount() == 1
++                    && itemstack2.getItem().isRepairable()) {
++                // FORGE: Make itemstack sensitive // Item item = itemstack2.getItem();
++                int j = itemstack2.getMaxDamage() - itemstack2.getItemDamage();
++                int k = itemstack2.getMaxDamage() - itemstack3.getItemDamage();
++                int l = j + k + itemstack2.getMaxDamage() * 5 / 100;
++                int i1 = itemstack2.getMaxDamage() - l;
++
+                 if (i1 < 0) {
+                     i1 = 0;
+                 }
+ 
+-                return new ItemStack(itemstack2.getItem(), 1, i1);
++                // CraftBukkit start - Construct a dummy repair recipe
++                ItemStack result = new ItemStack(itemstack3.getItem(), 1, i1);
++                NonNullList<Ingredient> ingredients = NonNullList.create();
++                ingredients.add(Ingredient.fromStacks(itemstack2.copy()));
++                ingredients.add(Ingredient.fromStacks(itemstack3.copy()));
++                ShapelessRecipes recipe = new ShapelessRecipes("", result.copy(), ingredients);
++                recipe.key = new net.minecraft.util.ResourceLocation("repairitem");
++                inv.currentRecipe = recipe;
++                if (inv.resultInventory != null && inv.eventHandler.getBukkitView() != null) // CatServer - mods bypass
++                    result = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPreCraftEvent(inv, result, inv.eventHandler.getBukkitView(), true);
++                return result;
++                // return new ItemStack(itemstack2.getItem(), 1, i1);
++                // CraftBukkit end
+             }
+         }
+ 
+@@ -89,9 +107,7 @@
+ 
+         for (int i = 0; i < nonnulllist.size(); i++) {
+             ItemStack itemstack = inv.getStackInSlot(i);
+-            if (itemstack.getItem().hasContainerItem()) {
+-                nonnulllist.set(i, new ItemStack(itemstack.getItem().getContainerItem()));
+-            }
++            nonnulllist.set(i, net.minecraftforge.common.ForgeHooks.getContainerItem(itemstack));
+         }
+ 
+         return nonnulllist;
+@@ -103,7 +119,6 @@
+         return true;
+     }
+ 
+-    /** Used to determine if this recipe can fit in a grid of the given width/height */
+     @Override
+     public boolean canFit(int width, int height) {
+         return width * height >= 2;

@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/projectile/EntitySnowball.java
++++ modified/net/minecraft/entity/projectile/EntitySnowball.java
+@@ -32,7 +32,7 @@
+     @Override
+     public void handleStatusUpdate(byte id) {
+         if (id == 3) {
+-            for (int i = 0; i < 8; i++) {
++            for (int i = 0; i < 8; ++i) {
+                 this.world.spawnParticle(EnumParticleTypes.SNOWBALL, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0);
+             }
+         }

@@ -1,0 +1,19 @@
+--- original/net/minecraft/command/CommandGameRule.java
++++ modified/net/minecraft/command/CommandGameRule.java
+@@ -32,7 +32,7 @@
+     /** Callback for when the command is executed */
+     @Override
+     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+-        GameRules gamerules = this.getOverWorldGameRules(server);
++        GameRules gamerules = sender.getEntityWorld().getGameRules(); // CraftBukkit - Use current world
+         String s = args.length > 0 ? args[0] : "";
+         String s1 = args.length > 1 ? buildString(args, 1) : "";
+         switch (args.length) {
+@@ -67,6 +67,7 @@
+                 entityplayermp.connection.sendPacket(new SPacketEntityStatus(entityplayermp, b0));
+             }
+         }
++        net.minecraftforge.event.ForgeEventFactory.onGameRuleChange(rules, p_184898_1_, server);
+     }
+ 
+     /** Get a list of options for when the user presses the TAB key */

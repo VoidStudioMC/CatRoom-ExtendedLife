@@ -1,0 +1,43 @@
+--- original/net/minecraft/entity/projectile/EntityThrowable.java
++++ modified/net/minecraft/entity/projectile/EntityThrowable.java
+@@ -31,8 +31,8 @@
+     protected boolean inGround;
+     public int throwableShake;
+     /** The entity that threw this throwable item. */
+-    protected EntityLivingBase thrower;
+-    private String throwerName;
++    public EntityLivingBase thrower;
++    public String throwerName;
+     private int ticksInGround;
+     private int ticksInAir;
+     public Entity ignoreEntity;
+@@ -51,6 +51,7 @@
+     public EntityThrowable(World worldIn, EntityLivingBase throwerIn) {
+         this(worldIn, throwerIn.posX, throwerIn.posY + throwerIn.getEyeHeight() - 0.1F, throwerIn.posZ);
+         this.thrower = throwerIn;
++        this.projectileSource = (org.bukkit.entity.LivingEntity) throwerIn.getBukkitEntity();
+     }
+ 
+     @Override
+@@ -177,7 +178,7 @@
+             if (entity1.canBeCollidedWith()) {
+                 if (entity1 == this.ignoreEntity) {
+                     flag = true;
+-                } else if (this.thrower != null && this.ticksExisted < 2 && this.ignoreEntity == null) {
++                } else if (this.thrower != null && this.ticksExisted < 2 && this.ignoreEntity == null && this.thrower == entity1) { // CraftBukkit - MC-88491
+                     this.ignoreEntity = entity1;
+                     flag = true;
+                 } else {
+@@ -211,8 +212,11 @@
+             if (raytraceresult.typeOfHit == RayTraceResult.Type.BLOCK
+                 && this.world.getBlockState(raytraceresult.getBlockPos()).getBlock() == Blocks.PORTAL) {
+                 this.setPortal(raytraceresult.getBlockPos());
+-            } else {
++            } else if (!net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+                 this.onImpact(raytraceresult);
++                if (this.isDead) {
++                    org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callProjectileHitEvent(this, raytraceresult);
++                }
+             }
+         }
+ 

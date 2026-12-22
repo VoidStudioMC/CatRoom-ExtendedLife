@@ -1,0 +1,22 @@
+--- original/net/minecraft/entity/passive/EntityTameable.java
++++ modified/net/minecraft/entity/passive/EntityTameable.java
+@@ -92,7 +92,7 @@
+             enumparticletypes = EnumParticleTypes.SMOKE_NORMAL;
+         }
+ 
+-        for (int i = 0; i < 7; i++) {
++        for (int i = 0; i < 7; ++i) {
+             double d0 = this.rand.nextGaussian() * 0.02;
+             double d1 = this.rand.nextGaussian() * 0.02;
+             double d2 = this.rand.nextGaussian() * 0.02;
+@@ -190,6 +190,10 @@
+         return this.aiSit;
+     }
+ 
++    public void setAISit(EntityAISit aiSit) {
++        this.aiSit = aiSit;
++    }
++
+     public boolean shouldAttackEntity(EntityLivingBase target, EntityLivingBase owner) {
+         return true;
+     }

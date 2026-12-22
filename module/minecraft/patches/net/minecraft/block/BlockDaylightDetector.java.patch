@@ -1,0 +1,10 @@
+--- original/net/minecraft/block/BlockDaylightDetector.java
++++ modified/net/minecraft/block/BlockDaylightDetector.java
+@@ -68,6 +68,7 @@
+ 
+             i = MathHelper.clamp(i, 0, 15);
+             if (iblockstate.getValue(POWER) != i) {
++                i = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callRedstoneChange(worldIn, pos.getX(), pos.getY(), pos.getZ(), iblockstate.getValue(POWER), i).getNewCurrent();
+                 worldIn.setBlockState(pos, iblockstate.withProperty(POWER, i), 3);
+             }
+         }

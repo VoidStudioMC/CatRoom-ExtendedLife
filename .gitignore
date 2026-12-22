@@ -1,18 +1,15 @@
-/.idea/*
-/.run/
-/.gradle/
-/projects/catroom/**
-/projects/minecraft/**
-/projects/mcp/**
-/projects/catroom/!build.gradle
-/projects/minecraft/!build.gradle
-/projects/mcp/!build.gradle
-/buildSrc/.gradle/
-/buildSrc/build/
-/buildSrc/out/
+**/.idea/*
+**/.run/
+**/.gradle/
+**/build/
+**/run/
+/module/minecraft/src/
 /logs/
-build/
-version.txt
-src/main/java/com/cleanroommc/common/CleanroomVersion.java
+/version.txt
+
+# Local files from the ForgeGradle workspace
+/projects/
+/buildSrc/out/
+/src/main/java/com/cleanroommc/common/CleanroomVersion.java
 
 !/.idea/icon.svg

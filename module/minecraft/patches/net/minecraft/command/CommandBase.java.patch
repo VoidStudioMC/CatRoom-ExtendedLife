@@ -1,0 +1,20 @@
+--- original/net/minecraft/command/CommandBase.java
++++ modified/net/minecraft/command/CommandBase.java
+@@ -39,6 +39,7 @@
+     private static ICommandListener commandListener;
+     private static final Splitter COMMA_SPLITTER = Splitter.on(',');
+     private static final Splitter EQUAL_SPLITTER = Splitter.on('=').limit(2);
++    public String permissionNode = "minecraft";
+ 
+     /** Convert a JsonParseException into a user-friendly exception */
+     protected static SyntaxErrorException toSyntaxException(JsonParseException e) {
+@@ -294,7 +295,8 @@
+                 itextcomponent.appendText(" ");
+             }
+ 
+-            ITextComponent itextcomponent1 = new TextComponentString(args[i]);
++            ITextComponent itextcomponent1 = net.minecraftforge.common.ForgeHooks.newChatWithLinks(args[i]); // Forge: links for messages
++
+             if (p_147176_3_) {
+                 ITextComponent itextcomponent2 = EntitySelector.matchEntitiesToTextComponent(sender, args[i]);
+                 if (itextcomponent2 == null) {

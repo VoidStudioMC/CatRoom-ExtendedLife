@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/server/SPacketTabComplete.java
++++ modified/net/minecraft/network/play/server/SPacketTabComplete.java
+@@ -22,7 +22,7 @@
+     public void readPacketData(PacketBuffer buf) throws IOException {
+         this.matches = new String[buf.readVarInt()];
+ 
+-        for (int i = 0; i < this.matches.length; i++) {
++        for (int i = 0; i < this.matches.length; ++i) {
+             this.matches[i] = buf.readString(32767);
+         }
+     }

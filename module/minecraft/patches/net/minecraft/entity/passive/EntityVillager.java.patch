@@ -1,0 +1,373 @@
+--- original/net/minecraft/entity/passive/EntityVillager.java
++++ modified/net/minecraft/entity/passive/EntityVillager.java
+@@ -105,19 +105,14 @@
+     private EntityPlayer buyingPlayer;
+     /** Initialises the MerchantRecipeList.java */
+     @Nullable
+-    private MerchantRecipeList buyingList;
++    public MerchantRecipeList buyingList;
+     private int timeUntilReset;
+     /** addDefaultEquipmentAndRecipies is called if this is true */
+     private boolean needsInitilization;
+     private boolean isWillingToMate;
+-    private int wealth;
+-    /**
+-     * Last player to trade with this villager, used for aggressivity.
+-     *  
+-     * MODDERS: Do not reference directly; will have a different type under forge
+-     */
+-    private String lastBuyingPlayer;
+-    private int careerId;
++    public int wealth;
++    private java.util.UUID lastBuyingPlayer;
++    public int careerId;
+     /** This is the EntityVillager's career level value */
+     private int careerLevel;
+     private boolean isLookingForHome;
+@@ -144,7 +139,7 @@
+                         {
+                                 new EntityVillager.ListItemForEmeralds(Items.COOKIE, new EntityVillager.PriceInfo(-10, -6)),
+                                 new EntityVillager.ListItemForEmeralds(Items.CAKE, new EntityVillager.PriceInfo(1, 1))
+-                        }
++                }
+                 },
+                 {
+                         {
+@@ -210,7 +205,7 @@
+                                 new EntityVillager.ListItemForEmeralds(
+                                     new ItemStack(Item.getItemFromBlock(Blocks.WOOL), 1, 15), new EntityVillager.PriceInfo(1, 2)
+                                 )
+-                        }
++                }
+                 },
+                 {
+                         {
+@@ -225,8 +220,8 @@
+                                     Items.FLINT,
+                                     new EntityVillager.PriceInfo(6, 10)
+                                 )
+-                        }
+                 }
++                }
+         },
+         {
+                 {
+@@ -255,8 +250,8 @@
+                         {
+                                 new EntityVillager.TreasureMapForEmeralds(new EntityVillager.PriceInfo(12, 20), "Monument", MapDecoration.Type.MONUMENT),
+                                 new EntityVillager.TreasureMapForEmeralds(new EntityVillager.PriceInfo(16, 28), "Mansion", MapDecoration.Type.MANSION)
+-                        }
+                 }
++                }
+         },
+         {
+                 {
+@@ -296,7 +291,7 @@
+                                 new EntityVillager.ListItemForEmeralds(Items.CHAINMAIL_LEGGINGS, new EntityVillager.PriceInfo(9, 11)),
+                                 new EntityVillager.ListItemForEmeralds(Items.CHAINMAIL_HELMET, new EntityVillager.PriceInfo(5, 7)),
+                                 new EntityVillager.ListItemForEmeralds(Items.CHAINMAIL_CHESTPLATE, new EntityVillager.PriceInfo(11, 15))
+-                        }
++                }
+                 },
+                 {
+                         {
+@@ -311,7 +306,7 @@
+                                 new EntityVillager.EmeraldForItems(Items.DIAMOND, new EntityVillager.PriceInfo(3, 4)),
+                                 new EntityVillager.ListEnchantedItemForEmeralds(Items.DIAMOND_SWORD, new EntityVillager.PriceInfo(12, 15)),
+                                 new EntityVillager.ListEnchantedItemForEmeralds(Items.DIAMOND_AXE, new EntityVillager.PriceInfo(9, 12))
+-                        }
++                }
+                 },
+                 {
+                         {
+@@ -325,8 +320,8 @@
+                         {
+                                 new EntityVillager.EmeraldForItems(Items.DIAMOND, new EntityVillager.PriceInfo(3, 4)),
+                                 new EntityVillager.ListEnchantedItemForEmeralds(Items.DIAMOND_PICKAXE, new EntityVillager.PriceInfo(12, 15))
+-                        }
+                 }
++                }
+         },
+         {
+                 {
+@@ -338,7 +333,7 @@
+                                 new EntityVillager.EmeraldForItems(Items.COAL, new EntityVillager.PriceInfo(16, 24)),
+                                 new EntityVillager.ListItemForEmeralds(Items.COOKED_PORKCHOP, new EntityVillager.PriceInfo(-7, -5)),
+                                 new EntityVillager.ListItemForEmeralds(Items.COOKED_CHICKEN, new EntityVillager.PriceInfo(-8, -6))
+-                        }
++                }
+                 },
+                 {
+                         {
+@@ -412,7 +407,22 @@
+         this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.5);
+     }
+ 
++    // Spigot Start
+     @Override
++    public void inactiveTick() {
++        // SPIGOT-3874
++        if (world.spigotConfig.tickInactiveVillagers) {
++            // SPIGOT-3894
++            net.minecraft.world.chunk.Chunk startingChunk = this.world.getChunkIfLoaded(MathHelper.floor(this.posX) >> 4, MathHelper.floor(this.posZ) >> 4);
++            if (!(startingChunk != null && startingChunk.areNeighborsLoaded(1))) {
++                return;
++            }
++            this.updateAITasks(); // SPIGOT-3846
++        }
++        super.inactiveTick();
++    }
++    // Spigot End
++
+     protected void updateAITasks() {
+         if (--this.randomTickDivider <= 0) {
+             BlockPos blockpos = new BlockPos(this);
+@@ -437,7 +447,13 @@
+                 if (this.needsInitilization) {
+                     for (MerchantRecipe merchantrecipe : this.buyingList) {
+                         if (merchantrecipe.isRecipeDisabled()) {
+-                            merchantrecipe.increaseMaxTradeUses(this.rand.nextInt(6) + this.rand.nextInt(6) + 2);
++                            // merchantrecipe.increaseMaxTradeUses(this.rand.nextInt(6) + this.rand.nextInt(6) + 2);
++                            int bonus = this.rand.nextInt(6) + this.rand.nextInt(6) + 2;
++                            org.bukkit.event.entity.VillagerReplenishTradeEvent event = new org.bukkit.event.entity.VillagerReplenishTradeEvent((org.bukkit.entity.Villager) this.getBukkitEntity(), merchantrecipe.asBukkit(), bonus);
++                            org.bukkit.Bukkit.getPluginManager().callEvent(event);
++                            if (!event.isCancelled()) {
++                                merchantrecipe.increaseMaxTradeUses(event.getBonus());
++                            }
+                         }
+                     }
+ 
+@@ -465,7 +481,11 @@
+             return true;
+         }
+ 
+-        if (!this.holdingSpawnEggOfClass(itemstack, (Class<? extends Entity>)this.getClass()) && this.isEntityAlive() && !this.isTrading() && !this.isChild()) {
++        if (!this.holdingSpawnEggOfClass(itemstack, (Class<? extends Entity>)this.getClass())
++            && this.isEntityAlive()
++            && !this.isTrading()
++            && !this.isChild()
++            && !player.isSneaking()) {
+             if (this.buyingList == null) {
+                 this.populateBuyingList();
+             }
+@@ -528,6 +548,7 @@
+     public void writeEntityToNBT(NBTTagCompound compound) {
+         super.writeEntityToNBT(compound);
+         compound.setInteger("Profession", this.getProfession());
++        compound.setString("ProfessionName", this.getProfessionForge().getRegistryName().toString());
+         compound.setInteger("Riches", this.wealth);
+         compound.setInteger("Career", this.careerId);
+         compound.setInteger("CareerLevel", this.careerLevel);
+@@ -553,6 +574,13 @@
+     public void readEntityFromNBT(NBTTagCompound compound) {
+         super.readEntityFromNBT(compound);
+         this.setProfession(compound.getInteger("Profession"));
++        if (compound.hasKey("ProfessionName")) {
++            net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession p =
++                net.minecraftforge.fml.common.registry.ForgeRegistries.VILLAGER_PROFESSIONS.getValue(new net.minecraft.util.ResourceLocation(compound.getString("ProfessionName")));
++            if (p == null)
++                p = net.minecraftforge.fml.common.registry.ForgeRegistries.VILLAGER_PROFESSIONS.getValue(new net.minecraft.util.ResourceLocation("minecraft:farmer"));
++            this.setProfession(p);
++        }
+         this.wealth = compound.getInteger("Riches");
+         this.careerId = compound.getInteger("Career");
+         this.careerLevel = compound.getInteger("CareerLevel");
+@@ -577,7 +605,7 @@
+ 
+     /** Determines if an entity can be despawned, used on idle far away entities */
+     @Override
+-    protected boolean canDespawn() {
++    public boolean canDespawn() {
+         return false;
+     }
+ 
+@@ -603,13 +631,38 @@
+     }
+ 
+     public void setProfession(int professionId) {
+-        this.dataManager.set(PROFESSION, professionId);
++        this.dataManager.set(PROFESSION, Integer.valueOf(professionId));
++        net.minecraftforge.fml.common.registry.VillagerRegistry.onSetProfession(this, professionId);
+     }
+ 
++    @Deprecated //Use Forge Variant below
+     public int getProfession() {
+-        return Math.max(this.dataManager.get(PROFESSION) % 6, 0);
++        return Math.max(((Integer)this.dataManager.get(PROFESSION)).intValue(), 0);
+     }
+ 
++    private net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession prof;
++    public void setProfession(net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession prof) {
++        this.prof = prof;
++        this.setProfession(net.minecraftforge.fml.common.registry.VillagerRegistry.getId(prof));
++    }
++
++    public net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession getProfessionForge() {
++        if (this.prof == null) {
++            this.prof = net.minecraftforge.fml.common.registry.VillagerRegistry.getById(this.getProfession());
++            if (this.prof == null)
++                return net.minecraftforge.fml.common.registry.VillagerRegistry.getById(0); //Farmer
++        }
++        return this.prof;
++    }
++
++    @Override
++    public void notifyDataManagerChange(DataParameter<?> key) {
++        super.notifyDataManagerChange(key);
++        if (key.equals(PROFESSION)) {
++            net.minecraftforge.fml.common.registry.VillagerRegistry.onSetProfession(this, this.dataManager.get(PROFESSION));
++        }
++    }
++
+     public boolean isMating() {
+         return this.isMating;
+     }
+@@ -638,7 +691,8 @@
+                     i = -3;
+                 }
+ 
+-                this.village.modifyPlayerReputation(livingBase.getName(), i);
++                this.village.modifyPlayerReputation(livingBase.getUniqueID(), i);
++
+                 if (this.isEntityAlive()) {
+                     this.world.setEntityState(this, (byte)13);
+                 }
+@@ -653,7 +707,7 @@
+             Entity entity = cause.getTrueSource();
+             if (entity != null) {
+                 if (entity instanceof EntityPlayer) {
+-                    this.village.modifyPlayerReputation(entity.getName(), -2);
++                    this.village.modifyPlayerReputation(entity.getUniqueID(), -2);
+                 } else if (entity instanceof IMob) {
+                     this.village.endMatingSeason();
+                 }
+@@ -727,7 +781,7 @@
+             this.needsInitilization = true;
+             this.isWillingToMate = true;
+             if (this.buyingPlayer != null) {
+-                this.lastBuyingPlayer = this.buyingPlayer.getName();
++                this.lastBuyingPlayer = this.buyingPlayer.getUniqueID();
+             } else {
+                 this.lastBuyingPlayer = null;
+             }
+@@ -766,15 +820,14 @@
+             this.populateBuyingList();
+         }
+ 
+-        return this.buyingList;
++        return net.minecraftforge.event.ForgeEventFactory.listTradeOffers(this, player, buyingList);
+     }
+ 
+-    private void populateBuyingList() {
+-        EntityVillager.ITradeList[][][] aentityvillager$itradelist = DEFAULT_TRADE_LIST_MAP[this.getProfession()];
++    public void populateBuyingList() {
+         if (this.careerId != 0 && this.careerLevel != 0) {
+             this.careerLevel++;
+         } else {
+-            this.careerId = this.rand.nextInt(aentityvillager$itradelist.length) + 1;
++            this.careerId = this.getProfessionForge().getRandomCareer(this.rand) + 1;
+             this.careerLevel = 1;
+         }
+ 
+@@ -784,14 +837,24 @@
+ 
+         int i = this.careerId - 1;
+         int j = this.careerLevel - 1;
+-        if (i >= 0 && i < aentityvillager$itradelist.length) {
+-            EntityVillager.ITradeList[][] aentityvillager$itradelist1 = aentityvillager$itradelist[i];
+-            if (j >= 0 && j < aentityvillager$itradelist1.length) {
+-                EntityVillager.ITradeList[] aentityvillager$itradelist2 = aentityvillager$itradelist1[j];
++        java.util.List<EntityVillager.ITradeList> trades = this.getProfessionForge().getCareer(i).getTrades(j);
+ 
+-                for (EntityVillager.ITradeList entityvillager$itradelist : aentityvillager$itradelist2) {
+-                    entityvillager$itradelist.addMerchantRecipe(this, this.buyingList, this.rand);
++        if (trades != null) {
++            for (EntityVillager.ITradeList entityvillager$itradelist : trades) {
++                // CraftBukkit start
++                // this is a hack. this must be done because otherwise, if
++                // mojang adds a new type of villager merchant option, it will need to
++                // have event handling added manually. this is better than having to do that.
++                MerchantRecipeList list = new MerchantRecipeList();
++                entityvillager$itradelist.addMerchantRecipe(this, list /*this.buyingList*/, this.rand);
++                for (MerchantRecipe recipe : list) {
++                    org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.Villager) getBukkitEntity(), recipe.asBukkit());
++                    org.bukkit.Bukkit.getPluginManager().callEvent(event);
++                    if (!event.isCancelled()) {
++                        this.buyingList.add(org.bukkit.craftbukkit.v1_12_R1.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe()).toMinecraft());
++                    }
+                 }
++                // CraftBukkit end
+             }
+         }
+     }
+@@ -881,18 +944,15 @@
+                 s1 = "nitwit";
+         }
+ 
+-        if (s1 != null) {
+-            ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
+-            itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
+-            itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
+-            if (team != null) {
+-                itextcomponent.getStyle().setColor(team.getColor());
+-            }
+-
+-            return itextcomponent;
+-        } else {
+-            return super.getDisplayName();
++        s1 = this.getProfessionForge().getCareer(this.careerId - 1).getName();
++        ITextComponent itextcomponent = new TextComponentTranslation("entity.Villager." + s1);
++        itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
++        itextcomponent.getStyle().setInsertion(this.getCachedUniqueIdString());
++        if (team != null) {
++            itextcomponent.getStyle().setColor(team.getColor());
+         }
++
++        return itextcomponent;
+     }
+ 
+     @Override
+@@ -953,7 +1013,7 @@
+     public IEntityLivingData finalizeMobSpawn(DifficultyInstance p_190672_1_, @Nullable IEntityLivingData p_190672_2_, boolean p_190672_3_) {
+         p_190672_2_ = super.onInitialSpawn(p_190672_1_, p_190672_2_);
+         if (p_190672_3_) {
+-            this.setProfession(this.world.rand.nextInt(6));
++            net.minecraftforge.fml.common.registry.VillagerRegistry.setRandomProfession(this, this.world.rand);
+         }
+ 
+         this.setAdditionalAItasks();
+@@ -1034,7 +1094,12 @@
+ 
+     public boolean wantsMoreFood() {
+         boolean flag = this.getProfession() == 0;
+-        return flag ? !this.hasEnoughItems(5) : !this.hasEnoughItems(1);
++
++        if (flag) {
++            return !this.hasEnoughItems(5);
++        } else {
++            return !this.hasEnoughItems(1);
++        }
+     }
+ 
+     /** Returns true if villager has enough items in inventory */
+@@ -1192,6 +1257,10 @@
+         }
+     }
+ 
++    public static ITradeList[][][][] GET_TRADES_DONT_USE() {
++        return DEFAULT_TRADE_LIST_MAP;
++    }
++
+     public static class ListItemForEmeralds implements EntityVillager.ITradeList {
+         /** The item that is being bought for emeralds */
+         public ItemStack itemToBuy;
+@@ -1202,6 +1271,9 @@
+             this.itemToBuy = new ItemStack(par1Item);
+             this.priceInfo = priceInfo;
+         }
++    //MODDERS DO NOT USE OR EDIT THIS IN ANY WAY IT WILL HAVE NO EFFECT, THIS IS JUST IN HERE TO ALLOW FORGE TO ACCESS IT
++    @Deprecated
++    public static ITradeList[][][][] GET_TRADES_DONT_USE(){ return DEFAULT_TRADE_LIST_MAP; }
+ 
+         public ListItemForEmeralds(ItemStack stack, EntityVillager.PriceInfo priceInfo) {
+             this.itemToBuy = stack;

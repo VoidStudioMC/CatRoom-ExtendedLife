@@ -1,0 +1,11 @@
+--- original/net/minecraft/advancements/critereon/EnchantmentPredicate.java
++++ modified/net/minecraft/advancements/critereon/EnchantmentPredicate.java
+@@ -73,7 +73,7 @@
+             JsonArray jsonarray = JsonUtils.getJsonArray(element, "enchantments");
+             EnchantmentPredicate[] aenchantmentpredicate = new EnchantmentPredicate[jsonarray.size()];
+ 
+-            for (int i = 0; i < aenchantmentpredicate.length; i++) {
++            for (int i = 0; i < aenchantmentpredicate.length; ++i) {
+                 aenchantmentpredicate[i] = deserialize(jsonarray.get(i));
+             }
+ 

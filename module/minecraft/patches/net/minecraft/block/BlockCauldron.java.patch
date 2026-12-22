@@ -1,0 +1,167 @@
+--- original/net/minecraft/block/BlockCauldron.java
++++ modified/net/minecraft/block/BlockCauldron.java
+@@ -30,6 +30,7 @@
+ import net.minecraft.util.math.MathHelper;
+ import net.minecraft.world.IBlockAccess;
+ import net.minecraft.world.World;
++import org.bukkit.event.block.CauldronLevelChangeEvent;
+ 
+ public class BlockCauldron extends Block {
+     public static final PropertyInteger LEVEL = PropertyInteger.create("level", 0, 3);
+@@ -88,8 +89,11 @@
+         int i = state.getValue(LEVEL);
+         float f = pos.getY() + (6.0F + 3 * i) / 16.0F;
+         if (!worldIn.isRemote && entityIn.isBurning() && i > 0 && entityIn.getEntityBoundingBox().minY <= f) {
++            if (!this.changeLevel(worldIn, pos, state, i - 1, entityIn, CauldronLevelChangeEvent.ChangeReason.EXTINGUISH)) {
++                return;
++            }
+             entityIn.extinguish();
+-            this.setWaterLevel(worldIn, pos, state, i - 1);
++//            this.setWaterLevel(worldIn, pos, state, i - 1);
+         }
+     }
+ 
+@@ -115,18 +119,24 @@
+         Item item = itemstack.getItem();
+         if (item == Items.WATER_BUCKET) {
+             if (i < 3 && !worldIn.isRemote) {
++                if (!this.changeLevel(worldIn, pos, state, 3, playerIn, CauldronLevelChangeEvent.ChangeReason.BUCKET_EMPTY)) {
++                    return true;
++                }
+                 if (!playerIn.capabilities.isCreativeMode) {
+                     playerIn.setHeldItem(hand, new ItemStack(Items.BUCKET));
+                 }
+ 
+                 playerIn.addStat(StatList.CAULDRON_FILLED);
+-                this.setWaterLevel(worldIn, pos, state, 3);
++//                    this.setWaterLevel(worldIn, pos, state, 3);
+                 worldIn.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
+             }
+ 
+             return true;
+         } else if (item == Items.BUCKET) {
+             if (i == 3 && !worldIn.isRemote) {
++                if (!this.changeLevel(worldIn, pos, state, 0, playerIn, CauldronLevelChangeEvent.ChangeReason.BUCKET_FILL)) {
++                    return true;
++                }
+                 if (!playerIn.capabilities.isCreativeMode) {
+                     itemstack.shrink(1);
+                     if (itemstack.isEmpty()) {
+@@ -137,13 +147,16 @@
+                 }
+ 
+                 playerIn.addStat(StatList.CAULDRON_USED);
+-                this.setWaterLevel(worldIn, pos, state, 0);
++//                    this.setWaterLevel(worldIn, pos, state, 0);
+                 worldIn.playSound(null, pos, SoundEvents.ITEM_BUCKET_FILL, SoundCategory.BLOCKS, 1.0F, 1.0F);
+             }
+ 
+             return true;
+         } else if (item == Items.GLASS_BOTTLE) {
+             if (i > 0 && !worldIn.isRemote) {
++                if (!this.changeLevel(worldIn, pos, state, i - 1, playerIn, CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL)) {
++                    return true;
++                }
+                 if (!playerIn.capabilities.isCreativeMode) {
+                     ItemStack itemstack3 = PotionUtils.addPotionToItemStack(new ItemStack(Items.POTIONITEM), PotionTypes.WATER);
+                     playerIn.addStat(StatList.CAULDRON_USED);
+@@ -158,12 +171,15 @@
+                 }
+ 
+                 worldIn.playSound(null, pos, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 1.0F, 1.0F);
+-                this.setWaterLevel(worldIn, pos, state, i - 1);
++//                    this.setWaterLevel(worldIn, pos, state, i - 1);
+             }
+ 
+             return true;
+         } else if (item == Items.POTIONITEM && PotionUtils.getPotionFromItem(itemstack) == PotionTypes.WATER) {
+             if (i < 3 && !worldIn.isRemote) {
++                if (!this.changeLevel(worldIn, pos, state, i + 1, playerIn, CauldronLevelChangeEvent.ChangeReason.BOTTLE_EMPTY)) {
++                    return true;
++                }
+                 if (!playerIn.capabilities.isCreativeMode) {
+                     ItemStack itemstack2 = new ItemStack(Items.GLASS_BOTTLE);
+                     playerIn.addStat(StatList.CAULDRON_USED);
+@@ -174,7 +190,7 @@
+                 }
+ 
+                 worldIn.playSound(null, pos, SoundEvents.ITEM_BOTTLE_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
+-                this.setWaterLevel(worldIn, pos, state, i + 1);
++//                    this.setWaterLevel(worldIn, pos, state, i + 1);
+             }
+ 
+             return true;
+@@ -182,8 +198,11 @@
+             if (i > 0 && item instanceof ItemArmor) {
+                 ItemArmor itemarmor = (ItemArmor)item;
+                 if (itemarmor.getArmorMaterial() == ItemArmor.ArmorMaterial.LEATHER && itemarmor.hasColor(itemstack) && !worldIn.isRemote) {
++                    if (!this.changeLevel(worldIn, pos, state, i - 1, playerIn, CauldronLevelChangeEvent.ChangeReason.ARMOR_WASH)) {
++                        return true;
++                    }
+                     itemarmor.removeColor(itemstack);
+-                    this.setWaterLevel(worldIn, pos, state, i - 1);
++//                        this.setWaterLevel(worldIn, pos, state, i - 1);
+                     playerIn.addStat(StatList.ARMOR_CLEANED);
+                     return true;
+                 }
+@@ -191,13 +210,16 @@
+ 
+             if (i > 0 && item instanceof ItemBanner) {
+                 if (TileEntityBanner.getPatterns(itemstack) > 0 && !worldIn.isRemote) {
++                    if (!this.changeLevel(worldIn, pos, state, i - 1, playerIn, CauldronLevelChangeEvent.ChangeReason.BANNER_WASH)) {
++                        return true;
++                    }
+                     ItemStack itemstack1 = itemstack.copy();
+                     itemstack1.setCount(1);
+                     TileEntityBanner.removeBannerData(itemstack1);
+                     playerIn.addStat(StatList.BANNER_CLEANED);
+                     if (!playerIn.capabilities.isCreativeMode) {
+                         itemstack.shrink(1);
+-                        this.setWaterLevel(worldIn, pos, state, i - 1);
++//                            this.setWaterLevel(worldIn, pos, state, i - 1);
+                     }
+ 
+                     if (itemstack.isEmpty()) {
+@@ -217,19 +239,38 @@
+     }
+ 
+     public void setWaterLevel(World worldIn, BlockPos pos, IBlockState state, int level) {
+-        worldIn.setBlockState(pos, state.withProperty(LEVEL, MathHelper.clamp(level, 0, 3)), 2);
+-        worldIn.updateComparatorOutputLevel(pos, this);
++        this.changeLevel(worldIn, pos, state, level, null, CauldronLevelChangeEvent.ChangeReason.UNKNOWN);
+     }
+ 
++    public void changeLevel(World world, BlockPos blockposition, IBlockState iblockdata, int i) {
++        this.changeLevel(world, blockposition, iblockdata, i, null, CauldronLevelChangeEvent.ChangeReason.UNKNOWN);
++    }
++
++    private boolean changeLevel(World world, BlockPos blockposition, IBlockState iblockdata, int i, Entity entity, CauldronLevelChangeEvent.ChangeReason reason) {
++        int newLevel = MathHelper.clamp(i, 0, 3);
++        CauldronLevelChangeEvent event = new CauldronLevelChangeEvent(
++                world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ()),
++                (entity == null) ? null : entity.getBukkitEntity(), reason, iblockdata.getValue(BlockCauldron.LEVEL), newLevel
++        );
++        world.getServer().getPluginManager().callEvent(event);
++        if (event.isCancelled()) {
++            return false;
++        }
++        world.setBlockState(blockposition, iblockdata.withProperty(BlockCauldron.LEVEL, event.getNewLevel()), 2);
++        world.updateComparatorOutputLevel(blockposition, this);
++        world.updateComparatorOutputLevel(blockposition, this);
++        return true;
++    }
++
+     /** Called similar to random ticks, but only when it is raining. */
+     @Override
+     public void fillWithRain(World worldIn, BlockPos pos) {
+         if (worldIn.rand.nextInt(20) == 1) {
+             float f = worldIn.getBiome(pos).getTemperature(pos);
+-            if (!(worldIn.getBiomeProvider().getTemperatureAtHeight(f, pos.getY()) < 0.15F)) {
++            if (!(worldIn.getBiomeProvider().getTemperatureAtHeight(f, pos.getY()) >= 0.15F)) {
+                 IBlockState iblockstate = worldIn.getBlockState(pos);
+                 if (iblockstate.getValue(LEVEL) < 3) {
+-                    worldIn.setBlockState(pos, iblockstate.cycleProperty(LEVEL), 2);
++                    this.changeLevel(worldIn, pos, iblockstate.cycleProperty(LEVEL), 2);
+                 }
+             }
+         }

@@ -1,0 +1,19 @@
+--- original/net/minecraft/entity/monster/EntityWitherSkeleton.java
++++ modified/net/minecraft/entity/monster/EntityWitherSkeleton.java
+@@ -61,7 +61,7 @@
+     /** Called when the mob's health reaches 0. */
+     @Override
+     public void onDeath(DamageSource cause) {
+-        super.onDeath(cause);
++        // super.onDeath(cause); // CraftBukkit - down
+         if (cause.getTrueSource() instanceof EntityCreeper) {
+             EntityCreeper entitycreeper = (EntityCreeper)cause.getTrueSource();
+             if (entitycreeper.getPowered() && entitycreeper.ableToCauseSkullDrop()) {
+@@ -69,6 +69,7 @@
+                 this.entityDropItem(new ItemStack(Items.SKULL, 1, 1), 0.0F);
+             }
+         }
++        super.onDeath(cause); // CraftBukkit - moved from above
+     }
+ 
+     /** Gives armor or weapon for entity based on given DifficultyInstance */

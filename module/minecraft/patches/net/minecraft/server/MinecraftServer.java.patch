@@ -1,0 +1,1136 @@
+--- original/net/minecraft/server/MinecraftServer.java
++++ modified/net/minecraft/server/MinecraftServer.java
+@@ -87,12 +87,12 @@
+ import org.apache.logging.log4j.Logger;
+ 
+ public abstract class MinecraftServer implements ICommandSender, Runnable, IThreadListener, ISnooperInfo {
+-    private static final Logger LOGGER = LogManager.getLogger();
++    public static final Logger LOGGER = LogManager.getLogger();
+     public static final File USER_CACHE_FILE = new File("usercache.json");
+-    private final ISaveFormat anvilConverterForAnvilFile;
++    public ISaveFormat anvilConverterForAnvilFile;
+     /** The PlayerUsageSnooper instance. */
+     private final Snooper usageSnooper = new Snooper("server", this, getCurrentTimeMillis());
+-    private final File anvilFile;
++    public File anvilFile;
+     /** List of names of players who are online. */
+     private final List<ITickable> tickables = Lists.newArrayList();
+     public final ICommandManager commandManager;
+@@ -100,15 +100,13 @@
+     private final NetworkSystem networkSystem;
+     private final ServerStatusResponse statusResponse = new ServerStatusResponse();
+     private final Random random = new Random();
+-    private final DataFixer dataFixer;
++    public final DataFixer dataFixer;
+     /** The server's hostname. */
+     @SideOnly(Side.SERVER)
+     private String hostname;
+     /** The server's port. */
+     private int serverPort = -1;
+-    /** The server world instances. */
+-    public WorldServer[] worlds;
+-    /** The player list for this server */
++    public WorldServer[] worlds = new WorldServer[0];
+     private PlayerList playerList;
+     /** Indicates whether the server is running or not. Set to false to initiate a shutdown. */
+     private boolean serverRunning = true;
+@@ -137,8 +135,8 @@
+     private int buildLimit;
+     private int maxPlayerIdleMinutes;
+     public final long[] tickTimeArray = new long[100];
+-    /** Stats are [dimension][tick%100] system.nanoTime is stored. */
+-    public long[][] timeOfLastDimensionTick;
++    //public long[][] timeOfLastDimensionTick;
++    public final it.unimi.dsi.fastutil.ints.Int2ObjectMap<long[]> worldTickTimes = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+     private KeyPair serverKeyPair;
+     /** Username of the server owner (for integrated servers) */
+     private String serverOwner;
+@@ -161,14 +159,34 @@
+     private final GameProfileRepository profileRepo;
+     private final PlayerProfileCache profileCache;
+     private long nanoTimeSinceStatusRefresh;
+-    public final Queue<FutureTask<?>> futureTaskQueue = Queues.newArrayDeque();
+-    private Thread serverThread;
++    public final Queue < FutureTask<? >> futureTaskQueue = io.netty.util.internal.PlatformDependent.newMpscQueue();
++    private final Thread serverThread;
+     protected long currentTime = getCurrentTimeMillis();
+     @SideOnly(Side.CLIENT)
+     private boolean worldIconSet;
++    private boolean hasStopped = false;
++    private final Object stopLock = new Object();
++    // CraftBukkit start
++    public final List<WorldServer> worldServerList = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
++    public org.bukkit.craftbukkit.v1_12_R1.CraftServer server;
++    public joptsimple.OptionSet options;
++    public org.bukkit.command.ConsoleCommandSender console;
++    public org.bukkit.command.RemoteConsoleCommandSender remoteConsole;
++    // public ConsoleReader reader; // Paper
++    public static int currentTick = 0; // Paper - Further improve tick loop
++    public final Thread primaryThread;
++    public final Queue<Runnable> processQueue = io.netty.util.internal.PlatformDependent.newMpscQueue();
++    public int autosavePeriod;
++    // CraftBukkit end
++    // Spigot start
++    public final org.spigotmc.SlackActivityAccountant slackActivityAccountant = new org.spigotmc.SlackActivityAccountant();
++    // Spigot end
++    //
++    private static long lastTickNanos = System.nanoTime();
++    public static long realTimeTicks = 1;
+ 
+     public MinecraftServer(
+-        File anvilFileIn,
++        joptsimple.OptionSet options,
+         Proxy proxyIn,
+         DataFixer dataFixerIn,
+         YggdrasilAuthenticationService authServiceIn,
+@@ -181,13 +199,49 @@
+         this.sessionService = sessionServiceIn;
+         this.profileRepo = profileRepoIn;
+         this.profileCache = profileCacheIn;
+-        this.anvilFile = anvilFileIn;
++        // this.anvilFile = anvilFileIn;
+         this.networkSystem = new NetworkSystem(this);
+         this.commandManager = this.createCommandManager();
+-        this.anvilConverterForAnvilFile = new AnvilSaveConverter(anvilFileIn, dataFixerIn);
++        // this.anvilConverterForAnvilFile = new AnvilSaveConverter(anvilFileIn, dataFixerIn); // CraftBukkit - moved to DedicatedServer.init
+         this.dataFixer = dataFixerIn;
++        this.options = options;
++        // Paper start - Handled by TerminalConsoleAppender
++        /*
++        // Try to see if we're actually running in a terminal, disable jline if not
++        if (System.console() == null && System.getProperty("jline.terminal") == null) {
++            System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
++            Main.useJline = false;
++        }
++
++        try {
++            reader = new ConsoleReader(System.in, System.out);
++            reader.setExpandEvents(false); // Avoid parsing exceptions for uncommonly used event designators
++        } catch (Throwable e) {
++            try {
++                // Try again with jline disabled for Windows users without C++ 2008 Redistributable
++                System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
++                System.setProperty("user.language", "en");
++                Main.useJline = false;
++                reader = new ConsoleReader(System.in, System.out);
++                reader.setExpandEvents(false);
++    } catch (IOException ex) {
++                LOGGER.warn((String) null, ex);
+     }
++        }
++        */
++        // Paper end
++        Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.v1_12_R1.util.ServerShutdownThread(this));
++        this.serverThread = this.primaryThread = new io.netty.util.concurrent.FastThreadLocalThread(net.minecraftforge.fml.common.thread.SidedThreadGroups.SERVER, this, "Server thread"); // Moved from main
++        // CatRoom Start
++        this.serverThread.setPriority(Thread.MAX_PRIORITY);
++        // CatRoom End
++    }
+ 
++    @SideOnly(Side.SERVER)
++    public net.minecraft.server.dedicated.PropertyManager getPropertyManager() {
++        return null;
++    }
++
+     public ServerCommandManager createCommandManager() {
+         return new ServerCommandManager(this);
+     }
+@@ -200,9 +254,7 @@
+             LOGGER.info("Converting map!");
+             this.setUserMessage("menu.convertingLevel");
+             this.getActiveAnvilConverter().convertMapFormat(worldNameIn, new IProgressUpdate() {
+-                private long startTime = MinecraftServer.getCurrentTimeMillis();
+-
+-                /** Shows the 'Saving level' string. */
++                private long startTime = System.currentTimeMillis();
+                 @Override
+                 public void displaySavingString(String message) {
+                 }
+@@ -216,8 +268,8 @@
+                 /** Updates the progress bar on the loading screen to the specified amount. */
+                 @Override
+                 public void setLoadingProgress(int progress) {
+-                    if (MinecraftServer.getCurrentTimeMillis() - this.startTime >= 1000L) {
+-                        this.startTime = MinecraftServer.getCurrentTimeMillis();
++                    if (System.currentTimeMillis() - this.startTime >= 1000L) {
++                        this.startTime = System.currentTimeMillis();
+                         MinecraftServer.LOGGER.info("Converting... {}%", progress);
+                     }
+                 }
+@@ -247,62 +299,96 @@
+     }
+ 
+     public void loadAllWorlds(String saveName, String worldNameIn, long seed, WorldType type, String generatorOptions) {
++        ServerCommandManager vanillaCommandManager = (ServerCommandManager) this.getCommandManager();
++        vanillaCommandManager.registerVanillaCommands();
+         this.convertMapIfNeeded(saveName);
+         this.setUserMessage("menu.loadingLevel");
+-        this.worlds = new WorldServer[3];
+-        this.timeOfLastDimensionTick = new long[this.worlds.length][100];
+-        ISaveHandler isavehandler = this.anvilConverterForAnvilFile.getSaveLoader(saveName, true);
+-        this.setResourcePackFromWorld(this.getFolderName(), isavehandler);
+-        WorldInfo worldinfo = isavehandler.loadWorldInfo();
+-        WorldSettings worldsettings;
+-        if (worldinfo == null) {
+-            if (this.isDemo()) {
+-                worldsettings = WorldServerDemo.DEMO_WORLD_SETTINGS;
++        WorldSettings worldsettings = new WorldSettings(seed, this.getGameType(), this.canStructuresSpawn(), this.isHardcore(), type);
++        worldsettings.setGeneratorOptions(generatorOptions);
++        WorldServer world;
++
++        // WorldServer overWorld = (WorldServer)(isDemo() ? new WorldServerDemo(this, new AnvilSaveHandler(server.getWorldContainer(), worldNameIn , true, this.dataFixer), worldinfo, 0, profiler).init() : new WorldServer(this, new AnvilSaveHandler(server.getWorldContainer(), worldNameIn , true, this.dataFixer), worldinfo, 0, profiler).init());
++        // TODO: Reimplement this!
++        Integer[] dimIds = net.minecraftforge.common.DimensionManager.getStaticDimensionIDs();
++        Arrays.sort(dimIds, (o1, o2) -> {
++            // Zero-dimension must always be the first in array!
++            if (o1 == 0) {
++                return -1;
+             } else {
+-                worldsettings = new WorldSettings(seed, this.getGameType(), this.canStructuresSpawn(), this.isHardcore(), type);
+-                worldsettings.setGeneratorOptions(generatorOptions);
+-                if (this.enableBonusChest) {
+-                    worldsettings.enableBonusChest();
++                return Math.max(o1, o2);
++            }
++        });
++        for (int dim : dimIds) {
++            // World validation
++            if (dim != 0) {
++                if ((dim == -1 && !this.getAllowNether()) || (dim == 1 && !server.getAllowEnd())) {
++                    continue;
+                 }
+             }
+ 
+-            worldinfo = new WorldInfo(worldsettings, worldNameIn);
+-        } else {
+-            worldinfo.setWorldName(worldNameIn);
+-            worldsettings = new WorldSettings(worldinfo);
+-        }
++            org.bukkit.World.Environment worldEnvironment = org.bukkit.World.Environment.getEnvironment(dim);
++            if (worldEnvironment == null)
++                worldEnvironment = org.bukkit.World.Environment.getEnvironment(net.minecraftforge.common.DimensionManager.getProviderType(dim).getId());
++            String name = (dim == 0) ? saveName : "DIM" + dim;
++            org.bukkit.generator.ChunkGenerator gen = null;
+ 
+-        for (int i = 0; i < this.worlds.length; i++) {
+-            int j = 0;
+-            if (i == 1) {
+-                j = -1;
+-            }
+-
+-            if (i == 2) {
+-                j = 1;
+-            }
+-
+-            if (i == 0) {
++            if (dim == 0) {
++                ISaveHandler idatamanager = new net.minecraft.world.chunk.storage.AnvilSaveHandler(server.getWorldContainer(), worldNameIn, true, this.dataFixer);
++                WorldInfo worlddata = idatamanager.loadWorldInfo();
++                // CatServer start
++                if (!catserver.server.BukkitInjector.initializedBukkit) { // CatServer - inject bukkit materials before plugins load
++                    catserver.server.BukkitInjector.injectBlockBukkitMaterials();
++                    catserver.server.BukkitInjector.injectItemBukkitMaterials();
++                    catserver.server.BukkitInjector.injectBiomes();
++                    catserver.server.BukkitInjector.injectEntityType();
++                    catserver.server.BukkitInjector.registerEnchantments();
++                    catserver.server.BukkitInjector.registerPotions();
++                    catserver.server.BukkitInjector.registerBannerPatterns();
++                    catserver.server.BukkitInjector.initializedBukkit = true;
++                }
++                server.loadPlugins();
++                server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
++                // CatServer end
++                if (worlddata == null) {
++                    worlddata = new WorldInfo(worldsettings, worldNameIn);
++                }
++                worlddata.checkName(worldNameIn); // CraftBukkit - Migration did not rewrite the level.dat; This forces 1.8 to take the last loaded world as respawn (in this case the end)
+                 if (this.isDemo()) {
+-                    this.worlds[i] = (WorldServer)new WorldServerDemo(this, isavehandler, worldinfo, j, this.profiler).init();
++                    world = (WorldServer) (new WorldServerDemo(this, idatamanager, worlddata, dim, this.profiler)).init();
+                 } else {
+-                    this.worlds[i] = (WorldServer)new WorldServer(this, isavehandler, worldinfo, j, this.profiler).init();
++                    world = (WorldServer) (new WorldServer(this, idatamanager, worlddata, dim, this.profiler, worldEnvironment, gen)).init();
+                 }
+ 
+-                this.worlds[i].initialize(worldsettings);
++                world.initialize(worldsettings);
++                this.server.scoreboardManager = new org.bukkit.craftbukkit.v1_12_R1.scoreboard.CraftScoreboardManager(this, world.getScoreboard());
+             } else {
+-                this.worlds[i] = (WorldServer)new WorldServerMulti(this, isavehandler, j, this.worlds[0], this.profiler).init();
++                gen = this.server.getGenerator(name);
++                ISaveHandler idatamanager = new net.minecraft.world.chunk.storage.AnvilSaveHandler(server.getWorldContainer(), name, true, this.dataFixer);
++                // world =, b0 to dimension, s1 to name, added Environment and gen
++                WorldInfo worlddata = idatamanager.loadWorldInfo();
++                if (worlddata == null) {
++                    worlddata = new WorldInfo(worldsettings, name);
++                }
++                worlddata.checkName(name); // CraftBukkit - Migration did not rewrite the level.dat; This forces 1.8 to take the last loaded world as respawn (in this case the end)
++                world = (WorldServer) new WorldServerMulti(this, idatamanager, dim, this.worldServerList.get(0), this.profiler, worlddata, worldEnvironment, gen).init();
++                worlddata.setServerInitialized(true);
+             }
++            this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(world.getWorld()));
++            world.addEventListener(new ServerWorldEventHandler(this, world));
+ 
+-            this.worlds[i].addEventListener(new ServerWorldEventHandler(this, this.worlds[i]));
+             if (!this.isSinglePlayer()) {
+-                this.worlds[i].getWorldInfo().setGameType(this.getGameType());
++                world.getWorldInfo().setGameType(this.getGameType());
+             }
++            getPlayerList().setPlayerManager(worldServerList.toArray(new WorldServer[worldServerList.size()]));
++            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Load(world));
+         }
+ 
+         this.playerList.setPlayerManager(this.worlds);
+         this.setDifficultyForAllWorlds(this.getDifficulty());
+         this.initialWorldChunkLoad();
++
++        this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
++        catserver.server.CatServer.onServerStart();
+     }
+ 
+     public void initialWorldChunkLoad() {
+@@ -314,7 +400,7 @@
+         this.setUserMessage("menu.generatingTerrain");
+         int j1 = 0;
+         LOGGER.info("Preparing start region for level 0");
+-        WorldServer worldserver = this.worlds[0];
++        WorldServer worldserver = net.minecraftforge.common.DimensionManager.getWorld(j1);
+         BlockPos blockpos = worldserver.getSpawnPoint();
+         long k1 = getCurrentTimeMillis();
+ 
+@@ -331,6 +417,7 @@
+             }
+         }
+ 
++        catroom.CatRoom.callBukkitWorldLoadEvent(this.server, this.worldServerList); // fix Nether-API
+         this.clearCurrentTask();
+     }
+ 
+@@ -378,7 +465,7 @@
+ 
+     /** par1 indicates if a log message should be output. */
+     public void saveAllWorlds(boolean isSilent) {
+-        for (WorldServer worldserver : this.worlds) {
++        for (WorldServer worldserver : this.worldServerList) {
+             if (worldserver != null) {
+                 if (!isSilent) {
+                     LOGGER.info(
+@@ -397,7 +484,18 @@
+ 
+     /** Saves all necessary data as preparation for stopping the server. */
+     public void stopServer() {
++        org.spigotmc.AsyncCatcher.enabled = false; // Spigot
++        // CraftBukkit start - prevent double stopping on multiple threads
++        synchronized(stopLock) {
++            if (hasStopped) return;
++            hasStopped = true;
++        }
++        // CraftBukkit end
+         LOGGER.info("Stopping server");
++
++        if (this.server != null) {
++            this.server.disablePlugins();
++        }
+         if (this.getNetworkSystem() != null) {
+             this.getNetworkSystem().terminateEndpoints();
+         }
+@@ -406,6 +504,7 @@
+             LOGGER.info("Saving players");
+             this.playerList.saveAllPlayerData();
+             this.playerList.removeAllPlayers();
++            try { Thread.sleep(100); } catch (InterruptedException ex) {} // CraftBukkit - SPIGOT-625 - give server at least a chance to send packets
+         }
+ 
+         if (this.worlds != null) {
+@@ -419,16 +518,34 @@
+ 
+             this.saveAllWorlds(false);
+ 
+-            for (WorldServer worldserver1 : this.worlds) {
++            // CraftBukkit start - Handled in saveChunks
++            for (WorldServer worldserver1 : this.worldServerList) {
+                 if (worldserver1 != null) {
++                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Unload(worldserver1));
+                     worldserver1.flush();
+                 }
+             }
++            // CraftBukkit end
++
++            WorldServer[] tmp = worlds;
++            for (WorldServer world : tmp) {
++                net.minecraftforge.common.DimensionManager.setWorld(world.provider.getDimension(), null, this);
++            }
+         }
+ 
+         if (this.usageSnooper.isSnooperRunning()) {
+             this.usageSnooper.stopSnooper();
+         }
++
++        CommandBase.setCommandListener(null); // Forge: fix MC-128561
++
++        // Spigot start
++        if (org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) {
++            LOGGER.info("Saving usercache.json");
++            this.profileCache.save(false); // Paper
++        }
++        // Spigot end
++        catserver.server.CatServer.onServerStop();
+     }
+ 
+     /** "getHostname" is already taken, but both return the hostname. */
+@@ -442,6 +559,8 @@
+         this.hostname = host;
+     }
+ 
++    public boolean isServerStopping() { return this.hasStopped; } // CatServer
++
+     public boolean isServerRunning() {
+         return this.serverRunning;
+     }
+@@ -451,50 +570,125 @@
+         this.serverRunning = false;
+     }
+ 
++    // Paper start - Further improve server tick loop
++    private static final int TPS = 20;
++    private static final long SEC_IN_NANO = 1000000000;
++    public static final long TICK_TIME = SEC_IN_NANO / TPS;
++    private static final long MAX_CATCHUP_BUFFER = TICK_TIME * TPS * 60L;
++    private static final int SAMPLE_INTERVAL = 20;
++    public final RollingAverage tps1 = new RollingAverage(60);
++    public final RollingAverage tps5 = new RollingAverage(60 * 5);
++    public final RollingAverage tps15 = new RollingAverage(60 * 15);
++    public double[] recentTps = new double[3]; // Paper - Fine have your darn compat with bad plugins
++
++    public static class RollingAverage {
++        private final int size;
++        private long time;
++        private double total;
++        private int index = 0;
++        private final double[] samples;
++        private final long[] times;
++
++        RollingAverage(int size) {
++            this.size = size;
++            this.time = size * SEC_IN_NANO;
++            this.total = TPS * SEC_IN_NANO * size;
++            this.samples = new double[size];
++            this.times = new long[size];
++            for (int i = 0; i < size; i++) {
++                this.samples[i] = TPS;
++                this.times[i] = SEC_IN_NANO;
++            }
++        }
++
++        public void add(double x, long t) {
++            time -= times[index];
++            total -= samples[index] * times[index];
++            samples[index] = x;
++            times[index] = t;
++            time += t;
++            total += x * t;
++            if (++index == size) {
++                index = 0;
++            }
++        }
++
++        public double getAverage() {
++            return total / time;
++        }
++    }
++    // Paper End
++
+     @Override
+     public void run() {
+         try {
++            // CatRoom Start
++            catserver.server.CatServerConfig config = catserver.server.CatServer.getConfig();
++            config.loadConfig();
++            Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
++            // CatRoom End
+             if (this.init()) {
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStarted();
+                 this.currentTime = getCurrentTimeMillis();
+-                long i = 0L;
+                 this.statusResponse.setServerDescription(new TextComponentString(this.motd));
+                 this.statusResponse.setVersion(new ServerStatusResponse.Version("1.12.2", 340));
+                 this.applyServerIconToResponse(this.statusResponse);
+ 
++                // Spigot start
++                Arrays.fill( recentTps, 20 );
++                long start = System.nanoTime(), lastTick = start - TICK_TIME, catchupTime = 0, curTime, wait, tickSection = start; // Paper - Further improve server tick loop
+                 while (this.serverRunning) {
+-                    long k = getCurrentTimeMillis();
+-                    long j = k - this.currentTime;
+-                    if (j > 2000L && this.currentTime - this.timeOfLastWarning >= 15000L) {
+-                        LOGGER.warn(
+-                            "Can't keep up! Did the system time change, or is the server overloaded? Running {}ms behind, skipping {} tick(s)", j, j / 50L
+-                        );
+-                        j = 2000L;
+-                        this.timeOfLastWarning = this.currentTime;
++                    curTime = System.nanoTime();
++                    // Paper start - Further improve server tick loop
++                    wait = TICK_TIME - (curTime - lastTick);
++                    if (wait > 0) {
++                        if (catchupTime < 2E6) {
++                            wait += Math.abs(catchupTime);
++                        } else if (wait < catchupTime) {
++                            catchupTime -= wait;
++                            wait = 0;
++                        } else {
++                            wait -= catchupTime;
++                            catchupTime = 0;
++                        }
+                     }
+-
+-                    if (j < 0L) {
+-                        LOGGER.warn("Time ran backwards! Did the system time change?");
+-                        j = 0L;
++                    if (wait > 0) {
++                        Thread.sleep(wait / 1000000);
++                        curTime = System.nanoTime();
++                        wait = TICK_TIME - (curTime - lastTick);
+                     }
+ 
+-                    i += j;
+-                    this.currentTime = k;
+-                    if (this.worlds[0].areAllPlayersAsleep()) {
+-                        this.tick();
+-                        i = 0L;
+-                    } else {
+-                        while (i > 50L) {
+-                            i -= 50L;
+-                            this.tick();
+-                        }
++                    catchupTime = Math.min(MAX_CATCHUP_BUFFER, catchupTime - wait);
++                    if ( ++MinecraftServer.currentTick % SAMPLE_INTERVAL == 0 ) {
++                        final long diff = curTime - tickSection;
++                        double currentTps = 1E9 / diff * SAMPLE_INTERVAL;
++                        tps1.add(currentTps, diff);
++                        tps5.add(currentTps, diff);
++                        tps15.add(currentTps, diff);
++                        // Backwards compat with bad plugins
++                        recentTps[0] = tps1.getAverage();
++                        recentTps[1] = tps5.getAverage();
++                        recentTps[2] = tps15.getAverage();
++                        // Paper end
++                        tickSection = curTime;
+                     }
++                    lastTick = curTime;
+ 
+-                    Thread.sleep(Math.max(1L, 50L - i));
++                    org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callServerTickStartEvent(this.tickCounter + 1); // Paper - Server Tick Events
++                    this.tick();
++                    org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callServerTickEndEvent(this.tickCounter, lastTick, catchupTime); // Paper - Server Tick Events
+                     this.serverIsRunning = true;
+                 }
++                // Spigot end
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStopping();
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().expectServerStopped(); // has to come before finalTick to avoid race conditions
+             } else {
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().expectServerStopped(); // has to come before finalTick to avoid race conditions
+                 this.finalTick(null);
+             }
++        } catch (net.minecraftforge.fml.common.StartupQuery.AbortedException e) {
++            // ignore silently
++            net.minecraftforge.fml.common.FMLCommonHandler.instance().expectServerStopped(); // has to come before finalTick to avoid race conditions
+         } catch (Throwable throwable1) {
+             LOGGER.error("Encountered an unexpected exception", throwable1);
+             CrashReport crashreport = null;
+@@ -513,14 +707,16 @@
+                 LOGGER.error("We were unable to save this crash report to disk.");
+             }
+ 
++            net.minecraftforge.fml.common.FMLCommonHandler.instance().expectServerStopped(); // has to come before finalTick to avoid race conditions
+             this.finalTick(crashreport);
+         } finally {
+             try {
+-                this.serverStopped = true;
+                 this.stopServer();
+             } catch (Throwable throwable) {
+                 LOGGER.error("Exception stopping the server", throwable);
+             } finally {
++                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStopped();
++                this.serverStopped = true;
+                 this.systemExitNow();
+             }
+         }
+@@ -542,6 +738,7 @@
+                 ImageIO.write(bufferedimage, "PNG", new ByteBufOutputStream(bytebuf));
+                 ByteBuf bytebuf1 = Base64.encode(bytebuf);
+                 response.setFavicon("data:image/png;base64," + bytebuf1.toString(StandardCharsets.UTF_8));
++                bytebuf1.release(); // Forge: fix MC-122085
+             } catch (Exception exception) {
+                 LOGGER.error("Couldn't load server icon", exception);
+             } finally {
+@@ -575,7 +772,18 @@
+ 
+     /** Main function called by run() every loop. */
+     public void tick() {
++        if (catserver.server.CatServer.getConfig().enableRealtime) {
++            long currentNanos = System.nanoTime();
++            realTimeTicks = (currentNanos - lastTickNanos) / 50000000;
++            if (realTimeTicks < 1) {
++                realTimeTicks = 1;
++            }
++            lastTickNanos = currentNanos;
++        }
++
++        this.slackActivityAccountant.tickStarted(); // Spigot
+         long i = System.nanoTime();
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onPreServerTick();
+         this.tickCounter++;
+         if (this.startProfiling) {
+             this.startProfiling = false;
+@@ -597,15 +805,24 @@
+ 
+             Collections.shuffle(Arrays.asList(agameprofile));
+             this.statusResponse.getPlayers().setPlayers(agameprofile);
++            this.statusResponse.invalidateJson();
+         }
+ 
+-        if (this.tickCounter % 900 == 0) {
++        if (autosavePeriod > 0 && this.tickCounter % autosavePeriod == 0) { // CraftBukkit
+             this.profiler.startSection("save");
+             this.playerList.saveAllPlayerData();
+-            this.saveAllWorlds(true);
++            catserver.server.WeakWorldSaveManager.saveAllWorlds(); // this.saveAllWorlds(true); // CatServer - Don't save all worlds at once
+             this.profiler.endSection();
+         }
+ 
++        // CatServer start
++        if (catserver.server.WeakWorldSaveManager.isNeedTick()) {
++            this.profiler.startSection("save");
++            catserver.server.WeakWorldSaveManager.onTick(); // CatServer - Save a world per tick
++            this.profiler.endSection();
++        }
++        // CatServer end
++
+         this.profiler.startSection("tallying");
+         this.tickTimeArray[this.tickCounter % 100] = System.nanoTime() - i;
+         this.profiler.endSection();
+@@ -620,63 +837,102 @@
+ 
+         this.profiler.endSection();
+         this.profiler.endSection();
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onPostServerTick();
++        org.spigotmc.WatchdogThread.tick(); // Spigot
++        this.slackActivityAccountant.tickEnded(System.nanoTime() - i); // Spigot
+     }
+ 
+     public void updateTimeLightAndEntities() {
++        this.server.getScheduler().mainThreadHeartbeat(this.tickCounter); // CraftBukkit
+         this.profiler.startSection("jobs");
+-        synchronized (this.futureTaskQueue) {
+-            while (!this.futureTaskQueue.isEmpty()) {
+-                Util.runTask(this.futureTaskQueue.poll(), LOGGER);
+-            }
+-        }
++        // Spigot start
++        FutureTask<?> entry;
++        int count = this.futureTaskQueue.size();
++        while (count-- > 0 && (entry = this.futureTaskQueue.poll()) != null) {
++            Util.runTask(entry, MinecraftServer.LOGGER);
++         }
++        // Spigot end
+ 
+         this.profiler.endStartSection("levels");
++        // CraftBukkit start
++        // Run tasks that are waiting on processing
++        Runnable task;
++        while ((task = this.processQueue.poll()) != null) {
++            task.run();
++        }
+ 
+-        for (int j = 0; j < this.worlds.length; j++) {
++        org.bukkit.craftbukkit.v1_12_R1.chunkio.ChunkIOExecutor.tick();
++
++        // Send time updates to everyone, it will get the right time from the world the player is in.
++        if (this.tickCounter % 20 == 0) {
++            for (int i = 0; i < this.getPlayerList().getPlayers().size(); ++i) {
++                net.minecraft.entity.player.EntityPlayerMP entityplayer = this.getPlayerList().getPlayers().get(i);
++                entityplayer.connection.sendPacket(new SPacketTimeUpdate(entityplayer.world.getTotalWorldTime(), entityplayer.getPlayerTime(), entityplayer.world.getGameRules().getBoolean("doDaylightCycle"))); // Add support for per player time
++            }
++        }
++        net.minecraftforge.common.chunkio.ChunkIOExecutor.tick();
++        catserver.server.command.internal.CommandChunkStats.onServerTick();
++
++        for (int id : net.minecraftforge.common.DimensionManager.getIDs(this.tickCounter % 200 == 0)) {
+             long i = System.nanoTime();
+-            if (j == 0 || this.getAllowNether()) {
+-                WorldServer worldserver = this.worlds[j];
+-                this.profiler.func_194340_a(() -> worldserver.getWorldInfo().getWorldName());
+-                if (this.tickCounter % 20 == 0) {
+-                    this.profiler.startSection("timeSync");
+-                    this.playerList
+-                        .sendPacketToAllPlayersInDimension(
+-                            new SPacketTimeUpdate(
+-                                worldserver.getTotalWorldTime(), worldserver.getWorldTime(), worldserver.getGameRules().getBoolean("doDaylightCycle")
+-                            ),
+-                            worldserver.provider.getDimensionType().getId()
+-                        );
+-                    this.profiler.endSection();
+-                }
+ 
+-                this.profiler.startSection("tick");
++            // CraftBukkit start
++            // if (id == 0 || this.getAllowNether())
++            // {
++            WorldServer worldserver = net.minecraftforge.common.DimensionManager.getWorld(id);
++                net.minecraft.tileentity.TileEntityHopper.skipHopperEvents = org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList().getRegisteredListeners().length == 0 || catserver.server.CatServer.getConfig().disableHopperMoveEventWorlds.contains("*") || catserver.server.CatServer.getConfig().disableHopperMoveEventWorlds.contains(worldserver.getWorld().getName()); // CatServer
+ 
+-                try {
+-                    worldserver.tick();
+-                } catch (Throwable throwable1) {
+-                    CrashReport crashreport = CrashReport.makeCrashReport(throwable1, "Exception ticking world");
+-                    worldserver.addWorldInfoToCrashReport(crashreport);
+-                    throw new ReportedException(crashreport);
+-                }
++                this.profiler.func_194340_a(() -> {
++                    return worldserver.getWorldInfo().getWorldName();
++                });
+ 
+-                try {
+-                    worldserver.updateEntities();
+-                } catch (Throwable throwable) {
+-                    CrashReport crashreport1 = CrashReport.makeCrashReport(throwable, "Exception ticking world entities");
+-                    worldserver.addWorldInfoToCrashReport(crashreport1);
+-                    throw new ReportedException(crashreport1);
+-                }
++                /* Drop global time updates
++            if (this.tickCounter % 20 == 0) {
++            this.profiler.startSection("timeSync");
++            this.playerList
++                .sendPacketToAllPlayersInDimension(
++                    new SPacketTimeUpdate(
++                        worldserver.getTotalWorldTime(), worldserver.getWorldTime(), worldserver.getGameRules().getBoolean("doDaylightCycle")
++                    ),
++                    worldserver.provider.getDimension()
++                );
++            this.profiler.endSection();
++        }
++                // CraftBukkit end */
+ 
+-                this.profiler.endSection();
+-                this.profiler.startSection("tracker");
+-                worldserver.getEntityTracker().tick();
+-                this.profiler.endSection();
+-                this.profiler.endSection();
++            this.profiler.startSection("tick");
++            net.minecraftforge.fml.common.FMLCommonHandler.instance().onPreWorldTick(worldserver);
++
++            try {
++                worldserver.tick();
++            } catch (Throwable throwable1) {
++                CrashReport crashreport = CrashReport.makeCrashReport(throwable1, "Exception ticking world");
++                worldserver.addWorldInfoToCrashReport(crashreport);
++                throw new ReportedException(crashreport);
+             }
+ 
+-            this.timeOfLastDimensionTick[j][this.tickCounter % 100] = System.nanoTime() - i;
++            try {
++                worldserver.updateEntities();
++            } catch (Throwable throwable) {
++                CrashReport crashreport1 = CrashReport.makeCrashReport(throwable, "Exception ticking world entities");
++                worldserver.addWorldInfoToCrashReport(crashreport1);
++                throw new ReportedException(crashreport1);
++            }
++
++            net.minecraftforge.fml.common.FMLCommonHandler.instance().onPostWorldTick(worldserver);
++            this.profiler.endSection();
++            this.profiler.startSection("tracker");
++            worldserver.getEntityTracker().tick();
++            this.profiler.endSection();
++            this.profiler.endSection();
++                worldserver.explosionDensityCache.clear(); // Paper - Optimize explosions
++            // } // CraftBukkit
++
++            if (worldTickTimes.containsKey(id)) worldTickTimes.get(id)[this.tickCounter % 100] = System.nanoTime() - i; // CatServer - check world in tickTime list, prevent plugin unload world from causing NPE
+         }
+ 
++        this.profiler.endStartSection("dim_unloading");
++        net.minecraftforge.common.DimensionManager.unloadWorlds(worldTickTimes);
+         this.profiler.endStartSection("connection");
+         this.getNetworkSystem().networkTick();
+         this.profiler.endStartSection("players");
+@@ -703,101 +959,60 @@
+ 
+     @SideOnly(Side.SERVER)
+     public static void main(String[] p_main_0_) {
++        joptsimple.OptionSet options = org.bukkit.craftbukkit.Main.main(p_main_0_);
++        if (options == null)
++            return;
++        catserver.server.utils.ServerUtils.acceptEula(); // CatServer
++        //Forge: Copied from DedicatedServer.init as to run as early as possible, Old code left in place intentionally.
++        //Done in good faith with permission: https://github.com/MinecraftForge/MinecraftForge/issues/3659#issuecomment-390467028
++        ServerEula eula = new ServerEula(new File("eula.txt"));
++        if (!eula.hasAcceptedEULA()) {
++            LOGGER.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
++            eula.createEULAFile();
++            return;
++        }
++
+         Bootstrap.register();
+ 
+         try {
+             boolean flag = true;
+             String s = null;
+             String s1 = ".";
+-            String s2 = null;
+-            boolean flag1 = false;
+-            boolean flag2 = false;
+-            int i = -1;
+-
+-            for (int j = 0; j < p_main_0_.length; j++) {
+-                String s3 = p_main_0_[j];
+-                String s4 = j == p_main_0_.length - 1 ? null : p_main_0_[j + 1];
+-                boolean flag3 = false;
+-                if ("nogui".equals(s3) || "--nogui".equals(s3)) {
+-                    flag = false;
+-                } else if ("--port".equals(s3) && s4 != null) {
+-                    flag3 = true;
+-
+-                    try {
+-                        i = Integer.parseInt(s4);
+-                    } catch (NumberFormatException numberformatexception) {
+-                    }
+-                } else if ("--singleplayer".equals(s3) && s4 != null) {
+-                    flag3 = true;
+-                    s = s4;
+-                } else if ("--universe".equals(s3) && s4 != null) {
+-                    flag3 = true;
+-                    s1 = s4;
+-                } else if ("--world".equals(s3) && s4 != null) {
+-                    flag3 = true;
+-                    s2 = s4;
+-                } else if ("--demo".equals(s3)) {
+-                    flag1 = true;
+-                } else if ("--bonusChest".equals(s3)) {
+-                    flag2 = true;
+-                }
+-
+-                if (flag3) {
+-                    j++;
+-                }
+-            }
+-
+-            YggdrasilAuthenticationService yggdrasilauthenticationservice = new YggdrasilAuthenticationService(Proxy.NO_PROXY, UUID.randomUUID().toString());
++            YggdrasilAuthenticationService yggdrasilauthenticationservice = catserver.server.CatServer.getConfig().disableUpdateGameProfile ? new catserver.server.mcauth.CatProxyAuthenticationService(Proxy.NO_PROXY, UUID.randomUUID().toString()) : new YggdrasilAuthenticationService(Proxy.NO_PROXY, UUID.randomUUID().toString());;
+             MinecraftSessionService minecraftsessionservice = yggdrasilauthenticationservice.createMinecraftSessionService();
+             GameProfileRepository gameprofilerepository = yggdrasilauthenticationservice.createProfileRepository();
+             PlayerProfileCache playerprofilecache = new PlayerProfileCache(gameprofilerepository, new File(s1, USER_CACHE_FILE.getName()));
+             final DedicatedServer dedicatedserver = new DedicatedServer(
+-                new File(s1),
+-                DataFixesManager.createFixer(),
+-                yggdrasilauthenticationservice,
+-                minecraftsessionservice,
+-                gameprofilerepository,
+-                playerprofilecache
++                options, DataFixesManager.createFixer(), yggdrasilauthenticationservice, minecraftsessionservice, gameprofilerepository, playerprofilecache
+             );
+-            if (s != null) {
+-                dedicatedserver.setServerOwner(s);
+-            }
+ 
+-            if (s2 != null) {
+-                dedicatedserver.setFolderName(s2);
++            if (options.has("port")) {
++                int port = (Integer) options.valueOf("port");
++                if (port > 0) {
++                    dedicatedserver.setServerPort(port);
++                }
+             }
+ 
+-            if (i >= 0) {
+-                dedicatedserver.setServerPort(i);
++            if (options.has("universe")) {
++                dedicatedserver.anvilFile = (File) options.valueOf("universe");
+             }
+ 
+-            if (flag1) {
+-                dedicatedserver.setDemo(true);
++            if (options.has("world")) {
++                dedicatedserver.setWorldName((String) options.valueOf("world"));
+             }
+ 
+-            if (flag2) {
+-                dedicatedserver.canCreateBonusChest(true);
+-            }
+-
+-            if (flag && !GraphicsEnvironment.isHeadless()) {
+-                dedicatedserver.setGuiEnabled();
+-            }
+-
+-            dedicatedserver.startServerThread();
+-            Runtime.getRuntime().addShutdownHook(new Thread("Server Shutdown Thread") {
+-                @Override
+-                public void run() {
+-                    dedicatedserver.stopServer();
+-                }
+-            });
++            dedicatedserver.primaryThread.start();
+         } catch (Exception exception) {
+-            LOGGER.fatal("Failed to start the minecraft server", exception);
++            LOGGER.fatal("Failed to start the minecraft server", (Throwable)exception);
+         }
+     }
+ 
+     public void startServerThread() {
+-        this.serverThread = new Thread(this, "Server thread");
++        if (this instanceof MinecraftServer) return; // CatServer - Don't remove the code, or it will break asm of the fucking coremod, so just return always
++        // /* CraftBukkit start - prevent abuse
++        net.minecraftforge.fml.common.StartupQuery.reset();
+         this.serverThread.start();
++        // // CraftBukkit end */
+     }
+ 
+     /** Returns a File object from the specified string. */
+@@ -818,13 +1033,19 @@
+ 
+     /** Gets the worldServer by the given dimension. */
+     public WorldServer getWorld(int dimension) {
+-        if (dimension == -1) {
+-            return this.worlds[1];
+-        } else {
+-            return dimension == 1 ? this.worlds[2] : this.worlds[0];
++        WorldServer ret = net.minecraftforge.common.DimensionManager.getWorld(dimension, true);
++        if (ret == null) {
++            net.minecraftforge.common.DimensionManager.initDimension(dimension);
++            ret = net.minecraftforge.common.DimensionManager.getWorld(dimension);
+         }
++        return ret;
+     }
+ 
++    public WorldServer getWorldServer(int i) {
++        WorldServer world = getWorld(i);
++        return world != null ? world : worldServerList.get(0);
++    }
++
+     /** Returns the server's Minecraft version as string. */
+     public String getMinecraftVersion() {
+         return "1.12.2";
+@@ -853,7 +1074,8 @@
+     /** Returns true if debugging is enabled, false otherwise. */
+     @SideOnly(Side.SERVER)
+     public boolean isDebuggingEnabled() {
+-        return false;
++        // return false;
++        return this.getPropertyManager().getBooleanProperty("debug", false); // CraftBukkit - don't hardcode
+     }
+ 
+     /** Logs the error message with a level of SEVERE. */
+@@ -871,7 +1093,8 @@
+     }
+ 
+     public String getServerModName() {
+-        return "vanilla";
++        // TODO: Should we change this for CraftBukkit's server name?
++        return net.minecraftforge.fml.common.FMLCommonHandler.instance().getModName();
+     }
+ 
+     /** Adds the server info, including from theWorldServer, to the crash report. */
+@@ -892,8 +1115,8 @@
+                                 + MinecraftServer.this.playerList.getMaxPlayers()
+                                 + "; "
+                                 + MinecraftServer.this.playerList.getPlayers();
+-                        }
+-                    }
++                }
++            }
+                 );
+         }
+ 
+@@ -901,7 +1124,7 @@
+     }
+ 
+     public List<String> getTabCompletions(ICommandSender sender, String input, @Nullable BlockPos pos, boolean hasTargetBlock) {
+-        List<String> list = Lists.newArrayList();
++        it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<String> completionsSet = new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(server.tabComplete(sender, input, pos, hasTargetBlock));
+         boolean flag = input.startsWith("/");
+         if (flag) {
+             input = input.substring(1);
+@@ -913,30 +1136,30 @@
+ 
+             for (String s1 : this.playerList.getOnlinePlayerNames()) {
+                 if (CommandBase.doesStringStartWith(s2, s1)) {
+-                    list.add(s1);
++                    completionsSet.add(s1);
+                 }
+             }
+-
+-            return list;
+         } else {
+             boolean flag1 = !input.contains(" ");
+             List<String> list1 = this.commandManager.getTabCompletions(sender, input, pos);
+             if (!list1.isEmpty()) {
+                 for (String s : list1) {
+                     if (flag1 && !hasTargetBlock) {
+-                        list.add("/" + s);
++                        completionsSet.add("/" + s);
+                     } else {
+-                        list.add(s);
++                        completionsSet.add(s);
+                     }
+                 }
+             }
+-
+-            return list;
+         }
++        List<String> finalCompletionsList = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(completionsSet);
++        finalCompletionsList.sort(null);
++        return finalCompletionsList;
+     }
+ 
+     public boolean isAnvilFileSet() {
+-        return this.anvilFile != null;
++        // return this.anvilFile != null;
++        return true; // CraftBukkit
+     }
+ 
+     /**
+@@ -962,7 +1185,8 @@
+     /** Send a chat message to the CommandSender */
+     @Override
+     public void sendMessage(ITextComponent component) {
+-        LOGGER.info(component.getUnformattedText());
++        // Paper - Log message with colors
++        MinecraftServer.LOGGER.info(org.bukkit.craftbukkit.v1_12_R1.util.CraftChatMessage.fromComponent(component, net.minecraft.util.text.TextFormatting.WHITE));
+     }
+ 
+     /** Returns {@code true} if the CommandSender is allowed to execute the command, {@code false} if not */
+@@ -1028,7 +1252,7 @@
+     }
+ 
+     public void setDifficultyForAllWorlds(EnumDifficulty difficulty) {
+-        for (WorldServer worldserver : this.worlds) {
++        for (WorldServer worldserver : this.worldServerList) {
+             if (worldserver != null) {
+                 if (worldserver.getWorldInfo().isHardcoreModeEnabled()) {
+                     worldserver.getWorldInfo().setDifficulty(EnumDifficulty.HARD);
+@@ -1094,8 +1318,8 @@
+         playerSnooper.addClientStat("run_time", (getCurrentTimeMillis() - playerSnooper.getMinecraftStartTimeMillis()) / 60L * 1000L);
+         playerSnooper.addClientStat("avg_tick_ms", (int)(MathHelper.average(this.tickTimeArray) * 1.0E-6));
+         int i = 0;
+-        if (this.worlds != null) {
+-            for (WorldServer worldserver : this.worlds) {
++        if (this.worldServerList != null) {
++            for (WorldServer worldserver : this.worldServerList) {
+                 if (worldserver != null) {
+                     WorldInfo worldinfo = worldserver.getWorldInfo();
+                     playerSnooper.addClientStat("world[" + i + "][dimension]", worldserver.provider.getDimensionType().getId());
+@@ -1131,7 +1355,8 @@
+     public abstract boolean isDedicatedServer();
+ 
+     public boolean isServerInOnlineMode() {
+-        return this.onlineMode;
++        // return this.onlineMode;
++        return server.getOnlineMode(); // CraftBukkit
+     }
+ 
+     public void setOnlineMode(boolean online) {
+@@ -1210,12 +1435,12 @@
+     }
+ 
+     public void setPlayerList(PlayerList list) {
+-        this.playerList = list;
++        if (this.playerList == null) this.playerList = list.initCraftServer(); else new UnsupportedOperationException("CatServer is not support the use of setPlayerList. If you installed FastWorkbench, Please replace with this fork: https://github.com/Luohuayu/FastWorkbench/").printStackTrace(); // CatServer
+     }
+ 
+     /** Sets the game type for all worlds. */
+     public void setGameType(GameType gameMode) {
+-        for (WorldServer worldserver : this.worlds) {
++        for (WorldServer worldserver : this.worldServerList) {
+             worldserver.getWorldInfo().setGameType(gameMode);
+         }
+     }
+@@ -1252,7 +1477,7 @@
+     /** Get the world, if available. <b>{@code null} is not allowed!</b> If you are not an entity in the world, return the overworld */
+     @Override
+     public World getEntityWorld() {
+-        return this.worlds[0];
++        return this.worldServerList.get(0); // CraftBukkit
+     }
+ 
+     /** Return the spawn protection area's size. */
+@@ -1314,7 +1539,7 @@
+ 
+     @Nullable
+     public Entity getEntityFromUuid(UUID uuid) {
+-        for (WorldServer worldserver : this.worlds) {
++        for (WorldServer worldserver : this.worldServerList) {
+             if (worldserver != null) {
+                 Entity entity = worldserver.getEntityFromUuid(uuid);
+                 if (entity != null) {
+@@ -1329,7 +1554,7 @@
+     /** Returns true if the command sender should be sent feedback about executed commands */
+     @Override
+     public boolean sendCommandFeedback() {
+-        return this.worlds[0].getGameRules().getBoolean("sendCommandFeedback");
++        return this.worldServerList.get(0).getGameRules().getBoolean("sendCommandFeedback");
+     }
+ 
+     /** Get the Minecraft server instance */
+@@ -1338,23 +1563,27 @@
+         return this;
+     }
+ 
++    public static MinecraftServer getServerInst() {
++        return (org.bukkit.Bukkit.getServer() instanceof org.bukkit.craftbukkit.v1_12_R1.CraftServer) ? ((org.bukkit.craftbukkit.v1_12_R1.CraftServer) org.bukkit.Bukkit.getServer()).getServer() : null;
++    }
++
+     public int getMaxWorldSize() {
+         return 29999984;
+     }
+ 
+     public <V> ListenableFuture<V> callFromMainThread(Callable<V> callable) {
+         Validate.notNull(callable);
+-        if (!this.isCallingFromMinecraftThread() && !this.isServerStopped()) {
++        if (!this.isCallingFromMinecraftThread()/* && !this.isServerStopped()*/) { // CraftBukkit
+             ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.create(callable);
+-            synchronized (this.futureTaskQueue) {
+-                this.futureTaskQueue.add(listenablefuturetask);
+-                return listenablefuturetask;
+-            }
++            // Spigot start
++            this.futureTaskQueue.add(listenablefuturetask);
++            return listenablefuturetask;
++            // Spigot end
+         } else {
+             try {
+                 return Futures.immediateFuture(callable.call());
+             } catch (Exception exception) {
+-                return Futures.immediateFailedCheckedFuture(exception);
++                return Futures.immediateFailedFuture(exception);
+             }
+         }
+     }
+@@ -1390,17 +1619,17 @@
+     }
+ 
+     public AdvancementManager getAdvancementManager() {
+-        return this.worlds[0].getAdvancementManager();
++        return this.worldServerList.get(0).getAdvancementManager();
+     }
+ 
+     public FunctionManager getFunctionManager() {
+-        return this.worlds[0].getFunctionManager();
++        return this.worldServerList.get(0).getFunctionManager();
+     }
+ 
+     public void reload() {
+         if (this.isCallingFromMinecraftThread()) {
+             this.getPlayerList().saveAllPlayerData();
+-            this.worlds[0].getLootTableManager().reloadLootTables();
++            this.worldServerList.get(0).getLootTableManager().reloadLootTables();
+             this.getAdvancementManager().reload();
+             this.getFunctionManager().reload();
+             this.getPlayerList().reloadResources();
+@@ -1408,4 +1637,8 @@
+             this.addScheduledTask(this::reload);
+         }
+     }
++
++    public DataFixer getDataFixer() {
++        return this.dataFixer;
++    }
+ }

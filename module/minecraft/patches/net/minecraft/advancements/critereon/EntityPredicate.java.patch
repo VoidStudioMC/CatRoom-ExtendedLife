@@ -1,0 +1,14 @@
+--- original/net/minecraft/advancements/critereon/EntityPredicate.java
++++ modified/net/minecraft/advancements/critereon/EntityPredicate.java
+@@ -55,8 +55,10 @@
+         } else if (!this.location
+             .test(player.getServerWorld(), entity.posX, entity.posY, entity.posZ)) {
+             return false;
++        } else if (!this.effects.test(entity)) {
++            return false;
+         } else {
+-            return !this.effects.test(entity) ? false : this.nbt.test(entity);
++            return this.nbt.test(entity);
+         }
+     }
+ 

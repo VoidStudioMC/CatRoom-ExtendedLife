@@ -1,0 +1,358 @@
+--- original/net/minecraft/world/WorldEntitySpawner.java
++++ modified/net/minecraft/world/WorldEntitySpawner.java
+@@ -27,118 +27,178 @@
+     /** The 17x17 area around the player where mobs can spawn */
+     private final Set<ChunkPos> eligibleChunksForSpawning = Sets.newHashSet();
+ 
++    // Spigot start - get entity count only from chunks being processed in b
++    private int getEntityCount(WorldServer server, Class oClass) {
++        int i = 0;
++        for (ChunkPos coord : this.eligibleChunksForSpawning) {
++            int x = coord.x;
++            int z = coord.z;
++            if (!((net.minecraft.world.gen.ChunkProviderServer) server.chunkProvider).droppedChunks.contains(ChunkPos.asLong(x, z)) && server.isChunkLoaded(x, z, true)) {
++                i += java.util.Objects.requireNonNull(server.getChunkProvider().getLoadedChunk(x, z)).entityCount.get(oClass);
++            }
++        }
++        return i;
++    }
++    // Spigot end
++
+     /** adds all chunks within the spawn radius of the players to eligibleChunksForSpawning. pars: the world, hostileCreatures, passiveCreatures. returns number of eligible chunks. */
+     public int findChunksForSpawning(WorldServer worldServerIn, boolean spawnHostileMobs, boolean spawnPeacefulMobs, boolean spawnOnSetTickRate) {
+         if (!spawnHostileMobs && !spawnPeacefulMobs) {
+             return 0;
+-        }
++        } else {
++            this.eligibleChunksForSpawning.clear();
++            int i = 0;
+ 
+-        this.eligibleChunksForSpawning.clear();
+-        int i = 0;
++            for (EntityPlayer entityplayer : worldServerIn.playerEntities) {
++                if (!entityplayer.isSpectator()) {
++                    int j = MathHelper.floor(entityplayer.posX / 16.0);
++                    int k = MathHelper.floor(entityplayer.posZ / 16.0);
++                    int l = 8;
+ 
+-        for (EntityPlayer entityplayer : worldServerIn.playerEntities) {
+-            if (!entityplayer.isSpectator()) {
+-                int j = MathHelper.floor(entityplayer.posX / 16.0);
+-                int k = MathHelper.floor(entityplayer.posZ / 16.0);
+-                int l = 8;
++                    // Spigot Start
++                    byte b0 = worldServerIn.spigotConfig.mobSpawnRange;
++                    b0 = ( b0 > worldServerIn.spigotConfig.viewDistance ) ? (byte) worldServerIn.spigotConfig.viewDistance : b0;
++                    b0 = ( b0 > 8 ) ? 8 : b0;
+ 
+-                for (int i1 = -8; i1 <= 8; i1++) {
+-                    for (int j1 = -8; j1 <= 8; j1++) {
+-                        boolean flag = i1 == -8 || i1 == 8 || j1 == -8 || j1 == 8;
+-                        ChunkPos chunkpos = new ChunkPos(i1 + j, j1 + k);
+-                        if (!this.eligibleChunksForSpawning.contains(chunkpos)) {
+-                            i++;
+-                            if (!flag && worldServerIn.getWorldBorder().contains(chunkpos)) {
+-                                PlayerChunkMapEntry playerchunkmapentry = worldServerIn.getPlayerChunkMap()
+-                                    .getEntry(chunkpos.x, chunkpos.z);
+-                                if (playerchunkmapentry != null && playerchunkmapentry.isSentToPlayers()) {
+-                                    this.eligibleChunksForSpawning.add(chunkpos);
++                    for (int i1 = -b0; i1 <= b0; i1++) {
++                        for (int j1 = -b0; j1 <= b0; j1++) {
++                            boolean flag = i1 == -b0 || i1 == b0 || j1 == -b0 || j1 == b0;
++                            // Spigot End
++                            ChunkPos chunkpos = new ChunkPos(i1 + j, j1 + k);
++
++                            if (!this.eligibleChunksForSpawning.contains(chunkpos)) {
++                                i++;
++
++                                if (!flag && worldServerIn.getWorldBorder().contains(chunkpos)) {
++                                    PlayerChunkMapEntry playerchunkmapentry = worldServerIn.getPlayerChunkMap().getEntry(chunkpos.x, chunkpos.z);
++
++                                    if (playerchunkmapentry != null && playerchunkmapentry.isSentToPlayers()) {
++                                        this.eligibleChunksForSpawning.add(chunkpos);
++                                    }
+                                 }
+                             }
+                         }
+                     }
+                 }
+             }
+-        }
+ 
+-        int j4 = 0;
+-        BlockPos blockpos1 = worldServerIn.getSpawnPoint();
++            int j4 = 0;
++            BlockPos blockpos1 = worldServerIn.getSpawnPoint();
+ 
+-        for (EnumCreatureType enumcreaturetype : EnumCreatureType.values()) {
+-            if ((!enumcreaturetype.getPeacefulCreature() || spawnPeacefulMobs)
+-                && (enumcreaturetype.getPeacefulCreature() || spawnHostileMobs)
+-                && (!enumcreaturetype.getAnimal() || spawnOnSetTickRate)) {
+-                int k4 = worldServerIn.countEntities(enumcreaturetype.getCreatureClass());
+-                int l4 = enumcreaturetype.getMaxNumberOfCreature() * i / MOB_COUNT_DIV;
+-                if (k4 <= l4) {
+-                    BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
++            for (EnumCreatureType enumcreaturetype : EnumCreatureType.values()) {
++                // CraftBukkit start - Use per-world spawn limits
++                int limit = enumcreaturetype.getMaxNumberOfCreature();
++                switch (enumcreaturetype) {
++                    case MONSTER:
++                        limit = worldServerIn.getWorld().getMonsterSpawnLimit();
++                        break;
++                    case CREATURE:
++                        limit = worldServerIn.getWorld().getAnimalSpawnLimit();
++                        break;
++                    case WATER_CREATURE:
++                        limit = worldServerIn.getWorld().getWaterAnimalSpawnLimit();
++                        break;
++                    case AMBIENT:
++                        limit = worldServerIn.getWorld().getAmbientSpawnLimit();
++                        break;
++                }
+ 
+-                    label134:
+-                    for (ChunkPos chunkpos1 : this.eligibleChunksForSpawning) {
+-                        BlockPos blockpos = getRandomChunkPosition(worldServerIn, chunkpos1.x, chunkpos1.z);
+-                        int k1 = blockpos.getX();
+-                        int l1 = blockpos.getY();
+-                        int i2 = blockpos.getZ();
+-                        IBlockState iblockstate = worldServerIn.getBlockState(blockpos);
+-                        if (!iblockstate.isNormalCube()) {
+-                            int j2 = 0;
++                if (limit == 0) {
++                    continue;
++                }
++                int mobcnt = 0; // Spigot
++                // CraftBukkit end
++                if ((!enumcreaturetype.getPeacefulCreature() || spawnPeacefulMobs)
++                    && (enumcreaturetype.getPeacefulCreature() || spawnHostileMobs)
++                        && (!enumcreaturetype.getAnimal() || spawnOnSetTickRate))
++                {
++                    /* CatRoomEF start - spigot replaced to own method. this code has no side effects
++                    int k4 = worldServerIn.countEntities(enumcreaturetype.getCreatureClass());
++                    int l4 = limit * i / MOB_COUNT_DIV; // CraftBukkit - use per-world limits
++                     */ // CatRoomEF end
+ 
+-                            for (int k2 = 0; k2 < 3; k2++) {
+-                                int l2 = k1;
+-                                int i3 = l1;
+-                                int j3 = i2;
+-                                int k3 = 6;
+-                                Biome.SpawnListEntry biome$spawnlistentry = null;
+-                                IEntityLivingData ientitylivingdata = null;
+-                                int l3 = MathHelper.ceil(Math.random() * 4.0);
++                    if ((mobcnt = this.getEntityCount(worldServerIn, enumcreaturetype.getCreatureClass())) <= limit * i / 256) {
++                        java.util.ArrayList<ChunkPos> shuffled = com.google.common.collect.Lists.newArrayList(this.eligibleChunksForSpawning);
++                        java.util.Collections.shuffle(shuffled);
++                        BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
++                        java.util.Iterator<ChunkPos> iterator = this.eligibleChunksForSpawning.iterator();
++                        int moblimit = (limit * i / 256) - mobcnt + 1; // Spigot - up to 1 more than limit
++                        label134:
+ 
+-                                for (int i4 = 0; i4 < l3; i4++) {
+-                                    l2 += worldServerIn.rand.nextInt(6) - worldServerIn.rand.nextInt(6);
+-                                    i3 += worldServerIn.rand.nextInt(1) - worldServerIn.rand.nextInt(1);
+-                                    j3 += worldServerIn.rand.nextInt(6) - worldServerIn.rand.nextInt(6);
+-                                    blockpos$mutableblockpos.setPos(l2, i3, j3);
+-                                    float f = l2 + 0.5F;
+-                                    float f1 = j3 + 0.5F;
+-                                    if (!worldServerIn.isAnyPlayerWithinRangeAt(f, i3, f1, 24.0) && !(blockpos1.distanceSq(f, i3, f1) < 576.0)) {
+-                                        if (biome$spawnlistentry == null) {
+-                                            biome$spawnlistentry = worldServerIn.getSpawnListEntryForTypeAt(enumcreaturetype, blockpos$mutableblockpos);
++                        while(iterator.hasNext() && (moblimit > 0)) { // Spigot - while more allowed
++                            ChunkPos chunkpos1 = iterator.next();
++                            BlockPos blockpos = getRandomChunkPosition(worldServerIn, chunkpos1.x, chunkpos1.z);
++                            int k1 = blockpos.getX();
++                            int l1 = blockpos.getY();
++                            int i2 = blockpos.getZ();
++                            IBlockState iblockstate = worldServerIn.getBlockState(blockpos);
++
++                            if (!iblockstate.isNormalCube()) {
++                                int j2 = 0;
++
++                                for (int k2 = 0; k2 < 3; k2++) {
++                                    int l2 = k1;
++                                    int i3 = l1;
++                                    int j3 = i2;
++                                    int k3 = 6;
++                                    Biome.SpawnListEntry biome$spawnlistentry = null;
++                                    IEntityLivingData ientitylivingdata = null;
++                                    int l3 = MathHelper.ceil(Math.random() * 4.0);
++
++                                    for (int i4 = 0; i4 < l3; i4++) {
++                                        l2 += worldServerIn.rand.nextInt(6) - worldServerIn.rand.nextInt(6);
++                                        i3 += worldServerIn.rand.nextInt(1) - worldServerIn.rand.nextInt(1);
++                                        j3 += worldServerIn.rand.nextInt(6) - worldServerIn.rand.nextInt(6);
++                                        blockpos$mutableblockpos.setPos(l2, i3, j3);
++                                        float f = l2 + 0.5F;
++                                        float f1 = j3 + 0.5F;
++
++                                        if (!worldServerIn.isAnyPlayerWithinRangeAt(f, i3, f1, 24.0) && !(blockpos1.distanceSq(f, i3, f1) < 576.0)) {
+                                             if (biome$spawnlistentry == null) {
+-                                                break;
+-                                            }
+-                                        }
++                                                biome$spawnlistentry = worldServerIn.getSpawnListEntryForTypeAt(enumcreaturetype, blockpos$mutableblockpos);
+ 
+-                                        if (worldServerIn.canCreatureTypeSpawnHere(enumcreaturetype, biome$spawnlistentry, blockpos$mutableblockpos)
+-                                            && canCreatureTypeSpawnAtLocation(
+-                                                EntitySpawnPlacementRegistry.getPlacementForEntity(biome$spawnlistentry.entityClass),
+-                                                worldServerIn,
+-                                                blockpos$mutableblockpos
+-                                            )) {
+-                                            EntityLiving entityliving;
+-                                            try {
+-                                                entityliving = biome$spawnlistentry.entityClass.getConstructor(World.class).newInstance(worldServerIn);
+-                                            } catch (Exception exception) {
+-                                                exception.printStackTrace();
+-                                                return j4;
++                                                if (biome$spawnlistentry == null) {
++                                                    break;
++                                                }
+                                             }
+ 
+-                                            entityliving.setLocationAndAngles(f, i3, f1, worldServerIn.rand.nextFloat() * 360.0F, 0.0F);
+-                                            if (entityliving.getCanSpawnHere() && entityliving.isNotColliding()) {
+-                                                ientitylivingdata = entityliving.onInitialSpawn(
+-                                                    worldServerIn.getDifficultyForLocation(new BlockPos(entityliving)), ientitylivingdata
+-                                                );
+-                                                if (entityliving.isNotColliding()) {
+-                                                    j2++;
+-                                                    worldServerIn.spawnEntity(entityliving);
+-                                                } else {
+-                                                    entityliving.setDead();
++                                            if (worldServerIn.canCreatureTypeSpawnHere(enumcreaturetype, biome$spawnlistentry, blockpos$mutableblockpos)
++                                                && canCreatureTypeSpawnAtLocation(
++                                                        EntitySpawnPlacementRegistry.getPlacementForEntity(biome$spawnlistentry.entityClass), worldServerIn, blockpos$mutableblockpos
++                                                    ))
++                                            {
++                                                EntityLiving entityliving;
++
++                                                try {
++                                                    entityliving = biome$spawnlistentry.newInstance(worldServerIn);
++                                                } catch (Exception exception) {
++                                                    exception.printStackTrace();
++                                                    return j4;
+                                                 }
+ 
+-                                                if (j2 >= entityliving.getMaxSpawnedInChunk()) {
+-                                                    continue label134;
++                                                entityliving.setLocationAndAngles(f, i3, f1, worldServerIn.rand.nextFloat() * 360.0F, 0.0F);
++
++                                                net.minecraftforge.fml.common.eventhandler.Event.Result canSpawn = net.minecraftforge.event.ForgeEventFactory.canEntitySpawn(entityliving, worldServerIn, f, i3, f1, false);
++                                                if (canSpawn == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW || (canSpawn == net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT && (entityliving.getCanSpawnHere() && entityliving.isNotColliding()))) {
++                                                    if (!net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(entityliving, worldServerIn, f, i3, f1))
++                                                    ientitylivingdata = entityliving.onInitialSpawn(worldServerIn.getDifficultyForLocation(new BlockPos(entityliving)), ientitylivingdata);
++
++                                                    if (entityliving.isNotColliding()) {
++                                                        if (worldServerIn.addEntity(entityliving, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL)) {
++                                                            j2++;
++                                                            moblimit--; // Spigot
++                                                        }
++                                                    } else {
++                                                        entityliving.setDead();
++                                                    }
++
++                                                    if (moblimit <= 0 || j2 >= net.minecraftforge.event.ForgeEventFactory.getMaxSpawnPackSize(entityliving)) { // If we're past limit, stop spawn
++                                                        continue label134;
++                                                    }
+                                                 }
+-                                            }
+ 
+-                                            j4 += j2;
++                                                j4 += j2;
++                                            }
+                                         }
+                                     }
+                                 }
+@@ -147,9 +207,9 @@
+                     }
+                 }
+             }
+-        }
+ 
+-        return j4;
++            return j4;
++        }
+     }
+ 
+     private static BlockPos getRandomChunkPosition(World worldIn, int x, int z) {
+@@ -166,31 +226,42 @@
+             return false;
+         } else if (state.canProvidePower()) {
+             return false;
++        } else if (state.getMaterial().isLiquid()) {
++            return false;
+         } else {
+-            return state.getMaterial().isLiquid() ? false : !BlockRailBase.isRailBlock(state);
++            return !BlockRailBase.isRailBlock(state);
+         }
+     }
+ 
+     public static boolean canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType spawnPlacementTypeIn, World worldIn, BlockPos pos) {
+         if (!worldIn.getWorldBorder().contains(pos)) {
+             return false;
++        } else {
++            return spawnPlacementTypeIn.canSpawnAt(worldIn, pos);
+         }
++    }
+ 
+-        IBlockState iblockstate = worldIn.getBlockState(pos);
+-        if (spawnPlacementTypeIn == EntityLiving.SpawnPlacementType.IN_WATER) {
+-            return iblockstate.getMaterial() == Material.WATER
+-                && worldIn.getBlockState(pos.down()).getMaterial() == Material.WATER
+-                && !worldIn.getBlockState(pos.up()).isNormalCube();
+-        }
++    public static boolean canCreatureTypeSpawnBody(EntityLiving.SpawnPlacementType spawnPlacementTypeIn, World worldIn, BlockPos pos) {
++        {
++            IBlockState iblockstate = worldIn.getBlockState(pos);
+ 
+-        BlockPos blockpos = pos.down();
+-        if (!worldIn.getBlockState(blockpos).isTopSolid()) {
+-            return false;
+-        }
++            if (spawnPlacementTypeIn == EntityLiving.SpawnPlacementType.IN_WATER) {
++                return iblockstate.getMaterial() == Material.WATER
++                       && worldIn.getBlockState(pos.down()).getMaterial() == Material.WATER
++                       && !worldIn.getBlockState(pos.up()).isNormalCube();
++            } else {
++                BlockPos blockpos = pos.down();
++                IBlockState state = worldIn.getBlockState(blockpos);
+ 
+-        Block block = worldIn.getBlockState(blockpos).getBlock();
+-        boolean flag = block != Blocks.BEDROCK && block != Blocks.BARRIER;
+-        return flag && isValidEmptySpawnBlock(iblockstate) && isValidEmptySpawnBlock(worldIn.getBlockState(pos.up()));
++                if (!state.getBlock().canCreatureSpawn(state, worldIn, blockpos, spawnPlacementTypeIn)) {
++                    return false;
++                } else {
++                    Block block = worldIn.getBlockState(blockpos).getBlock();
++                    boolean flag = block != Blocks.BEDROCK && block != Blocks.BARRIER;
++                    return flag && isValidEmptySpawnBlock(iblockstate) && isValidEmptySpawnBlock(worldIn.getBlockState(pos.up()));
++                }
++            }
++        }
+     }
+ 
+     /**
+@@ -221,15 +292,19 @@
+                         if (canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType.ON_GROUND, worldIn, blockpos)) {
+                             EntityLiving entityliving;
+                             try {
+-                                entityliving = biome$spawnlistentry.entityClass.getConstructor(World.class).newInstance(worldIn);
++                                entityliving = biome$spawnlistentry.newInstance(worldIn);
+                             } catch (Exception exception) {
+                                 exception.printStackTrace();
+                                 continue;
+                             }
+ 
++                            if (net.minecraftforge.event.ForgeEventFactory.canEntitySpawn(entityliving, worldIn, j + 0.5f, (float) blockpos.getY(), k +0.5f, false) == net.minecraftforge.fml.common.eventhandler.Event.Result.DENY) continue;
+                             entityliving.setLocationAndAngles(j + 0.5F, blockpos.getY(), k + 0.5F, randomIn.nextFloat() * 360.0F, 0.0F);
+-                            worldIn.spawnEntity(entityliving);
++                            // CraftBukkit start - Added a reason for spawning this creature, moved entityliving.onInitialSpawn(ientitylivingdata) up
++                            // worldIn.spawnEntity(entityliving);
+                             ientitylivingdata = entityliving.onInitialSpawn(worldIn.getDifficultyForLocation(new BlockPos(entityliving)), ientitylivingdata);
++                            worldIn.addEntity(entityliving, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN);
++                            // CraftBukkit end
+                             flag = true;
+                         }
+ 

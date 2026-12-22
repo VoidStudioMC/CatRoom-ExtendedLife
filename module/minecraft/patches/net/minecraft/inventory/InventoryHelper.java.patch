@@ -1,0 +1,11 @@
+--- original/net/minecraft/inventory/InventoryHelper.java
++++ modified/net/minecraft/inventory/InventoryHelper.java
+@@ -19,7 +19,7 @@
+     }
+ 
+     private static void dropInventoryItems(World worldIn, double x, double y, double z, IInventory inventory) {
+-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
++        for (int i = 0; i < inventory.getSizeInventory(); ++i) {
+             ItemStack itemstack = inventory.getStackInSlot(i);
+             if (!itemstack.isEmpty()) {
+                 spawnItemStack(worldIn, x, y, z, itemstack);

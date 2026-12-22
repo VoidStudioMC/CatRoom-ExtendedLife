@@ -1,0 +1,45 @@
+--- original/net/minecraft/block/BlockRedstoneLight.java
++++ modified/net/minecraft/block/BlockRedstoneLight.java
+@@ -8,6 +8,7 @@
+ import net.minecraft.item.ItemStack;
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.world.World;
++import org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory;
+ 
+ public class BlockRedstoneLight extends Block {
+     private final boolean isOn;
+@@ -25,8 +26,14 @@
+     public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+         if (!worldIn.isRemote) {
+             if (this.isOn && !worldIn.isBlockPowered(pos)) {
++                if (CraftEventFactory.callRedstoneChange(worldIn, pos.getX(), pos.getY(), pos.getZ(), 15, 0).getNewCurrent() != 0) {
++                    return;
++                }
+                 worldIn.setBlockState(pos, Blocks.REDSTONE_LAMP.getDefaultState(), 2);
+             } else if (!this.isOn && worldIn.isBlockPowered(pos)) {
++                if (CraftEventFactory.callRedstoneChange(worldIn, pos.getX(), pos.getY(), pos.getZ(), 0, 15).getNewCurrent() != 15) {
++                    return;
++                }
+                 worldIn.setBlockState(pos, Blocks.LIT_REDSTONE_LAMP.getDefaultState(), 2);
+             }
+         }
+@@ -39,6 +46,9 @@
+             if (this.isOn && !worldIn.isBlockPowered(pos)) {
+                 worldIn.scheduleUpdate(pos, this, 4);
+             } else if (!this.isOn && worldIn.isBlockPowered(pos)) {
++                if (CraftEventFactory.callRedstoneChange(worldIn, pos.getX(), pos.getY(), pos.getZ(), 0, 15).getNewCurrent() != 15) {
++                    return;
++                }
+                 worldIn.setBlockState(pos, Blocks.LIT_REDSTONE_LAMP.getDefaultState(), 2);
+             }
+         }
+@@ -48,6 +58,9 @@
+     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+         if (!worldIn.isRemote) {
+             if (this.isOn && !worldIn.isBlockPowered(pos)) {
++                if (CraftEventFactory.callRedstoneChange(worldIn, pos.getX(), pos.getY(), pos.getZ(), 15, 0).getNewCurrent() != 0) {
++                    return;
++                }
+                 worldIn.setBlockState(pos, Blocks.REDSTONE_LAMP.getDefaultState(), 2);
+             }
+         }

@@ -1,0 +1,60 @@
+--- original/net/minecraft/block/BlockDoor.java
++++ modified/net/minecraft/block/BlockDoor.java
+@@ -196,7 +196,7 @@
+                 flag1 = true;
+             }
+ 
+-            if (!worldIn.getBlockState(pos.down()).isTopSolid()) {
++            if (!worldIn.getBlockState(pos.down()).isSideSolid(worldIn,  pos.down(), EnumFacing.UP)) {
+                 worldIn.setBlockToAir(pos);
+                 flag1 = true;
+                 if (iblockstate1.getBlock() == this) {
+@@ -209,13 +209,24 @@
+                     this.dropBlockAsItem(worldIn, pos, state, 0);
+                 }
+             } else {
+-                boolean flag = worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(blockpos1);
+-                if (blockIn != this && (flag || blockIn.getDefaultState().canProvidePower()) && flag != iblockstate1.getValue(POWERED)) {
+-                    worldIn.setBlockState(blockpos1, iblockstate1.withProperty(POWERED, flag), 2);
+-                    if (flag != state.getValue(OPEN)) {
+-                        worldIn.setBlockState(pos, state.withProperty(OPEN, flag), 2);
++                org.bukkit.World bworld = worldIn.getWorld();
++                org.bukkit.block.Block bukkitBlock = bworld.getBlockAt(pos.getX(), pos.getY(), pos.getZ());
++                org.bukkit.block.Block blockTop = bworld.getBlockAt(blockpos1.getX(), blockpos1.getY(), blockpos1.getZ());
++                int power = bukkitBlock.getBlockPower();
++                int powerTop = blockTop.getBlockPower();
++                if (powerTop > power) power = powerTop;
++                int oldPower = iblockstate1.getValue(BlockDoor.POWERED) ? 15 : 0;
++                if (oldPower == 0 ^ power == 0) {
++                    org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(bukkitBlock, oldPower, power);
++                    worldIn.getServer().getPluginManager().callEvent(eventRedstone);
++
++                    boolean flag2 = eventRedstone.getNewCurrent() > 0;
++                    worldIn.setBlockState(blockpos1, iblockstate1.withProperty(POWERED, flag2), 2);
++
++                    if (flag2 != state.getValue(OPEN)) {
++                        worldIn.setBlockState(pos, state.withProperty(OPEN, flag2), 2);
+                         worldIn.markBlockRangeForRenderUpdate(pos, pos);
+-                        worldIn.playEvent(null, flag ? this.getOpenSound() : this.getCloseSound(), pos, 0);
++                        worldIn.playEvent(null, flag2 ? this.getOpenSound() : this.getCloseSound(), pos, 0);
+                     }
+                 }
+             }
+@@ -231,11 +242,12 @@
+     /** Checks if this block can be placed exactly at the given position. */
+     @Override
+     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
+-        return pos.getY() >= 255
+-            ? false
+-            : worldIn.getBlockState(pos.down()).isTopSolid()
+-                && super.canPlaceBlockAt(worldIn, pos)
+-                && super.canPlaceBlockAt(worldIn, pos.up());
++        if (pos.getY() >= worldIn.getHeight() - 1) {
++            return false;
++        } else {
++            IBlockState state = worldIn.getBlockState(pos.down());
++            return (state.isTopSolid() || state.getBlockFaceShape(worldIn, pos.down(), EnumFacing.UP) == BlockFaceShape.SOLID) && super.canPlaceBlockAt(worldIn, pos) && super.canPlaceBlockAt(worldIn, pos.up());
++        }
+     }
+ 
+     /** @deprecated call via {@link IBlockState#getMobilityFlag()} whenever possible. Implementing/overriding is fine. */

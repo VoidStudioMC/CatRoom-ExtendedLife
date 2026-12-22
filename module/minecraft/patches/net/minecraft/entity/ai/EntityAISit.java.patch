@@ -1,0 +1,12 @@
+--- original/net/minecraft/entity/ai/EntityAISit.java
++++ modified/net/minecraft/entity/ai/EntityAISit.java
+@@ -17,7 +17,8 @@
+     @Override
+     public boolean shouldExecute() {
+         if (!this.tameable.isTamed()) {
+-            return false;
++            // return false;
++            return this.isSitting && this.tameable.getAttackTarget() == null; // CraftBukkit - Allow sitting for wild animals
+         } else if (this.tameable.isInWater()) {
+             return false;
+         } else if (!this.tameable.onGround) {

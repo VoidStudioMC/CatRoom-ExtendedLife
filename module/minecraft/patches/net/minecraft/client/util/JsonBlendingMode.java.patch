@@ -1,0 +1,14 @@
+--- original/net/minecraft/client/util/JsonBlendingMode.java
++++ modified/net/minecraft/client/util/JsonBlendingMode.java
+@@ -79,8 +79,10 @@
+                 return false;
+             } else if (this.separateBlend != jsonblendingmode.separateBlend) {
+                 return false;
++            } else if (this.srcAlphaFactor != jsonblendingmode.srcAlphaFactor) {
++                return false;
+             } else {
+-                return this.srcAlphaFactor != jsonblendingmode.srcAlphaFactor ? false : this.srcColorFactor == jsonblendingmode.srcColorFactor;
++                return this.srcColorFactor == jsonblendingmode.srcColorFactor;
+             }
+         }
+     }

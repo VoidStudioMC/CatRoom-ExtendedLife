@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/ServerSelectionList.java
++++ modified/net/minecraft/client/gui/ServerSelectionList.java
+@@ -56,7 +56,7 @@
+     public void updateOnlineServers(ServerList p_148195_1_) {
+         this.serverListInternet.clear();
+ 
+-        for (int i = 0; i < p_148195_1_.countServers(); i++) {
++        for (int i = 0; i < p_148195_1_.countServers(); ++i) {
+             this.serverListInternet.add(new ServerListEntryNormal(this.owner, p_148195_1_.getServerData(i)));
+         }
+     }

@@ -1,0 +1,82 @@
+--- original/net/minecraft/entity/EntityAgeable.java
++++ modified/net/minecraft/entity/EntityAgeable.java
+@@ -21,6 +21,29 @@
+     private float ageWidth = -1.0F;
+     private float ageHeight;
+ 
++    public boolean ageLocked;
++
++    // Spigot start
++    @Override
++    public void inactiveTick() {
++        super.inactiveTick();
++        if ( this.world.isRemote || this.ageLocked )
++        { // CraftBukkit
++            this.setScaleForAge( this.isChild() );
++        } else {
++            int i = this.getGrowingAge();
++
++            if ( i < 0 ) {
++                ++i;
++                this.setGrowingAge( i );
++            } else if ( i > 0 ) {
++                --i;
++                this.setGrowingAge( i );
++            }
++        }
++    }
++    // Spigot end
++
+     public EntityAgeable(World worldIn) {
+         super(worldIn);
+     }
+@@ -33,13 +56,13 @@
+         ItemStack itemstack = player.getHeldItem(hand);
+         if (itemstack.getItem() == Items.SPAWN_EGG) {
+             if (!this.world.isRemote) {
+-                Class<? extends Entity> oclass = EntityList.REGISTRY.getObject(ItemMonsterPlacer.getNamedIdFrom(itemstack));
++                Class<? extends Entity> oclass = EntityList.getClass(ItemMonsterPlacer.getNamedIdFrom(itemstack));
+                 if (oclass != null && this.getClass() == oclass) {
+                     EntityAgeable entityageable = this.createChild(this);
+                     if (entityageable != null) {
+                         entityageable.setGrowingAge(-24000);
+                         entityageable.setLocationAndAngles(this.posX, this.posY, this.posZ, 0.0F, 0.0F);
+-                        this.world.spawnEntity(entityageable);
++                        this.world.addEntity(entityageable, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG);
+                         if (itemstack.hasDisplayName()) {
+                             entityageable.setCustomNameTag(itemstack.getDisplayName());
+                         }
+@@ -63,7 +86,7 @@
+             return false;
+         }
+ 
+-        Class<? extends Entity> oclass = EntityList.REGISTRY.getObject(ItemMonsterPlacer.getNamedIdFrom(stack));
++        Class<? extends Entity> oclass = EntityList.getClass(ItemMonsterPlacer.getNamedIdFrom(stack));
+         return oclass != null && entityClass == oclass;
+     }
+ 
+@@ -131,6 +154,7 @@
+         super.writeEntityToNBT(compound);
+         compound.setInteger("Age", this.getGrowingAge());
+         compound.setInteger("ForcedAge", this.forcedAge);
++        compound.setBoolean("AgeLocked", this.ageLocked);
+     }
+ 
+     /** (abstract) Protected helper method to read subclass entity data from NBT. */
+@@ -139,6 +163,7 @@
+         super.readEntityFromNBT(compound);
+         this.setGrowingAge(compound.getInteger("Age"));
+         this.forcedAge = compound.getInteger("ForcedAge");
++        this.ageLocked = compound.getBoolean("AgeLocked");
+     }
+ 
+     @Override
+@@ -154,7 +179,7 @@
+     @Override
+     public void onLivingUpdate() {
+         super.onLivingUpdate();
+-        if (this.world.isRemote) {
++        if (this.world.isRemote || ageLocked) {
+             if (this.forcedAgeTimer > 0) {
+                 if (this.forcedAgeTimer % 4 == 0) {
+                     this.world

@@ -1,0 +1,16 @@
+--- original/net/minecraft/entity/ai/EntityAIOcelotAttack.java
++++ modified/net/minecraft/entity/ai/EntityAIOcelotAttack.java
+@@ -33,10 +33,10 @@
+     public boolean shouldContinueExecuting() {
+         if (!this.target.isEntityAlive()) {
+             return false;
++        } else if (this.entity.getDistanceSq(this.target) > 225.0) {
++            return false;
+         } else {
+-            return this.entity.getDistanceSq(this.target) > 225.0
+-                ? false
+-                : !this.entity.getNavigator().noPath() || this.shouldExecute();
++            return !this.entity.getNavigator().noPath() || this.shouldExecute();
+         }
+     }
+ 

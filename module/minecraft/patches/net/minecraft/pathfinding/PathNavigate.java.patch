@@ -1,0 +1,110 @@
+--- original/net/minecraft/pathfinding/PathNavigate.java
++++ modified/net/minecraft/pathfinding/PathNavigate.java
+@@ -8,6 +8,7 @@
+ import net.minecraft.entity.SharedMonsterAttributes;
+ import net.minecraft.entity.ai.attributes.IAttributeInstance;
+ import net.minecraft.init.Blocks;
++import net.minecraft.server.MinecraftServer;
+ import net.minecraft.util.math.AxisAlignedBB;
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.util.math.MathHelper;
+@@ -23,14 +24,14 @@
+     protected Path currentPath;
+     protected double speed;
+     /** The number of blocks (extra) +/- in each axis that get pulled out as cache for the pathfinder's search space */
+-    private final IAttributeInstance pathSearchRange;
++    public final IAttributeInstance pathSearchRange;
+     /** Time, in number of ticks, following the current path */
+     protected int totalTicks;
+     /** The time when the last position check was done (to detect successful movement) */
+     private int ticksAtLastPos;
+     /** Coordinates of the entity's position last time a check was done (part of monitoring getting 'stuck') */
+-    private Vec3d lastPosCheck = Vec3d.ZERO;
+-    private Vec3d timeoutCachedNode = Vec3d.ZERO;
++    public Vec3d lastPosCheck = Vec3d.ZERO; // CatServer - private -> public
++    public Vec3d timeoutCachedNode = Vec3d.ZERO; // CatServer - private -> public
+     private long timeoutTimer;
+     private long lastTimeoutCheck;
+     private double timeoutLimit;
+@@ -136,9 +137,27 @@
+ 
+     /** Try to find and set a path to EntityLiving. Returns true if successful. Args : entity, speed */
+     public boolean tryMoveToEntityLiving(Entity entityIn, double speedIn) {
++        // Paper start - Pathfinding optimizations
++        if (this.pathfindFailures > 10 && this.currentPath == null && MinecraftServer.currentTick < this.lastFailure + 40) {
++            return false;
++        }
++
+         Path path = this.getPathToEntityLiving(entityIn);
+-        return path != null && this.setPath(path, speedIn);
++
++        if (path != null && this.setPath(path, speedIn)) {
++            this.lastFailure = 0;
++            this.pathfindFailures = 0;
++            return true;
++        } else {
++            this.pathfindFailures++;
++            this.lastFailure = MinecraftServer.currentTick;
++            return false;
++        }
++
+     }
++    private int lastFailure = 0;
++    private int pathfindFailures = 0;
++    // Paper end
+ 
+     /** Sets a new path. If it's diferent from the old path. Checks to adjust path for sun avoiding, and stores start coords. Args : path, speed */
+     public boolean setPath(@Nullable Path pathentityIn, double speedIn) {
+@@ -170,7 +189,7 @@
+     }
+ 
+     public void onUpdateNavigation() {
+-        this.totalTicks++;
++        ++this.totalTicks;
+         if (this.tryUpdatePath) {
+             this.updatePath();
+         }
+@@ -207,7 +226,7 @@
+         Vec3d vec3d = this.getEntityPosition();
+         int i = this.currentPath.getCurrentPathLength();
+ 
+-        for (int j = this.currentPath.getCurrentPathIndex(); j < this.currentPath.getCurrentPathLength(); j++) {
++        for (int j = this.currentPath.getCurrentPathIndex(); j < this.currentPath.getCurrentPathLength(); ++j) {
+             if (this.currentPath.getPathPointFromIndex(j).y != Math.floor(vec3d.y)) {
+                 i = j;
+                 break;
+@@ -228,7 +247,7 @@
+         int l = MathHelper.ceil(this.entity.height);
+         int i1 = k;
+ 
+-        for (int j1 = i - 1; j1 >= this.currentPath.getCurrentPathIndex(); j1--) {
++        for (int j1 = i - 1; j1 >= this.currentPath.getCurrentPathIndex(); --j1) {
+             if (this.isDirectPathBetweenPoints(vec3d, this.currentPath.getVectorFromIndex(this.entity, j1), k, l, i1)) {
+                 this.currentPath.setCurrentPathIndex(j1);
+                 break;
+@@ -252,7 +271,7 @@
+         if (this.currentPath != null && !this.currentPath.isFinished()) {
+             Vec3d vec3d = this.currentPath.getCurrentPos();
+             if (vec3d.equals(this.timeoutCachedNode)) {
+-                this.timeoutTimer = this.timeoutTimer + (System.currentTimeMillis() - this.lastTimeoutCheck);
++                this.timeoutTimer += System.currentTimeMillis() - this.lastTimeoutCheck;
+             } else {
+                 this.timeoutCachedNode = vec3d;
+                 double d0 = positionVec3.distanceTo(this.timeoutCachedNode);
+@@ -277,6 +296,7 @@
+ 
+     /** sets active PathEntity to null */
+     public void clearPath() {
++        this.pathfindFailures = 0; this.lastFailure = 0; // Paper - Pathfinding optimizations
+         this.currentPath = null;
+     }
+ 
+@@ -293,7 +313,7 @@
+     /** Trims path data from the end to the first sun covered block */
+     protected void removeSunnyPath() {
+         if (this.currentPath != null) {
+-            for (int i = 0; i < this.currentPath.getCurrentPathLength(); i++) {
++            for (int i = 0; i < this.currentPath.getCurrentPathLength(); ++i) {
+                 PathPoint pathpoint = this.currentPath.getPathPointFromIndex(i);
+                 PathPoint pathpoint1 = i + 1 < this.currentPath.getCurrentPathLength() ? this.currentPath.getPathPointFromIndex(i + 1) : null;
+                 IBlockState iblockstate = this.world

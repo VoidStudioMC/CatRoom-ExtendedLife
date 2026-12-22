@@ -1,0 +1,11 @@
+--- original/net/minecraft/item/ItemWritableBook.java
++++ modified/net/minecraft/item/ItemWritableBook.java
+@@ -35,7 +35,7 @@
+ 
+         NBTTagList nbttaglist = nbt.getTagList("pages", 8);
+ 
+-        for (int i = 0; i < nbttaglist.tagCount(); i++) {
++        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+             String s = nbttaglist.getStringTagAt(i);
+             if (s.length() > 32767) {
+                 return false;

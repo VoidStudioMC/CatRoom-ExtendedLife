@@ -1,0 +1,294 @@
+--- original/net/minecraft/network/NetworkManager.java
++++ modified/net/minecraft/network/NetworkManager.java
+@@ -37,6 +37,7 @@
+ import net.minecraft.util.LazyLoadBase;
+ import net.minecraft.util.text.ITextComponent;
+ import net.minecraft.util.text.TextComponentTranslation;
++import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ import org.apache.commons.lang3.ArrayUtils;
+@@ -50,30 +51,34 @@
+     private static final Logger LOGGER = LogManager.getLogger();
+     public static final Marker NETWORK_MARKER = MarkerManager.getMarker("NETWORK");
+     public static final Marker NETWORK_PACKETS_MARKER = MarkerManager.getMarker("NETWORK_PACKETS", NETWORK_MARKER);
+-    public static final AttributeKey<EnumConnectionState> PROTOCOL_ATTRIBUTE_KEY = AttributeKey.valueOf("protocol");
++    public static final AttributeKey<EnumConnectionState> PROTOCOL_ATTRIBUTE_KEY = AttributeKey.<EnumConnectionState>valueOf("protocol");
+     public static final LazyLoadBase<NioEventLoopGroup> CLIENT_NIO_EVENTLOOP = new LazyLoadBase<NioEventLoopGroup>() {
+         protected NioEventLoopGroup load() {
+-            return new NioEventLoopGroup(0, new ThreadFactoryBuilder().setNameFormat("Netty Client IO #%d").setDaemon(true).build());
++            return new NioEventLoopGroup(0, (new ThreadFactoryBuilder()).setNameFormat("Netty Client IO #%d").setDaemon(true).build());
+         }
+     };
+     public static final LazyLoadBase<EpollEventLoopGroup> CLIENT_EPOLL_EVENTLOOP = new LazyLoadBase<EpollEventLoopGroup>() {
+         protected EpollEventLoopGroup load() {
+-            return new EpollEventLoopGroup(0, new ThreadFactoryBuilder().setNameFormat("Netty Epoll Client IO #%d").setDaemon(true).build());
++            return new EpollEventLoopGroup(0, (new ThreadFactoryBuilder()).setNameFormat("Netty Epoll Client IO #%d").setDaemon(true).build());
+         }
+     };
+     public static final LazyLoadBase<LocalEventLoopGroup> CLIENT_LOCAL_EVENTLOOP = new LazyLoadBase<LocalEventLoopGroup>() {
+         protected LocalEventLoopGroup load() {
+-            return new LocalEventLoopGroup(0, new ThreadFactoryBuilder().setNameFormat("Netty Local Client IO #%d").setDaemon(true).build());
++            return new LocalEventLoopGroup(0, (new ThreadFactoryBuilder()).setNameFormat("Netty Local Client IO #%d").setDaemon(true).build());
+         }
+     };
+     private final EnumPacketDirection direction;
+     /** The queue for packets that require transmission */
+-    private final Queue<NetworkManager.InboundHandlerTuplePacketListener> outboundPacketsQueue = Queues.newConcurrentLinkedQueue();
++    private final Queue<NetworkManager.InboundHandlerTuplePacketListener> outboundPacketsQueue = Queues.<NetworkManager.InboundHandlerTuplePacketListener>newConcurrentLinkedQueue();
+     private final ReentrantReadWriteLock readWriteLock = new ReentrantReadWriteLock();
+     /** The active channel */
+-    private Channel channel;
+-    /** The address of the remote party */
+-    private SocketAddress socketAddress;
++    public Channel channel; // CatServer - private -> public
++    // Spigot Start // PAIL
++    public SocketAddress socketAddress;
++    public java.util.UUID spoofedUUID;
++    public com.mojang.authlib.properties.Property[] spoofedProfile;
++    // Spigot End
++    public boolean preparing = true; // Spigot
+     /** The INetHandler instance responsible for processing received packets */
+     private INetHandler packetListener;
+     /** A String indicating why the network has shutdown. */
+@@ -85,11 +90,15 @@
+         this.direction = packetDirection;
+     }
+ 
+-    @Override
++    public EnumPacketDirection getDirection() {
++        return this.direction;
++    }
++
+     public void channelActive(ChannelHandlerContext p_channelActive_1_) throws Exception {
+         super.channelActive(p_channelActive_1_);
+         this.channel = p_channelActive_1_.channel();
+         this.socketAddress = this.channel.remoteAddress();
++        this.preparing = false; // Spigot
+ 
+         try {
+             this.setConnectionState(EnumConnectionState.HANDSHAKING);
+@@ -105,18 +114,16 @@
+         LOGGER.debug("Enabled auto read");
+     }
+ 
+-    @Override
+     public void channelInactive(ChannelHandlerContext p_channelInactive_1_) throws Exception {
+-        this.closeChannel(new TextComponentTranslation("disconnect.endOfStream"));
++        this.closeChannel(new TextComponentTranslation("disconnect.endOfStream", new Object[0]));
+     }
+ 
+-    @Override
+     public void exceptionCaught(ChannelHandlerContext p_exceptionCaught_1_, Throwable p_exceptionCaught_2_) throws Exception {
+         TextComponentTranslation textcomponenttranslation;
+         if (p_exceptionCaught_2_ instanceof TimeoutException) {
+-            textcomponenttranslation = new TextComponentTranslation("disconnect.timeout");
++            textcomponenttranslation = new TextComponentTranslation("disconnect.timeout", new Object[0]);
+         } else {
+-            textcomponenttranslation = new TextComponentTranslation("disconnect.genericReason", "Internal Exception: " + p_exceptionCaught_2_);
++            textcomponenttranslation = new TextComponentTranslation("disconnect.genericReason", new Object[] {"Internal Exception: " + p_exceptionCaught_2_});
+         }
+ 
+         LOGGER.debug(textcomponenttranslation.getUnformattedText(), p_exceptionCaught_2_);
+@@ -126,9 +133,9 @@
+     protected void channelRead0(ChannelHandlerContext p_channelRead0_1_, Packet<?> p_channelRead0_2_) throws Exception {
+         if (this.channel.isOpen()) {
+             try {
+-                Packet packet = p_channelRead0_2_;
+-                packet.processPacket(this.packetListener);
+-            } catch (ThreadQuickExitException threadquickexitexception) {
++                ((Packet<INetHandler>)p_channelRead0_2_).processPacket(this.packetListener);
++            } catch (ThreadQuickExitException var4) {
++                ;
+             }
+         }
+     }
+@@ -143,31 +150,27 @@
+     public void sendPacket(Packet<?> packetIn) {
+         if (this.isChannelOpen()) {
+             this.flushOutboundQueue();
+-            this.dispatchPacket(packetIn, null);
++            this.dispatchPacket(packetIn, (GenericFutureListener[])null);
+         } else {
+             this.readWriteLock.writeLock().lock();
+ 
+             try {
+-                this.outboundPacketsQueue.add(new NetworkManager.InboundHandlerTuplePacketListener(packetIn));
++                this.outboundPacketsQueue.add(new NetworkManager.InboundHandlerTuplePacketListener(packetIn, new GenericFutureListener[0]));
+             } finally {
+                 this.readWriteLock.writeLock().unlock();
+             }
+         }
+     }
+ 
+-    public void sendPacket(
+-        Packet<?> packetIn,
+-        GenericFutureListener<? extends Future<? super Void>> listener,
+-        GenericFutureListener<? extends Future<? super Void>>... listeners
+-    ) {
++    public void sendPacket(Packet<?> packetIn, GenericFutureListener <? extends Future <? super Void >> listener, GenericFutureListener <? extends Future <? super Void >> ... listeners) {
+         if (this.isChannelOpen()) {
+             this.flushOutboundQueue();
+-            this.dispatchPacket(packetIn, ArrayUtils.add(listeners, 0, listener));
++            this.dispatchPacket(packetIn, (GenericFutureListener[])ArrayUtils.add(listeners, 0, listener));
+         } else {
+             this.readWriteLock.writeLock().lock();
+ 
+             try {
+-                this.outboundPacketsQueue.add(new NetworkManager.InboundHandlerTuplePacketListener(packetIn, ArrayUtils.add(listeners, 0, listener)));
++                this.outboundPacketsQueue.add(new NetworkManager.InboundHandlerTuplePacketListener(packetIn, (GenericFutureListener[])ArrayUtils.add(listeners, 0, listener)));
+             } finally {
+                 this.readWriteLock.writeLock().unlock();
+             }
+@@ -178,13 +181,14 @@
+     private void dispatchPacket(final Packet<?> inPacket, @Nullable final GenericFutureListener<? extends Future<? super Void>>[] futureListeners) {
+         final EnumConnectionState enumconnectionstate = EnumConnectionState.getFromPacket(inPacket);
+         final EnumConnectionState enumconnectionstate1 = this.channel.attr(PROTOCOL_ATTRIBUTE_KEY).get();
+-        if (enumconnectionstate1 != enumconnectionstate) {
++
++        if (enumconnectionstate1 != enumconnectionstate && !( inPacket instanceof FMLProxyPacket)) {
+             LOGGER.debug("Disabled auto read");
+             this.channel.config().setAutoRead(false);
+         }
+ 
+         if (this.channel.eventLoop().inEventLoop()) {
+-            if (enumconnectionstate != enumconnectionstate1) {
++            if (enumconnectionstate != enumconnectionstate1 && !( inPacket instanceof FMLProxyPacket)) {
+                 this.setConnectionState(enumconnectionstate);
+             }
+ 
+@@ -196,9 +200,8 @@
+             channelfuture.addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
+         } else {
+             this.channel.eventLoop().execute(new Runnable() {
+-                @Override
+                 public void run() {
+-                    if (enumconnectionstate != enumconnectionstate1) {
++                    if (enumconnectionstate != enumconnectionstate1  && !( inPacket instanceof FMLProxyPacket)) {
+                         NetworkManager.this.setConnectionState(enumconnectionstate);
+                     }
+ 
+@@ -221,9 +224,7 @@
+             try {
+                 while (!this.outboundPacketsQueue.isEmpty()) {
+                     NetworkManager.InboundHandlerTuplePacketListener networkmanager$inboundhandlertuplepacketlistener = this.outboundPacketsQueue.poll();
+-                    this.dispatchPacket(
+-                        networkmanager$inboundhandlertuplepacketlistener.packet, networkmanager$inboundhandlertuplepacketlistener.futureListeners
+-                    );
++                    this.dispatchPacket(networkmanager$inboundhandlertuplepacketlistener.packet, networkmanager$inboundhandlertuplepacketlistener.futureListeners);
+                 }
+             } finally {
+                 this.readWriteLock.readLock().unlock();
+@@ -250,8 +251,11 @@
+ 
+     /** Closes the channel, the parameter can be used for an exit message (not certain how it gets sent) */
+     public void closeChannel(ITextComponent message) {
++        this.preparing = false; // Spigot
+         if (this.channel.isOpen()) {
+-            this.channel.close().awaitUninterruptibly();
++            // We can't wait as this may be called from an event loop.
++            // this.channel.close().awaitUninterruptibly();
++            this.channel.close();
+             this.terminationReason = message;
+         }
+     }
+@@ -264,6 +268,7 @@
+     /** Create a new NetworkManager from the server host and connect it to the server */
+     @SideOnly(Side.CLIENT)
+     public static NetworkManager createNetworkManagerAndConnect(InetAddress address, int serverPort, boolean useNativeTransport) {
++        if (address instanceof java.net.Inet6Address) System.setProperty("java.net.preferIPv4Stack", "false");
+         final NetworkManager networkmanager = new NetworkManager(EnumPacketDirection.CLIENTBOUND);
+         Class<? extends SocketChannel> oclass;
+         LazyLoadBase<? extends EventLoopGroup> lazyloadbase;
+@@ -275,30 +280,17 @@
+             lazyloadbase = CLIENT_NIO_EVENTLOOP;
+         }
+ 
+-        new Bootstrap()
+-            .group(lazyloadbase.getValue())
+-            .handler(
+-                new ChannelInitializer<Channel>() {
+-                    @Override
++        ((Bootstrap)((Bootstrap)((Bootstrap)(new Bootstrap()).group(lazyloadbase.getValue())).handler(new ChannelInitializer<Channel>() {
+                     protected void initChannel(Channel p_initChannel_1_) throws Exception {
+                         try {
+-                            p_initChannel_1_.config().setOption(ChannelOption.TCP_NODELAY, true);
+-                        } catch (ChannelException channelexception) {
+-                        }
+-
+-                        p_initChannel_1_.pipeline()
+-                            .addLast("timeout", new ReadTimeoutHandler(30))
+-                            .addLast("splitter", new NettyVarint21FrameDecoder())
+-                            .addLast("decoder", new NettyPacketDecoder(EnumPacketDirection.CLIENTBOUND))
+-                            .addLast("prepender", new NettyVarint21FrameEncoder())
+-                            .addLast("encoder", new NettyPacketEncoder(EnumPacketDirection.SERVERBOUND))
+-                            .addLast("packet_handler", networkmanager);
+-                    }
++                    p_initChannel_1_.config().setOption(ChannelOption.TCP_NODELAY, Boolean.valueOf(true));
++                } catch (ChannelException var3) {
++                    ;
+                 }
+-            )
+-            .channel(oclass)
+-            .connect(address, serverPort)
+-            .syncUninterruptibly();
++
++                p_initChannel_1_.pipeline().addLast("timeout", new ReadTimeoutHandler(30)).addLast("splitter", new NettyVarint21FrameDecoder()).addLast("decoder", new NettyPacketDecoder(EnumPacketDirection.CLIENTBOUND)).addLast("prepender", new NettyVarint21FrameEncoder()).addLast("encoder", new NettyPacketEncoder(EnumPacketDirection.SERVERBOUND)).addLast("packet_handler", networkmanager);
++            }
++        })).channel(oclass)).connect(address, serverPort).syncUninterruptibly();
+         return networkmanager;
+     }
+ 
+@@ -306,12 +298,11 @@
+     @SideOnly(Side.CLIENT)
+     public static NetworkManager provideLocalClient(SocketAddress address) {
+         final NetworkManager networkmanager = new NetworkManager(EnumPacketDirection.CLIENTBOUND);
+-        new Bootstrap().group(CLIENT_LOCAL_EVENTLOOP.getValue()).handler(new ChannelInitializer<Channel>() {
+-            @Override
++        ((Bootstrap)((Bootstrap)((Bootstrap)(new Bootstrap()).group(CLIENT_LOCAL_EVENTLOOP.getValue())).handler(new ChannelInitializer<Channel>() {
+             protected void initChannel(Channel p_initChannel_1_) throws Exception {
+                 p_initChannel_1_.pipeline().addLast("packet_handler", networkmanager);
+             }
+-        }).channel(LocalChannel.class).connect(address).syncUninterruptibly();
++        })).channel(LocalChannel.class)).connect(address).syncUninterruptibly();
+         return networkmanager;
+     }
+ 
+@@ -356,7 +347,7 @@
+             if (this.channel.pipeline().get("decompress") instanceof NettyCompressionDecoder) {
+                 ((NettyCompressionDecoder)this.channel.pipeline().get("decompress")).setCompressionThreshold(threshold);
+             } else {
+-                this.channel.pipeline().addBefore("decoder", "decompress", new NettyCompressionDecoder(threshold));
++                this.channel.pipeline().addAfter("splitter", "decompress", new NettyCompressionDecoder(threshold)); // CatServer
+             }
+ 
+             if (this.channel.pipeline().get("compress") instanceof NettyCompressionEncoder) {
+@@ -384,12 +375,16 @@
+                 if (this.getExitMessage() != null) {
+                     this.getNetHandler().onDisconnect(this.getExitMessage());
+                 } else if (this.getNetHandler() != null) {
+-                    this.getNetHandler().onDisconnect(new TextComponentTranslation("multiplayer.disconnect.generic"));
++                    this.getNetHandler().onDisconnect(new TextComponentTranslation("multiplayer.disconnect.generic", new Object[0]));
+                 }
+             }
+         }
+     }
+ 
++    public Channel channel() {
++        return channel;
++    }
++
+     static class InboundHandlerTuplePacketListener {
+         private final Packet<?> packet;
+         private final GenericFutureListener<? extends Future<? super Void>>[] futureListeners;
+@@ -399,4 +394,10 @@
+             this.futureListeners = inFutureListeners;
+         }
+     }
++    // Spigot Start
++    public SocketAddress getRawAddress() {
++        return this.channel.remoteAddress();
++    }
++// Spigot End
++
+ }

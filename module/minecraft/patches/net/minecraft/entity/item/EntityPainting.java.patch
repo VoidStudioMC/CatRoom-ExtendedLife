@@ -1,0 +1,10 @@
+--- original/net/minecraft/entity/item/EntityPainting.java
++++ modified/net/minecraft/entity/item/EntityPainting.java
+@@ -22,6 +22,7 @@
+ 
+     public EntityPainting(World worldIn) {
+         super(worldIn);
++        this.art = EnumArt.values()[this.rand.nextInt(EnumArt.values().length)]; // CraftBukkit - generate a non-null painting
+     }
+ 
+     public EntityPainting(World worldIn, BlockPos pos, EnumFacing facing) {

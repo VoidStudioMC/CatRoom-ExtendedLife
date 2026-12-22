@@ -1,0 +1,16 @@
+--- original/net/minecraft/entity/ai/EntityAIVillagerInteract.java
++++ modified/net/minecraft/entity/ai/EntityAIVillagerInteract.java
+@@ -34,11 +34,11 @@
+     public void updateTask() {
+         super.updateTask();
+         if (this.interactionDelay > 0) {
+-            this.interactionDelay--;
++            --this.interactionDelay;
+             if (this.interactionDelay == 0) {
+                 InventoryBasic inventorybasic = this.villager.getVillagerInventory();
+ 
+-                for (int i = 0; i < inventorybasic.getSizeInventory(); i++) {
++                for (int i = 0; i < inventorybasic.getSizeInventory(); ++i) {
+                     ItemStack itemstack = inventorybasic.getStackInSlot(i);
+                     ItemStack itemstack1 = ItemStack.EMPTY;
+                     if (!itemstack.isEmpty()) {

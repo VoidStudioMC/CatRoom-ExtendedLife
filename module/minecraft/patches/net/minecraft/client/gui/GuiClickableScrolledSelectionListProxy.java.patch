@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiClickableScrolledSelectionListProxy.java
++++ modified/net/minecraft/client/gui/GuiClickableScrolledSelectionListProxy.java
+@@ -85,7 +85,7 @@
+     protected void drawSelectionBox(int insideLeft, int insideTop, int mouseXIn, int mouseYIn, float partialTicks) {
+         int i = this.getSize();
+ 
+-        for (int j = 0; j < i; j++) {
++        for (int j = 0; j < i; ++j) {
+             int k = insideTop + j * this.slotHeight + this.headerPadding;
+             int l = this.slotHeight - 4;
+             if (k > this.bottom || k + l < this.top) {

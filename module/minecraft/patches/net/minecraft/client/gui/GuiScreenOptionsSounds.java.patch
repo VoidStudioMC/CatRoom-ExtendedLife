@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/GuiScreenOptionsSounds.java
++++ modified/net/minecraft/client/gui/GuiScreenOptionsSounds.java
+@@ -56,7 +56,7 @@
+                             false
+                         )
+                     );
+-                i++;
++                ++i;
+             }
+         }
+ 

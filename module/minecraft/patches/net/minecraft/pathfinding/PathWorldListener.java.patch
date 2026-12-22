@@ -1,0 +1,11 @@
+--- original/net/minecraft/pathfinding/PathWorldListener.java
++++ modified/net/minecraft/pathfinding/PathWorldListener.java
+@@ -22,7 +22,7 @@
+         if (this.didBlockChange(worldIn, pos, oldState, newState)) {
+             int i = 0;
+ 
+-            for (int j = this.navigations.size(); i < j; i++) {
++            for (int j = this.navigations.size(); i < j; ++i) {
+                 PathNavigate pathnavigate = this.navigations.get(i);
+                 if (pathnavigate != null && !pathnavigate.canUpdatePathOnTimeout()) {
+                     Path path = pathnavigate.getPath();

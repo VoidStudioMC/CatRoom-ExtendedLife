@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/projectile/EntitySpectralArrow.java
++++ modified/net/minecraft/entity/projectile/EntitySpectralArrow.java
+@@ -11,7 +11,7 @@
+ import net.minecraft.world.World;
+ 
+ public class EntitySpectralArrow extends EntityArrow {
+-    private int duration = 200;
++    public int duration = 200;
+ 
+     public EntitySpectralArrow(World worldIn) {
+         super(worldIn);

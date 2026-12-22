@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAIFleeSun.java
++++ modified/net/minecraft/entity/ai/EntityAIFleeSun.java
+@@ -73,7 +73,7 @@
+         Random random = this.creature.getRNG();
+         BlockPos blockpos = new BlockPos(this.creature.posX, this.creature.getEntityBoundingBox().minY, this.creature.posZ);
+ 
+-        for (int i = 0; i < 10; i++) {
++        for (int i = 0; i < 10; ++i) {
+             BlockPos blockpos1 = blockpos.add(random.nextInt(20) - 10, random.nextInt(6) - 3, random.nextInt(20) - 10);
+             if (!this.world.canSeeSky(blockpos1) && this.creature.getBlockPathWeight(blockpos1) < 0.0F) {
+                 return new Vec3d(blockpos1.getX(), blockpos1.getY(), blockpos1.getZ());

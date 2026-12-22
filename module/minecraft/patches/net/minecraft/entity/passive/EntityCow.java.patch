@@ -1,0 +1,35 @@
+--- original/net/minecraft/entity/passive/EntityCow.java
++++ modified/net/minecraft/entity/passive/EntityCow.java
+@@ -25,6 +25,8 @@
+ import net.minecraft.util.math.BlockPos;
+ import net.minecraft.world.World;
+ import net.minecraft.world.storage.loot.LootTableList;
++import org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory;
++import org.bukkit.craftbukkit.v1_12_R1.inventory.CraftItemStack;
+ 
+ public class EntityCow extends EntityAnimal {
+     public EntityCow(World worldIn) {
+@@ -91,12 +93,20 @@
+     public boolean processInteract(EntityPlayer player, EnumHand hand) {
+         ItemStack itemstack = player.getHeldItem(hand);
+         if (itemstack.getItem() == Items.BUCKET && !player.capabilities.isCreativeMode && !this.isChild()) {
++            org.bukkit.Location loc = this.getBukkitEntity().getLocation();
++            org.bukkit.event.player.PlayerBucketFillEvent event = CraftEventFactory.callPlayerBucketFillEvent(player, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), null, itemstack, Items.MILK_BUCKET);
++
++            if (event.isCancelled()) {
++                return false;
++            }
++            ItemStack result = CraftItemStack.asNMSCopy(event.getItemStack());
++
+             player.playSound(SoundEvents.ENTITY_COW_MILK, 1.0F, 1.0F);
+             itemstack.shrink(1);
+             if (itemstack.isEmpty()) {
+-                player.setHeldItem(hand, new ItemStack(Items.MILK_BUCKET));
+-            } else if (!player.inventory.addItemStackToInventory(new ItemStack(Items.MILK_BUCKET))) {
+-                player.dropItem(new ItemStack(Items.MILK_BUCKET), false);
++                player.setHeldItem(hand, result);
++            } else if (!player.inventory.addItemStackToInventory(result)) {
++                player.dropItem(result, false);
+             }
+ 
+             return true;

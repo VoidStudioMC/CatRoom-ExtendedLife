@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/tutorial/OpenInventoryStep.java
++++ modified/net/minecraft/client/tutorial/OpenInventoryStep.java
+@@ -23,7 +23,7 @@
+ 
+     @Override
+     public void update() {
+-        this.timeWaiting++;
++        ++this.timeWaiting;
+         if (this.tutorial.getGameType() != GameType.SURVIVAL) {
+             this.tutorial.setStep(TutorialSteps.NONE);
+         } else {

@@ -1,0 +1,18 @@
+--- original/net/minecraft/enchantment/EnchantmentProtection.java
++++ modified/net/minecraft/enchantment/EnchantmentProtection.java
+@@ -65,9 +65,12 @@
+     public boolean canApplyTogether(Enchantment ench) {
+         if (ench instanceof EnchantmentProtection) {
+             EnchantmentProtection enchantmentprotection = (EnchantmentProtection)ench;
+-            return this.protectionType == enchantmentprotection.protectionType
+-                ? false
+-                : this.protectionType == EnchantmentProtection.Type.FALL || enchantmentprotection.protectionType == EnchantmentProtection.Type.FALL;
++
++            if (this.protectionType == enchantmentprotection.protectionType) {
++                return false;
++            } else {
++                return this.protectionType == EnchantmentProtection.Type.FALL || enchantmentprotection.protectionType == EnchantmentProtection.Type.FALL;
++            }
+         } else {
+             return super.canApplyTogether(ench);
+         }

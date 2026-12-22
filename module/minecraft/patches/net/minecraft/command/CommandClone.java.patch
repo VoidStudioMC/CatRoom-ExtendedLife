@@ -1,0 +1,24 @@
+--- original/net/minecraft/command/CommandClone.java
++++ modified/net/minecraft/command/CommandClone.java
+@@ -99,9 +99,9 @@
+                     structureboundingbox1.minZ - structureboundingbox.minZ
+                 );
+ 
+-                for (int j = structureboundingbox.minZ; j <= structureboundingbox.maxZ; j++) {
+-                    for (int k = structureboundingbox.minY; k <= structureboundingbox.maxY; k++) {
+-                        for (int l = structureboundingbox.minX; l <= structureboundingbox.maxX; l++) {
++                for (int j = structureboundingbox.minZ; j <= structureboundingbox.maxZ; ++j) {
++                    for (int k = structureboundingbox.minY; k <= structureboundingbox.maxY; ++k) {
++                        for (int l = structureboundingbox.minX; l <= structureboundingbox.maxX; ++l) {
+                             BlockPos blockpos4 = new BlockPos(l, k, j);
+                             BlockPos blockpos5 = blockpos4.add(blockpos3);
+                             IBlockState iblockstate = world.getBlockState(blockpos4);
+@@ -158,7 +158,7 @@
+ 
+                 for (CommandClone.StaticCloneData commandclone$staticclonedata1 : list3) {
+                     if (world.setBlockState(commandclone$staticclonedata1.pos, commandclone$staticclonedata1.blockState, 2)) {
+-                        i++;
++                        ++i;
+                     }
+                 }
+ 

@@ -1,0 +1,1159 @@
+--- original/net/minecraft/entity/player/EntityPlayer.java
++++ modified/net/minecraft/entity/player/EntityPlayer.java
+@@ -93,8 +93,13 @@
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+-public abstract class EntityPlayer extends EntityLivingBase {
+-    /** The absorption data parameter */
++public abstract class EntityPlayer extends EntityLivingBase implements catserver.server.asm.ASMFixer.IEntityPlayerASMFixer {
++    public static final String PERSISTED_NBT_TAG = "PlayerPersisted";
++    protected java.util.HashMap<Integer, BlockPos> spawnChunkMap = new java.util.HashMap<>();
++    protected java.util.HashMap<Integer, Boolean> spawnForcedMap = new java.util.HashMap<>();
++    public float eyeHeight = this.getDefaultEyeHeight();
++    public static final net.minecraft.entity.ai.attributes.IAttribute REACH_DISTANCE = new net.minecraft.entity.ai.attributes.RangedAttribute(null, "generic.reachDistance", 5.0D, 0.0D, 1024.0D).setShouldWatch(true);
++
+     private static final DataParameter<Float> ABSORPTION = EntityDataManager.createKey(EntityPlayer.class, DataSerializers.FLOAT);
+     private static final DataParameter<Integer> PLAYER_SCORE = EntityDataManager.createKey(EntityPlayer.class, DataSerializers.VARINT);
+     protected static final DataParameter<Byte> PLAYER_MODEL_FLAG = EntityDataManager.createKey(EntityPlayer.class, DataSerializers.BYTE);
+@@ -103,13 +108,13 @@
+     protected static final DataParameter<NBTTagCompound> RIGHT_SHOULDER_ENTITY = EntityDataManager.createKey(EntityPlayer.class, DataSerializers.COMPOUND_TAG);
+     /** Inventory of the player */
+     public InventoryPlayer inventory = new InventoryPlayer(this);
+-    protected InventoryEnderChest enderChest = new InventoryEnderChest();
++    protected InventoryEnderChest enderChest = new InventoryEnderChest(this); // CraftBukkit - add "this" to constructor
+     /** The Container for the player's inventory (which opens when they press E) */
+     public Container inventoryContainer;
+     /** The Container the player has open. */
+     public Container openContainer;
+     /** The food object of the player, the general hunger logic. */
+-    protected FoodStats foodStats = new FoodStats();
++    protected FoodStats foodStats = new FoodStats().setPlayer(this); // CraftBukkit - add "this" to constructor // CatServer - AppleCore Comp
+     /** Used to tell if the player pressed jump twice. If this is at 0 and it's pressed (And they are allowed to fly, as defined in the player's movementInput) it sets this to 7. If it's pressed and it's greater than 0 enable fly. */
+     protected int flyToggleTimer;
+     public float prevCameraYaw;
+@@ -129,10 +134,13 @@
+     /** Current Z position of the player's cape */
+     public double chasingPosZ;
+     /** Boolean value indicating weather a player is sleeping or not */
+-    protected boolean sleeping;
++    public boolean sleeping;
+     /** The location of the bed the player is sleeping in, or {@code null} if they are not sleeping */
+     public BlockPos bedLocation;
+-    private int sleepTimer;
++    public int sleepTimer;
++    public boolean fauxSleeping;
++    public String spawnWorld = "";
++    public int oldLevel = -1;
+     /** Offset in the X axis used for rendering. This field is {@linkplain #setRenderOffsetForSleep() used by beds}. */
+     public float renderOffsetX;
+     /** Offset in the Y axis used for rendering. This field is not written to in vanilla (other than being set to 0 each tick by {@link net.minecraft.client.entity.EntityOtherPlayerMP#onUpdate()}). */
+@@ -178,6 +186,9 @@
+         BlockPos blockpos = worldIn.getSpawnPoint();
+         this.setLocationAndAngles(blockpos.getX() + 0.5, blockpos.getY() + 1, blockpos.getZ() + 0.5, 0.0F, 0.0F);
+         this.unused180 = 180.0F;
++
++        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
++        super.capabilities = net.minecraftforge.event.ForgeEventFactory.gatherCapabilities(this);
+     }
+ 
+     @Override
+@@ -187,6 +198,7 @@
+         this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.1F);
+         this.getAttributeMap().registerAttribute(SharedMonsterAttributes.ATTACK_SPEED);
+         this.getAttributeMap().registerAttribute(SharedMonsterAttributes.LUCK);
++        this.getAttributeMap().registerAttribute(REACH_DISTANCE);
+     }
+ 
+     @Override
+@@ -203,6 +215,7 @@
+     /** Called to update the entity's position/logic. */
+     @Override
+     public void onUpdate() {
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onPlayerPreTick(this);
+         this.noClip = this.isSpectator();
+         if (this.isSpectator()) {
+             this.onGround = false;
+@@ -221,7 +234,7 @@
+             if (!this.world.isRemote) {
+                 if (!this.isInBed()) {
+                     this.wakeUpPlayer(true, true, false);
+-                } else if (this.world.isDaytime()) {
++                } else if (!net.minecraftforge.event.ForgeEventFactory.fireSleepingTimeCheck(this, this.bedLocation)) {
+                     this.wakeUpPlayer(false, true, true);
+                 }
+             }
+@@ -350,6 +363,7 @@
+                 this.setSize(f, f1);
+             }
+         }
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().onPlayerPostTick(this);
+     }
+ 
+     /** Return the amount of time this entity should stay in a portal before being transported. */
+@@ -386,7 +400,7 @@
+     }
+ 
+     @Override
+-    protected int getFireImmuneTicks() {
++    public int getFireImmuneTicks() {
+         return 20;
+     }
+ 
+@@ -432,10 +446,11 @@
+             this.prevCameraYaw = this.cameraYaw;
+             this.cameraYaw = 0.0F;
+             this.addMountedMovementStat(this.posX - d0, this.posY - d1, this.posZ - d2);
+-            if (this.getRidingEntity() instanceof EntityPig) {
++
++            if (this.getRidingEntity() instanceof EntityLivingBase && ((EntityLivingBase)this.getRidingEntity()).shouldRiderFaceForward(this)) {
+                 this.rotationPitch = f1;
+                 this.rotationYaw = f;
+-                this.renderYawOffset = ((EntityPig)this.getRidingEntity()).renderYawOffset;
++                this.renderYawOffset = ((EntityLivingBase)this.getRidingEntity()).renderYawOffset;
+             }
+         }
+     }
+@@ -466,7 +481,8 @@
+ 
+         if (this.world.getDifficulty() == EnumDifficulty.PEACEFUL && this.world.getGameRules().getBoolean("naturalRegeneration")) {
+             if (this.getHealth() < this.getMaxHealth() && this.ticksExisted % 20 == 0) {
+-                this.heal(1.0F);
++                // CraftBukkit - added regain reason of "REGEN" for filtering purposes.
++                this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
+             }
+ 
+             if (this.foodStats.needFood() && this.ticksExisted % 10 == 0) {
+@@ -489,7 +505,7 @@
+ 
+         this.setAIMoveSpeed((float)iattributeinstance.getAttributeValue());
+         float f = MathHelper.sqrt(this.motionX * this.motionX + this.motionZ * this.motionZ);
+-        float f1 = (float)(Math.atan(-this.motionY * 0.2F) * 15.0);
++        float f1 = (float) (org.bukkit.craftbukkit.v1_12_R1.TrigMath.atan(-this.motionY * 0.2F) * 15.0);
+         if (f > 0.1F) {
+             f = 0.1F;
+         }
+@@ -561,10 +577,15 @@
+     /** Called when the mob's health reaches 0. */
+     @Override
+     public void onDeath(DamageSource cause) {
++        if (net.minecraftforge.common.ForgeHooks.onLivingDeath(this,  cause)) return;
+         super.onDeath(cause);
+         this.setSize(0.2F, 0.2F);
+         this.setPosition(this.posX, this.posY, this.posZ);
+         this.motionY = 0.1F;
++
++        captureDrops = true;
++        capturedDrops.clear();
++
+         if ("Notch".equals(this.getName())) {
+             this.dropItem(new ItemStack(Items.APPLE, 1), true, false);
+         }
+@@ -574,6 +595,9 @@
+             this.inventory.dropAllItems();
+         }
+ 
++        captureDrops = false;
++        if (!world.isRemote) net.minecraftforge.event.ForgeEventFactory.onPlayerDrops(this, cause, capturedDrops, recentlyHit > 0);
++
+         if (cause != null) {
+             this.motionX = -MathHelper.cos((this.attackedAtYaw + this.rotationYaw) * (float) (Math.PI / 180.0)) * 0.1F;
+             this.motionZ = -MathHelper.sin((this.attackedAtYaw + this.rotationYaw) * (float) (Math.PI / 180.0)) * 0.1F;
+@@ -614,15 +638,16 @@
+     /** Drop one item out of the currently selected stack if {@code dropAll} is false. If {@code dropItem} is true the entire stack is dropped. */
+     @Nullable
+     public EntityItem dropItem(boolean dropAll) {
+-        return this.dropItem(
+-            this.inventory
+-                .decrStackSize(
+-                    this.inventory.currentItem,
+-                    dropAll && !this.inventory.getCurrentItem().isEmpty() ? this.inventory.getCurrentItem().getCount() : 1
+-                ),
+-            false,
+-            true
+-        );
++        ItemStack stack = inventory.getCurrentItem();
++
++        if (stack.isEmpty()) {
++            return null;
++        }
++        if (stack.getItem().onDroppedByPlayer(stack, this)) {
++            int count = dropAll ? this.inventory.getCurrentItem().getCount() : 1;
++            return net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, inventory.decrStackSize(inventory.currentItem, count), true);
++        }
++        return null;
+     }
+ 
+     /**
+@@ -632,7 +657,7 @@
+      */
+     @Nullable
+     public EntityItem dropItem(ItemStack itemStackIn, boolean unused) {
+-        return this.dropItem(itemStackIn, false, unused);
++        return net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, itemStackIn, false);
+     }
+ 
+     /**
+@@ -676,6 +701,30 @@
+             entityitem.motionZ = entityitem.motionZ + Math.sin(f3) * f2;
+         }
+ 
++        // CraftBukkit start - fire PlayerDropItemEvent
++        org.bukkit.entity.Player player = (org.bukkit.entity.Player) this.getBukkitEntity();
++        org.bukkit.craftbukkit.v1_12_R1.entity.CraftItem drop = new org.bukkit.craftbukkit.v1_12_R1.entity.CraftItem(this.world.getServer(), entityitem);
++
++        org.bukkit.event.player.PlayerDropItemEvent event = new org.bukkit.event.player.PlayerDropItemEvent(player, drop);
++        this.world.getServer().getPluginManager().callEvent(event);
++
++        if (event.isCancelled()) {
++            org.bukkit.inventory.ItemStack cur = player.getInventory().getItemInHand();
++            if (traceItem && (cur == null || cur.getAmount() == 0)) {
++                // The complete stack was dropped
++                player.getInventory().setItemInHand(drop.getItemStack());
++            } else if (traceItem && cur.isSimilar(drop.getItemStack()) && cur.getAmount() < cur.getMaxStackSize() && drop.getItemStack().getAmount() == 1) {
++                // Only one item is dropped
++                cur.setAmount(cur.getAmount() + 1);
++                player.getInventory().setItemInHand(cur);
++            } else {
++                // Fallback
++                player.getInventory().addItem(drop.getItemStack());
++            }
++            return null;
++        }
++        // CraftBukkit end
++
+         ItemStack itemstack = this.dropItemAndGetStack(entityitem);
+         if (traceItem) {
+             if (!itemstack.isEmpty()) {
+@@ -689,11 +738,18 @@
+     }
+ 
+     public ItemStack dropItemAndGetStack(EntityItem p_184816_1_) {
++        if (captureDrops) capturedDrops.add(p_184816_1_);
++        else // Forge: Don't indent to keep patch smaller.
+         this.world.spawnEntity(p_184816_1_);
+         return p_184816_1_.getItem();
+     }
+ 
++    @Deprecated //Use location sensitive version below
+     public float getDigSpeed(IBlockState state) {
++        return getDigSpeed(state, null);
++    }
++
++    public float getDigSpeed(IBlockState state, BlockPos pos) {
+         float f = this.inventory.getDestroySpeed(state);
+         if (f > 1.0F) {
+             int i = EnchantmentHelper.getEfficiencyModifier(this);
+@@ -735,11 +791,12 @@
+             f /= 5.0F;
+         }
+ 
+-        return f;
++        f = net.minecraftforge.event.ForgeEventFactory.getBreakSpeed(this, state, f, pos);
++        return (f < 0 ? 0 : f);
+     }
+ 
+     public boolean canHarvestBlock(IBlockState state) {
+-        return this.inventory.canHarvestBlock(state);
++        return net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, state, this.inventory.canHarvestBlock(state));
+     }
+ 
+     public static void registerFixesPlayer(DataFixer fixer) {
+@@ -792,11 +849,26 @@
+             this.wakeUpPlayer(true, true, false);
+         }
+ 
++        this.spawnWorld = compound.getString("SpawnWorld");
++        if ("".equals(spawnWorld)) {
++            this.spawnWorld = this.world.getServer().getWorlds().get(0).getName();
++        }
++
+         if (compound.hasKey("SpawnX", 99) && compound.hasKey("SpawnY", 99) && compound.hasKey("SpawnZ", 99)) {
+             this.spawnPos = new BlockPos(compound.getInteger("SpawnX"), compound.getInteger("SpawnY"), compound.getInteger("SpawnZ"));
+             this.spawnForced = compound.getBoolean("SpawnForced");
+         }
+ 
++        NBTTagList spawnlist = null;
++        spawnlist = compound.getTagList("Spawns", 10);
++        for (int i = 0; i < spawnlist.tagCount(); i++) {
++            NBTTagCompound spawndata = (NBTTagCompound)spawnlist.getCompoundTagAt(i);
++            int spawndim = spawndata.getInteger("Dim");
++            this.spawnChunkMap.put(spawndim, new BlockPos(spawndata.getInteger("SpawnX"), spawndata.getInteger("SpawnY"), spawndata.getInteger("SpawnZ")));
++            this.spawnForcedMap.put(spawndim, spawndata.getBoolean("SpawnForced"));
++        }
++        this.spawnDimension = compound.getBoolean("HasSpawnDimensionSet") ? compound.getInteger("SpawnDimension") : null;
++
+         this.foodStats.readNBT(compound);
+         this.capabilities.readCapabilitiesFromNBT(compound);
+         if (compound.hasKey("EnderItems", 9)) {
+@@ -827,6 +899,8 @@
+         compound.setInteger("XpTotal", this.experienceTotal);
+         compound.setInteger("XpSeed", this.xpSeed);
+         compound.setInteger("Score", this.getScore());
++        net.minecraftforge.fml.common.FMLCommonHandler.instance().getDataFixer().writeVersionData(compound); //Moved down so it doesn't keep missing every MC update.
++
+         if (this.spawnPos != null) {
+             compound.setInteger("SpawnX", this.spawnPos.getX());
+             compound.setInteger("SpawnY", this.spawnPos.getY());
+@@ -834,6 +908,26 @@
+             compound.setBoolean("SpawnForced", this.spawnForced);
+         }
+ 
++        NBTTagList spawnlist = new NBTTagList();
++        for (java.util.Map.Entry<Integer, BlockPos> entry : this.spawnChunkMap.entrySet()) {
++            BlockPos spawn = entry.getValue();
++            if (spawn == null) continue;
++            Boolean forced = spawnForcedMap.get(entry.getKey());
++            if (forced == null) forced = false;
++            NBTTagCompound spawndata = new NBTTagCompound();
++            spawndata.setInteger("Dim", entry.getKey());
++            spawndata.setInteger("SpawnX", spawn.getX());
++            spawndata.setInteger("SpawnY", spawn.getY());
++            spawndata.setInteger("SpawnZ", spawn.getZ());
++            spawndata.setBoolean("SpawnForced", forced);
++            spawnlist.appendTag(spawndata);
++        }
++        compound.setTag("Spawns", spawnlist);
++
++        compound.setBoolean("HasSpawnDimensionSet", this.hasSpawnDimension());
++        if (this.hasSpawnDimension())
++            compound.setInteger("SpawnDimension", this.getSpawnDimension());
++
+         this.foodStats.writeNBT(compound);
+         this.capabilities.writeCapabilitiesToNBT(compound);
+         compound.setTag("EnderItems", this.enderChest.saveInventoryToNBT());
+@@ -844,11 +938,13 @@
+         if (!this.getRightShoulderEntity().isEmpty()) {
+             compound.setTag("ShoulderEntityRight", this.getRightShoulderEntity());
+         }
++        compound.setString("SpawnWorld", spawnWorld); // CraftBukkit - fixes bed spawns for multiworld worlds
+     }
+ 
+     /** Called when the entity is attacked. */
+     @Override
+     public boolean attackEntityFrom(DamageSource source, float amount) {
++        if (!net.minecraftforge.common.ForgeHooks.onPlayerAttack(this, source, amount)) return false;
+         if (this.isEntityInvulnerable(source)) {
+             return false;
+         }
+@@ -866,10 +962,10 @@
+             this.wakeUpPlayer(true, true, false);
+         }
+ 
+-        this.spawnShoulderEntities();
++        // this.spawnShoulderEntities(); // CraftBukkit - moved down
+         if (source.isDifficultyScaled()) {
+             if (this.world.getDifficulty() == EnumDifficulty.PEACEFUL) {
+-                amount = 0.0F;
++                return false; // CraftBukkit - f = 0.0f -> return false
+             }
+ 
+             if (this.world.getDifficulty() == EnumDifficulty.EASY) {
+@@ -881,25 +977,47 @@
+             }
+         }
+ 
+-        return amount == 0.0F ? false : super.attackEntityFrom(source, amount);
++        // return amount == 0.0F ? false : super.attackEntityFrom(source, amount);
++        // CraftBukkit start - Don't filter out 0 damage
++        boolean damaged = super.attackEntityFrom(source, amount);
++        if (damaged) {
++            this.spawnShoulderEntities();
++        }
++        return damaged;
++        // CraftBukkit end
+     }
+ 
+     @Override
+     protected void blockUsingShield(EntityLivingBase p_190629_1_) {
+         super.blockUsingShield(p_190629_1_);
+-        if (p_190629_1_.getHeldItemMainhand().getItem() instanceof ItemAxe) {
++
++        if (p_190629_1_.getHeldItemMainhand().getItem().canDisableShield(p_190629_1_.getHeldItemMainhand(), this.getActiveItemStack(), this, p_190629_1_)) {
+             this.disableShield(true);
+         }
+     }
+ 
+     public boolean canAttackPlayer(EntityPlayer other) {
+-        Team team = this.getTeam();
+-        Team team1 = other.getTeam();
+-        if (team == null) {
+-            return true;
++        // Team team = this.getTeam();
++        // Team team1 = other.getTeam();
++        // CraftBukkit start - Change to check OTHER player's scoreboard team according to API
++        // To summarize this method's logic, it's "Can parameter hurt this"
++        org.bukkit.scoreboard.Team team;
++        if (other instanceof catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer /* other instanceof EntityPlayerMP */) {
++            catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer thatPlayer = (catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer) other;
++            team = thatPlayer.getBukkitEntity().getScoreboard().getPlayerTeam(thatPlayer.getBukkitEntity());
+         } else {
+-            return !team.isSameTeam(team1) ? true : team.getAllowFriendlyFire();
++            // This should never be called, but is implemented anyway
++            org.bukkit.OfflinePlayer thisPlayer = other.world.getServer().getOfflinePlayer(other.getName());
++            team = other.world.getServer().getScoreboardManager().getMainScoreboard().getPlayerTeam(thisPlayer);
+         }
++        if (team == null || team.allowFriendlyFire()) {
++            return true;
++        }
++
++        if (this instanceof catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer /* this instanceof EntityPlayerMP */) {
++            return !team.hasPlayer(((catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer) this).getBukkitEntity() /* ((EntityPlayerMP) this).getBukkitEntity() */);
++        }
++        return !team.hasPlayer(this.world.getServer().getOfflinePlayer(this.getName()));
+     }
+ 
+     @Override
+@@ -909,11 +1027,14 @@
+ 
+     @Override
+     protected void damageShield(float damage) {
+-        if (damage >= 3.0F && this.activeItemStack.getItem() == Items.SHIELD) {
++        if (damage >= 3.0F && this.activeItemStack.getItem().isShield(this.activeItemStack, this)) {
++            ItemStack copyBeforeUse = this.activeItemStack.copy();
+             int i = 1 + MathHelper.floor(damage);
+             this.activeItemStack.damageItem(i, this);
+             if (this.activeItemStack.isEmpty()) {
+                 EnumHand enumhand = this.getActiveHand();
++                net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, copyBeforeUse, enumhand);
++
+                 if (enumhand == EnumHand.MAIN_HAND) {
+                     this.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                 } else {
+@@ -942,22 +1063,38 @@
+     /** Deals damage to the entity. This will take the armor of the entity into consideration before damaging the health bar. */
+     @Override
+     protected void damageEntity(DamageSource damageSrc, float damageAmount) {
++        this.damageEntity_CB(damageSrc, damageAmount);
++        float f = 1902490120.01F; this.addExhaustion(f); // CatServer - AppleCore Comp
++    }
++
++    // TODO: Check if Cauldron way is correct
++    protected boolean damageEntity_CB(DamageSource damageSrc, float damageAmount) {
++        if (true) { // TODO: CREF: wtf?
++            return super.damageEntity_CB(damageSrc, damageAmount);
++        }
+         if (!this.isEntityInvulnerable(damageSrc)) {
+-            damageAmount = this.applyArmorCalculations(damageSrc, damageAmount);
++            damageAmount = net.minecraftforge.common.ForgeHooks.onLivingHurt(this, damageSrc, damageAmount);
++            if (damageAmount <= 0) return false;
++            damageAmount = net.minecraftforge.common.ISpecialArmor.ArmorProperties.applyArmor(this, inventory.armorInventory, damageSrc, damageAmount);
++            if (damageAmount <= 0) return false;
+             damageAmount = this.applyPotionDamageCalculations(damageSrc, damageAmount);
+             float f = damageAmount;
+             damageAmount = Math.max(damageAmount - this.getAbsorptionAmount(), 0.0F);
+             this.setAbsorptionAmount(this.getAbsorptionAmount() - (f - damageAmount));
++            damageAmount = net.minecraftforge.common.ForgeHooks.onLivingDamage(this, damageSrc, damageAmount);
++
+             if (damageAmount != 0.0F) {
+                 this.addExhaustion(damageSrc.getHungerDamage());
+                 float f1 = this.getHealth();
+                 this.setHealth(this.getHealth() - damageAmount);
+                 this.getCombatTracker().trackDamage(damageSrc, f1, damageAmount);
++
+                 if (damageAmount < 3.4028235E37F) {
+                     this.addStat(StatList.DAMAGE_TAKEN, Math.round(damageAmount * 10.0F));
+                 }
+             }
+         }
++        return false;
+     }
+ 
+     public void openEditSign(TileEntitySign signTile) {
+@@ -996,6 +1133,8 @@
+ 
+             return EnumActionResult.PASS;
+         } else {
++            EnumActionResult cancelResult = net.minecraftforge.common.ForgeHooks.onInteractEntity(this, entityToInteractOn, hand);
++            if (cancelResult != null) return cancelResult;
+             ItemStack itemstack = this.getHeldItem(hand);
+             ItemStack itemstack1 = itemstack.isEmpty() ? ItemStack.EMPTY : itemstack.copy();
+             if (entityToInteractOn.processInitialInteract(this, hand)) {
+@@ -1004,7 +1143,9 @@
+                  {
+                     itemstack.setCount(itemstack1.getCount());
+                 }
+-
++                if (!this.capabilities.isCreativeMode && itemstack.isEmpty()) {
++                    net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, itemstack1, hand);
++                }
+                 return EnumActionResult.SUCCESS;
+             } else {
+                 if (!itemstack.isEmpty() && entityToInteractOn instanceof EntityLivingBase) {
+@@ -1014,6 +1155,7 @@
+ 
+                     if (itemstack.interactWithEntity(this, (EntityLivingBase)entityToInteractOn, hand)) {
+                         if (itemstack.isEmpty() && !this.capabilities.isCreativeMode) {
++                            net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, itemstack1, hand);
+                             this.setHeldItem(hand, ItemStack.EMPTY);
+                         }
+ 
+@@ -1041,6 +1183,7 @@
+ 
+     /** Attacks for the player the targeted entity with the currently equipped item.  The equipped item has hitEntity called on it. Args: targetEntity */
+     public void attackTargetEntityWithCurrentItem(Entity targetEntity) {
++        if (!net.minecraftforge.common.ForgeHooks.onPlayerAttackTarget(this, targetEntity)) return;
+         if (targetEntity.canBeAttackedWithItem()) {
+             if (!targetEntity.hitByEntity(this)) {
+                 float f = (float)this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
+@@ -1085,8 +1228,11 @@
+                         && !this.isRiding()
+                         && targetEntity instanceof EntityLivingBase;
+                     flag2 = flag2 && !this.isSprinting();
++
++                    net.minecraftforge.event.entity.player.CriticalHitEvent hitResult = net.minecraftforge.common.ForgeHooks.getCriticalHit(this, targetEntity, flag2, flag2 ? 1.5F : 1.0F);
++                    flag2 = hitResult != null;
+                     if (flag2) {
+-                        f *= 1.5F;
++                        f *= hitResult.getDamageModifier();
+                     }
+ 
+                     f += f1;
+@@ -1102,11 +1248,22 @@
+                     float f4 = 0.0F;
+                     boolean flag4 = false;
+                     int j = EnchantmentHelper.getFireAspectModifier(this);
++                    org.bukkit.event.entity.EntityCombustByEntityEvent combustEvent = null; // CatRoom - LVT Fix
+                     if (targetEntity instanceof EntityLivingBase) {
+                         f4 = ((EntityLivingBase)targetEntity).getHealth();
+                         if (j > 0 && !targetEntity.isBurning()) {
+-                            flag4 = true;
+-                            targetEntity.setFire(1);
++                            // flag4 = true;
++                            // targetEntity.setFire(1);
++                            // CraftBukkit start - Call a combust event when somebody hits with a fire enchanted item
++                            combustEvent = new org.bukkit.event.entity.EntityCombustByEntityEvent(this.getBukkitEntity(), ((catserver.server.asm.ASMFixer.IEntityASMFixer) targetEntity).getBukkitEntity(), 1);
++                            org.bukkit.Bukkit.getPluginManager().callEvent(combustEvent);
++
++                            if (!combustEvent.isCancelled()) {
++                                flag4 = true;
++
++                                targetEntity.setFire(combustEvent.getDuration());
++                            }
++                            // CraftBukkit end
+                         }
+                     }
+ 
+@@ -1146,13 +1303,15 @@
+                                     && entitylivingbase != targetEntity
+                                     && !this.isOnSameTeam(entitylivingbase)
+                                     && this.getDistanceSq(entitylivingbase) < 9.0) {
+-                                    entitylivingbase.knockBack(
+-                                        this,
+-                                        0.4F,
+-                                        MathHelper.sin(this.rotationYaw * (float) (Math.PI / 180.0)),
+-                                        -MathHelper.cos(this.rotationYaw * (float) (Math.PI / 180.0))
+-                                    );
+-                                    entitylivingbase.attackEntityFrom(DamageSource.causePlayerDamage(this), f3);
++                                    // CraftBukkit start - Only apply knockback if the damage hits
++                                    if (entitylivingbase.attackEntityFrom(DamageSource.causePlayerDamage(this).sweep(), f3)) {
++                                        entitylivingbase.knockBack(
++                                            this,
++                                            0.4F,
++                                            MathHelper.sin(this.rotationYaw * (float) (Math.PI / 180.0)),
++                                            -MathHelper.cos(this.rotationYaw * (float) (Math.PI / 180.0))
++                                        );
++                                    }
+                                 }
+                             }
+ 
+@@ -1170,12 +1329,29 @@
+                             this.spawnSweepParticles();
+                         }
+ 
+-                        if (targetEntity instanceof EntityPlayerMP && targetEntity.velocityChanged) {
+-                            ((EntityPlayerMP)targetEntity).connection.sendPacket(new SPacketEntityVelocity(targetEntity));
+-                            targetEntity.velocityChanged = false;
+-                            targetEntity.motionX = d1;
+-                            targetEntity.motionY = d2;
+-                            targetEntity.motionZ = d3;
++                        if (targetEntity instanceof catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer /* targetEntity instanceof EntityPlayerMP */ && targetEntity.velocityChanged) {
++                            // CraftBukkit start - Add Velocity Event
++                            boolean cancelled = false;
++                            org.bukkit.entity.Player player = (org.bukkit.entity.Player) targetEntity.getBukkitEntity();
++                            org.bukkit.util.Vector velocity = new org.bukkit.util.Vector( d1, d2, d3 );
++
++                            org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
++                            world.getServer().getPluginManager().callEvent(event);
++
++                            if (event.isCancelled()) {
++                                cancelled = true;
++                            } else if (!velocity.equals(event.getVelocity())) {
++                                player.setVelocity(event.getVelocity());
++                            }
++
++                            if (!cancelled) {
++                                ((catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer) targetEntity).getConnection().sendPacket(new SPacketEntityVelocity(targetEntity)); // ((EntityPlayerMP) targetEntity).connection.sendPacket(new SPacketEntityVelocity(targetEntity));
++                                targetEntity.velocityChanged = false;
++                                targetEntity.motionX = d1;
++                                targetEntity.motionY = d2;
++                                targetEntity.motionZ = d3;
++                            }
++                            // CraftBukkit end
+                         }
+ 
+                         if (flag2) {
+@@ -1241,8 +1417,10 @@
+                         }
+ 
+                         if (!itemstack1.isEmpty() && entity instanceof EntityLivingBase) {
++                            ItemStack beforeHitCopy = itemstack1.copy();
+                             itemstack1.hitEntity((EntityLivingBase)entity, this);
+                             if (itemstack1.isEmpty()) {
++                                net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(this, beforeHitCopy, EnumHand.MAIN_HAND);
+                                 this.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+                             }
+                         }
+@@ -1251,7 +1429,15 @@
+                             float f5 = f4 - ((EntityLivingBase)targetEntity).getHealth();
+                             this.addStat(StatList.DAMAGE_DEALT, Math.round(f5 * 10.0F));
+                             if (j > 0) {
+-                                targetEntity.setFire(j * 4);
++                                // targetEntity.setFire(j * 4);
++                                // CraftBukkit start - Call a combust event when somebody hits with a fire enchanted item
++                                org.bukkit.event.entity.EntityCombustByEntityEvent combustEvent1 = new org.bukkit.event.entity.EntityCombustByEntityEvent(this.getBukkitEntity(), ((catserver.server.asm.ASMFixer.IEntityASMFixer) entity).getBukkitEntity(), j * 4);
++                                org.bukkit.Bukkit.getPluginManager().callEvent(combustEvent1);
++
++                                if (!combustEvent1.isCancelled()) {
++                                    entity.setFire(combustEvent1.getDuration());
++                                }
++                                // CraftBukkit end
+                             }
+ 
+                             if (this.world instanceof WorldServer && f5 > 2.0F) {
+@@ -1271,7 +1457,8 @@
+                             }
+                         }
+ 
+-                        this.addExhaustion(0.1F);
++                        this.addExhaustion(1902490120.01F); // CatServer - AppleCore Comp
++                        this.addExhaustion(world.spigotConfig.combatExhaustion); // Spigot - Change to use configurable value
+                     } else {
+                         this.world
+                             .playSound(
+@@ -1287,6 +1474,11 @@
+                         if (flag4) {
+                             targetEntity.extinguish();
+                         }
++                        // CraftBukkit start - resync on cancelled event
++                        if (this instanceof catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer /* this instanceof EntityPlayerMP */) {
++                            ((catserver.server.asm.ASMFixer.IEntityPlayerMPASMFixer) this).getBukkitEntity().updateInventory(); // ((EntityPlayerMP) this).getBukkitEntity().updateInventory();
++                        }
++                        // CraftBukkit end
+                     }
+                 }
+             }
+@@ -1300,7 +1492,7 @@
+         }
+ 
+         if (this.rand.nextFloat() < f) {
+-            this.getCooldownTracker().setCooldown(Items.SHIELD, 100);
++            this.getCooldownTracker().setCooldown(this.getActiveItemStack().getItem(), 100);
+             this.resetActiveHand();
+             this.world.setEntityState(this, (byte)30);
+         }
+@@ -1363,7 +1555,12 @@
+     }
+ 
+     public EntityPlayer.SleepResult trySleep(BlockPos bedLocation) {
+-        EnumFacing enumfacing = this.world.getBlockState(bedLocation).getValue(BlockHorizontal.FACING);
++        EntityPlayer.SleepResult ret = net.minecraftforge.event.ForgeEventFactory.onPlayerSleepInBed(this, bedLocation);
++        if (ret != null) return ret;
++        final IBlockState state = this.world.isBlockLoaded(bedLocation) ? this.world.getBlockState(bedLocation) : null;
++        final boolean isBed = state != null && state.getBlock().isBed(state, this.world, bedLocation, this);
++        final EnumFacing enumfacing = isBed && state.getBlock() instanceof BlockHorizontal ? (EnumFacing)state.getValue(BlockHorizontal.FACING) : null;
++
+         if (!this.world.isRemote) {
+             if (this.isPlayerSleeping() || !this.isEntityAlive()) {
+                 return EntityPlayer.SleepResult.OTHER_PROBLEM;
+@@ -1373,7 +1570,7 @@
+                 return EntityPlayer.SleepResult.NOT_POSSIBLE_HERE;
+             }
+ 
+-            if (this.world.isDaytime()) {
++            if (!net.minecraftforge.event.ForgeEventFactory.fireSleepingTimeCheck(this, bedLocation)) {
+                 return EntityPlayer.SleepResult.NOT_POSSIBLE_NOW;
+             }
+ 
+@@ -1405,9 +1602,24 @@
+             this.dismountRidingEntity();
+         }
+ 
++        // CraftBukkit start - fire PlayerBedEnterEvent
++        if (this.getBukkitEntity() instanceof org.bukkit.entity.Player) {
++            org.bukkit.entity.Player player = (org.bukkit.entity.Player) this.getBukkitEntity();
++            org.bukkit.block.Block bed = this.world.getWorld().getBlockAt(bedLocation.getX(), bedLocation.getY(), bedLocation.getZ());
++
++            org.bukkit.event.player.PlayerBedEnterEvent event = new org.bukkit.event.player.PlayerBedEnterEvent(player, bed);
++            this.world.getServer().getPluginManager().callEvent(event);
++
++            if (event.isCancelled()) {
++                return SleepResult.OTHER_PROBLEM;
++            }
++        }
++        // CraftBukkit end
++
+         this.spawnShoulderEntities();
+         this.setSize(0.2F, 0.2F);
+-        if (this.world.isBlockLoaded(bedLocation)) {
++
++        if (enumfacing != null) {
+             float f1 = 0.5F + enumfacing.getXOffset() * 0.4F;
+             float f = 0.5F + enumfacing.getZOffset() * 0.4F;
+             this.setRenderOffsetForSleep(enumfacing);
+@@ -1430,6 +1642,10 @@
+     }
+ 
+     private boolean bedInRange(BlockPos p_190774_1_, EnumFacing p_190774_2_) {
++        if (p_190774_2_ == null) {
++            return false;
++        }
++
+         if (Math.abs(this.posX - p_190774_1_.getX()) <= 3.0
+             && Math.abs(this.posY - p_190774_1_.getY()) <= 2.0
+             && Math.abs(this.posZ - p_190774_1_.getZ()) <= 3.0) {
+@@ -1449,16 +1665,21 @@
+ 
+     /** Wake up the player if they're sleeping. */
+     public void wakeUpPlayer(boolean immediately, boolean updateWorldFlag, boolean setSpawn) {
++        net.minecraftforge.event.ForgeEventFactory.onPlayerWakeup(this, immediately, updateWorldFlag, setSpawn);
+         this.setSize(0.6F, 1.8F);
+-        IBlockState iblockstate = this.world.getBlockState(this.bedLocation);
+-        if (this.bedLocation != null && iblockstate.getBlock() == Blocks.BED) {
+-            this.world.setBlockState(this.bedLocation, iblockstate.withProperty(BlockBed.OCCUPIED, false), 4);
+-            BlockPos blockpos = BlockBed.getSafeExitLocation(this.world, this.bedLocation, 0);
++        IBlockState iblockstate = this.bedLocation == null ? null : this.world.getBlockState(this.bedLocation);
++
++        if (this.bedLocation != null && iblockstate.getBlock().isBed(iblockstate, world, bedLocation, this)) {
++            iblockstate.getBlock().setBedOccupied(world, bedLocation, this, false);
++            BlockPos blockpos = iblockstate.getBlock().getBedSpawnPosition(iblockstate, world, bedLocation, this);
++
+             if (blockpos == null) {
+                 blockpos = this.bedLocation.up();
+             }
+ 
+             this.setPosition(blockpos.getX() + 0.5F, blockpos.getY() + 0.1F, blockpos.getZ() + 0.5F);
++        } else {
++            setSpawn = false;
+         }
+ 
+         this.sleeping = false;
+@@ -1466,6 +1687,21 @@
+             this.world.updateAllPlayersSleepingFlag();
+         }
+ 
++        // CraftBukkit start - fire PlayerBedLeaveEvent
++        if (this.getBukkitEntity() instanceof org.bukkit.entity.Player player) {
++	        org.bukkit.block.Block bed;
++            BlockPos blockposition = this.bedLocation;
++            if (blockposition != null) {
++                bed = this.world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
++            } else {
++                bed = this.world.getWorld().getBlockAt(player.getLocation());
++            }
++
++            org.bukkit.event.player.PlayerBedLeaveEvent event = new org.bukkit.event.player.PlayerBedLeaveEvent(player, bed);
++            this.world.getServer().getPluginManager().callEvent(event);
++        }
++        // CraftBukkit end
++
+         this.sleepTimer = immediately ? 0 : 100;
+         if (setSpawn) {
+             this.setSpawnPoint(this.bedLocation, false);
+@@ -1473,14 +1709,16 @@
+     }
+ 
+     private boolean isInBed() {
+-        return this.world.getBlockState(this.bedLocation).getBlock() == Blocks.BED;
++        return net.minecraftforge.event.ForgeEventFactory.fireSleepingLocationCheck(this, this.bedLocation);
+     }
+ 
+     /** Return null if bed is invalid */
+     @Nullable
+     public static BlockPos getBedSpawnLocation(World worldIn, BlockPos bedLocation, boolean forceSpawn) {
+-        Block block = worldIn.getBlockState(bedLocation).getBlock();
+-        if (block != Blocks.BED) {
++        IBlockState state = worldIn.getBlockState(bedLocation);
++        Block block = state.getBlock();
++
++        if (!block.isBed(state, worldIn, bedLocation, null)) {
+             if (!forceSpawn) {
+                 return null;
+             }
+@@ -1489,15 +1727,17 @@
+             boolean flag1 = worldIn.getBlockState(bedLocation.up()).getBlock().canSpawnInBlock();
+             return flag && flag1 ? bedLocation : null;
+         } else {
+-            return BlockBed.getSafeExitLocation(worldIn, bedLocation, 0);
++            return block.getBedSpawnPosition(state, worldIn, bedLocation, null);
+         }
+     }
+ 
+     /** Returns the orientation of the bed in degrees. */
+     @SideOnly(Side.CLIENT)
+     public float getBedOrientationInDegrees() {
+-        if (this.bedLocation != null) {
+-            EnumFacing enumfacing = this.world.getBlockState(this.bedLocation).getValue(BlockHorizontal.FACING);
++        IBlockState state = this.bedLocation == null ? null : this.world.getBlockState(bedLocation);
++        if (state != null && state.getBlock().isBed(state, world, bedLocation, this)) {
++            EnumFacing enumfacing = state.getBlock().getBedDirection(state, world, bedLocation);
++
+             switch (enumfacing) {
+                 case SOUTH:
+                     return 90.0F;
+@@ -1533,20 +1773,29 @@
+     }
+ 
+     public BlockPos getBedLocation() {
+-        return this.spawnPos;
++        return getBedLocation(this.dimension);
+     }
+ 
++    @Deprecated // Use dimension-sensitive version.
+     public boolean isSpawnForced() {
+-        return this.spawnForced;
++        return isSpawnForced(this.dimension);
+     }
+ 
+     public void setSpawnPoint(BlockPos pos, boolean forced) {
++        if(net.minecraftforge.event.ForgeEventFactory.onPlayerSpawnSet(this, pos, forced)) return;
++        if (this.dimension != 0) {
++            setSpawnChunk(pos, forced, this.dimension);
++            return;
++        }
++
+         if (pos != null) {
+             this.spawnPos = pos;
+             this.spawnForced = forced;
++            this.spawnWorld = this.world.worldInfo.getWorldName();
+         } else {
+             this.spawnPos = null;
+             this.spawnForced = false;
++            this.spawnWorld = "";
+         }
+     }
+ 
+@@ -1577,9 +1826,11 @@
+         super.jump();
+         this.addStat(StatList.JUMP);
+         if (this.isSprinting()) {
+-            this.addExhaustion(0.2F);
++            this.addExhaustion(1902490120.01F); // CatServer - AppleCore Comp
++            this.addExhaustion(world.spigotConfig.jumpSprintExhaustion); // Spigot - Change to use configurable value
+         } else {
+-            this.addExhaustion(0.05F);
++            this.addExhaustion(1902490120.01F); // CatServer - AppleCore Comp
++            this.addExhaustion(world.spigotConfig.jumpWalkExhaustion); // Spigot - Change to use configurable value
+         }
+     }
+ 
+@@ -1596,7 +1847,10 @@
+             this.motionY = d3 * 0.6;
+             this.jumpMovementFactor = f;
+             this.fallDistance = 0.0F;
+-            this.setFlag(7, false);
++            // this.setFlag(7, false);
++            if (getFlag(7) && !org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) {
++                this.setFlag(7, false);
++            }
+         } else {
+             super.travel(strafe, vertical, forward);
+         }
+@@ -1617,13 +1871,15 @@
+                 int i = Math.round(MathHelper.sqrt(p_71000_1_ * p_71000_1_ + p_71000_3_ * p_71000_3_ + p_71000_5_ * p_71000_5_) * 100.0F);
+                 if (i > 0) {
+                     this.addStat(StatList.DIVE_ONE_CM, i);
+-                    this.addExhaustion(0.01F * i * 0.01F);
++                    float n = world.spigotConfig.swimMultiplier * (float) i * 0.01F; // AppleCore Comp
++                    this.addExhaustion(n); // Spigot
+                 }
+             } else if (this.isInWater()) {
+                 int j = Math.round(MathHelper.sqrt(p_71000_1_ * p_71000_1_ + p_71000_5_ * p_71000_5_) * 100.0F);
+                 if (j > 0) {
+                     this.addStat(StatList.SWIM_ONE_CM, j);
+-                    this.addExhaustion(0.01F * j * 0.01F);
++                    float n = world.spigotConfig.swimMultiplier * (float) j * 0.01F; // AppleCore Comp
++                    this.addExhaustion(n); // Spigot
+                 }
+             } else if (this.isOnLadder()) {
+                 if (p_71000_3_ > 0.0) {
+@@ -1634,13 +1890,16 @@
+                 if (k > 0) {
+                     if (this.isSprinting()) {
+                         this.addStat(StatList.SPRINT_ONE_CM, k);
+-                        this.addExhaustion(0.1F * k * 0.01F);
++                        float n = world.spigotConfig.sprintMultiplier * (float) k * 0.01F; // AppleCore Comp
++                        this.addExhaustion(n); // Spigot
+                     } else if (this.isSneaking()) {
+                         this.addStat(StatList.CROUCH_ONE_CM, k);
+-                        this.addExhaustion(0.0F * k * 0.01F);
++                        float n = world.spigotConfig.otherMultiplier * (float) k * 0.01F; // AppleCore Comp
++                        this.addExhaustion(n); // Spigot
+                     } else {
+                         this.addStat(StatList.WALK_ONE_CM, k);
+-                        this.addExhaustion(0.0F * k * 0.01F);
++                        float n = world.spigotConfig.otherMultiplier * (float) k * 0.01F; // AppleCore Comp
++                        this.addExhaustion(n); // Spigot
+                     }
+                 }
+             } else if (this.isElytraFlying()) {
+@@ -1681,6 +1940,8 @@
+             }
+ 
+             super.fall(distance, damageMultiplier);
++        } else {
++            net.minecraftforge.event.ForgeEventFactory.onPlayerFall(this, distance, damageMultiplier);
+         }
+     }
+ 
+@@ -1775,6 +2036,7 @@
+ 
+     /** increases exhaustion level by supplied amount */
+     public void addExhaustion(float exhaustion) {
++        if (exhaustion == 1902490120.01F) return; // AppleCore Comp
+         if (!this.capabilities.disableDamage) {
+             if (!this.world.isRemote) {
+                 this.foodStats.addExhaustion(exhaustion);
+@@ -1947,10 +2209,16 @@
+     }
+ 
+     protected void spawnShoulderEntities() {
+-        this.spawnShoulderEntity(this.getLeftShoulderEntity());
+-        this.setLeftShoulderEntity(new NBTTagCompound());
+-        this.spawnShoulderEntity(this.getRightShoulderEntity());
+-        this.setRightShoulderEntity(new NBTTagCompound());
++        // this.spawnShoulderEntity(this.getLeftShoulderEntity());
++        // this.setLeftShoulderEntity(new NBTTagCompound());
++        // this.spawnShoulderEntity(this.getRightShoulderEntity());
++        // this.setRightShoulderEntity(new NBTTagCompound());
++        if (this.spawnShoulderEntity_CB(this.getLeftShoulderEntity())) {
++            this.setLeftShoulderEntity(new NBTTagCompound());
++        }
++        if (this.spawnShoulderEntity_CB(this.getRightShoulderEntity())) {
++            this.setRightShoulderEntity(new NBTTagCompound());
++        }
+     }
+ 
+     private void spawnShoulderEntity(@Nullable NBTTagCompound p_192026_1_) {
+@@ -1965,6 +2233,20 @@
+         }
+     }
+ 
++    private boolean spawnShoulderEntity_CB(@Nullable NBTTagCompound p_192026_1_) { // CraftBukkit void->boolean
++        if (!this.world.isRemote && !p_192026_1_.isEmpty()) {
++            Entity entity = EntityList.createEntityFromNBT(p_192026_1_, this.world);
++
++            if (entity instanceof EntityTameable) {
++                ((EntityTameable)entity).setOwnerId(this.entityUniqueID);
++            }
++
++            entity.setPosition(this.posX, this.posY + 0.699999988079071D, this.posZ);
++            return this.world.addEntity(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY);
++        }
++        return true;
++    }
++
+     /**
+      * Only used by renderer in EntityLivingBase subclasses.
+      * Determines if an entity is visible or not to a specific player, if the entity is normally invisible.
+@@ -2018,7 +2300,10 @@
+      */
+     @Override
+     public ITextComponent getDisplayName() {
+-        ITextComponent itextcomponent = new TextComponentString(ScorePlayerTeam.formatPlayerName(this.getTeam(), this.getName()));
++        ITextComponent itextcomponent = new TextComponentString("");
++        if (!prefixes.isEmpty()) for (ITextComponent prefix : prefixes) itextcomponent.appendSibling(prefix);
++        itextcomponent.appendSibling(new TextComponentString(ScorePlayerTeam.formatPlayerName(this.getTeam(), this.getDisplayNameString())));
++        if (!suffixes.isEmpty()) for (ITextComponent suffix : suffixes) itextcomponent.appendSibling(suffix);
+         itextcomponent.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/msg " + this.getName() + " "));
+         itextcomponent.getStyle().setHoverEvent(this.getHoverEvent());
+         itextcomponent.getStyle().setInsertion(this.getName());
+@@ -2027,7 +2312,8 @@
+ 
+     @Override
+     public float getEyeHeight() {
+-        float f = 1.62F;
++        float f = eyeHeight;
++
+         if (this.isPlayerSleeping()) {
+             f = 0.2F;
+         } else if (this.isSneaking() || this.height == 1.65F) {
+@@ -2167,7 +2453,7 @@
+         return this.dataManager.get(LEFT_SHOULDER_ENTITY);
+     }
+ 
+-    protected void setLeftShoulderEntity(NBTTagCompound tag) {
++    public void setLeftShoulderEntity(NBTTagCompound tag) {
+         this.dataManager.set(LEFT_SHOULDER_ENTITY, tag);
+     }
+ 
+@@ -2175,7 +2461,7 @@
+         return this.dataManager.get(RIGHT_SHOULDER_ENTITY);
+     }
+ 
+-    protected void setRightShoulderEntity(NBTTagCompound tag) {
++    public void setRightShoulderEntity(NBTTagCompound tag) {
+         this.dataManager.set(RIGHT_SHOULDER_ENTITY, tag);
+     }
+ 
+@@ -2213,6 +2499,150 @@
+         return this.capabilities.isCreativeMode && this.canUseCommand(2, "");
+     }
+ 
++    /**
++     * Opens a GUI with this player, uses FML's IGuiHandler system.
++     * Allows for extension by modders.
++     *
++     * @param mod The mod trying to open a GUI
++     * @param modGuiId GUI ID
++     * @param world Current World
++     * @param x Passed directly to IGuiHandler, data meaningless Typically world X position
++     * @param y Passed directly to IGuiHandler, data meaningless Typically world Y position
++     * @param z Passed directly to IGuiHandler, data meaningless Typically world Z position
++     */
++    public void openGui(Object mod, int modGuiId, World world, int x, int y, int z) {
++        net.minecraftforge.fml.common.network.internal.FMLNetworkHandler.openGui(this, mod, modGuiId, world, x, y, z);
++    }
++
++
++    /* ======================================== FORGE START =====================================*/
++    /**
++     * A dimension aware version of getBedLocation.
++     * @param dimension The dimension to get the bed spawn for
++     * @return The player specific spawn location for the dimension.  May be null.
++     */
++    public BlockPos getBedLocation(int dimension) {
++        return dimension == 0 ? spawnPos : spawnChunkMap.get(dimension);
++    }
++
++    /**
++     * A dimension aware version of isSpawnForced.
++     * Noramally isSpawnForced is used to determine if the respawn system should check for a bed or not.
++     * This just extends that to be dimension aware.
++     * @param dimension The dimension to get whether to check for a bed before spawning for
++     * @return The player specific spawn location for the dimension.  May be null.
++     */
++    public boolean isSpawnForced(int dimension) {
++        if (dimension == 0) return this.spawnForced;
++        Boolean forced = this.spawnForcedMap.get(dimension);
++        return forced == null ? false : forced;
++    }
++
++    /**
++     * A dimension aware version of setSpawnChunk.
++     * This functions identically, but allows you to specify which dimension to affect, rather than affecting the player's current dimension.
++     * @param pos The spawn point to set as the player-specific spawn point for the dimension
++     * @param forced Whether or not the respawn code should check for a bed at this location (true means it won't check for a bed)
++     * @param dimension Which dimension to apply the player-specific respawn point to
++     */
++    public void setSpawnChunk(BlockPos pos, boolean forced, int dimension) {
++        if (dimension == 0) {
++            if (pos != null) {
++                spawnPos = pos;
++                spawnForced = forced;
++            } else {
++                spawnPos = null;
++                spawnForced = false;
++            }
++            return;
++        }
++
++        if (pos != null) {
++            spawnChunkMap.put(dimension, pos);
++            spawnForcedMap.put(dimension, forced);
++        } else {
++            spawnChunkMap.remove(dimension);
++            spawnForcedMap.remove(dimension);
++        }
++    }
++
++    private String displayname;
++
++    /**
++     * Returns the default eye height of the player
++     * @return player default eye height
++     */
++    public float getDefaultEyeHeight() {
++        return 1.62F;
++    }
++
++    /**
++     * Get the currently computed display name, cached for efficiency.
++     * @return the current display name
++     */
++    public String getDisplayNameString() {
++        if(this.displayname == null) {
++            this.displayname = net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, this.getName());
++        }
++        return this.displayname;
++    }
++
++    /**
++     * Force the displayed name to refresh
++     */
++    public void refreshDisplayName() {
++        this.displayname = net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, this.getName());
++    }
++
++    private final java.util.Collection<ITextComponent> prefixes = new java.util.LinkedList<ITextComponent>();
++    private final java.util.Collection<ITextComponent> suffixes = new java.util.LinkedList<ITextComponent>();
++
++    /**
++     * Add a prefix to the player's username in chat
++     * @param prefix The prefix
++     */
++    public void addPrefix(ITextComponent prefix) { prefixes.add(prefix); }
++
++    /**
++     * Add a suffix to the player's username in chat
++     * @param suffix The suffix
++     */
++    public void addSuffix(ITextComponent suffix) { suffixes.add(suffix); }
++
++    public java.util.Collection<ITextComponent> getPrefixes() { return this.prefixes; }
++    public java.util.Collection<ITextComponent> getSuffixes() { return this.suffixes; }
++
++    private final net.minecraftforge.items.IItemHandler playerMainHandler = new net.minecraftforge.items.wrapper.PlayerMainInvWrapper(inventory);
++    private final net.minecraftforge.items.IItemHandler playerEquipmentHandler = new net.minecraftforge.items.wrapper.CombinedInvWrapper(
++                    new net.minecraftforge.items.wrapper.PlayerArmorInvWrapper(inventory),
++                    new net.minecraftforge.items.wrapper.PlayerOffhandInvWrapper(inventory));
++    private final net.minecraftforge.items.IItemHandler playerJoinedHandler = new net.minecraftforge.items.wrapper.PlayerInvWrapper(inventory);
++
++    @SuppressWarnings("unchecked")
++    @Override
++    @Nullable
++    public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable net.minecraft.util.EnumFacing facing) {
++        if (capability == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
++            if (facing == null) return (T) playerJoinedHandler;
++            else if (facing.getAxis().isVertical()) return (T) playerMainHandler;
++            else if (facing.getAxis().isHorizontal()) return (T) playerEquipmentHandler;
++        }
++        return super.getCapability(capability, facing);
++    }
++
++    @Override
++    public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> capability, @Nullable net.minecraft.util.EnumFacing facing) {
++        return capability == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(capability, facing);
++    }
++
++    @Nullable
++    private Integer spawnDimension;
++    public boolean hasSpawnDimension() { return spawnDimension != null; }
++    public int getSpawnDimension() { return spawnDimension != null ? spawnDimension : 0; }
++    public void setSpawnDimension(@Nullable Integer dimension) { this.spawnDimension = dimension; }
++
++    /* ======================================== FORGE END  =====================================*/
++
+     public enum EnumChatVisibility {
+         FULL(0, "options.chat.visibility.full"),
+         SYSTEM(1, "options.chat.visibility.system"),
+@@ -2269,4 +2699,9 @@
+         OTHER_PROBLEM,
+         NOT_SAFE;
+     }
++
++    @Override
++    public org.bukkit.craftbukkit.v1_12_R1.entity.CraftHumanEntity getBukkitEntity() {
++        return (org.bukkit.craftbukkit.v1_12_R1.entity.CraftHumanEntity) super.getBukkitEntity();
++    }
+ }

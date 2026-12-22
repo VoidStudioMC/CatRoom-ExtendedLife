@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/server/SPacketSetPassengers.java
++++ modified/net/minecraft/network/play/server/SPacketSetPassengers.java
+@@ -21,7 +21,7 @@
+         List<Entity> list = entityIn.getPassengers();
+         this.passengerIds = new int[list.size()];
+ 
+-        for (int i = 0; i < list.size(); i++) {
++        for (int i = 0; i < list.size(); ++i) {
+             this.passengerIds[i] = list.get(i).getEntityId();
+         }
+     }

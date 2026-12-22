@@ -1,0 +1,20 @@
+--- original/net/minecraft/server/management/DemoPlayerInteractionManager.java
++++ modified/net/minecraft/server/management/DemoPlayerInteractionManager.java
+@@ -23,7 +23,7 @@
+     @Override
+     public void updateBlockRemoving() {
+         super.updateBlockRemoving();
+-        this.gameModeTicks++;
++        ++this.gameModeTicks;
+         long i = this.world.getTotalWorldTime();
+         long j = i / 24000L + 1L;
+         if (!this.displayedIntro && this.gameModeTicks > 20) {
+@@ -33,7 +33,7 @@
+ 
+         this.demoTimeExpired = i > 120500L;
+         if (this.demoTimeExpired) {
+-            this.demoEndedReminder++;
++            ++this.demoEndedReminder;
+         }
+ 
+         if (i % 24000L == 500L) {

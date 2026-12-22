@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/IntegerCache.java
++++ modified/net/minecraft/util/IntegerCache.java
+@@ -15,7 +15,7 @@
+     static {
+         int i = 0;
+ 
+-        for (int j = CACHE.length; i < j; i++) {
++        for (int j = CACHE.length; i < j; ++i) {
+             CACHE[i] = i;
+         }
+     }

@@ -1,0 +1,24 @@
+--- original/net/minecraft/pathfinding/PathHeap.java
++++ modified/net/minecraft/pathfinding/PathHeap.java
+@@ -56,10 +56,10 @@
+     /** Sorts a point to the left */
+     private void sortBack(int index) {
+         PathPoint pathpoint = this.pathPoints[index];
+-        float f = pathpoint.distanceToTarget;
++        int i;
+ 
+-        while (index > 0) {
+-            int i = index - 1 >> 1;
++        for (float f = pathpoint.distanceToTarget; index > 0; index = i) {
++            i = index - 1 >> 1;
+             PathPoint pathpoint1 = this.pathPoints[i];
+             if (!(f < pathpoint1.distanceToTarget)) {
+                 break;
+@@ -67,7 +67,6 @@
+ 
+             this.pathPoints[index] = pathpoint1;
+             pathpoint1.index = index;
+-            index = i;
+         }
+ 
+         this.pathPoints[index] = pathpoint;

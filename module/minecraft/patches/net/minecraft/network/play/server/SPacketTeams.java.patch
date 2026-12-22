@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/server/SPacketTeams.java
++++ modified/net/minecraft/network/play/server/SPacketTeams.java
+@@ -76,7 +76,7 @@
+         if (this.action == 0 || this.action == 3 || this.action == 4) {
+             int i = buf.readVarInt();
+ 
+-            for (int j = 0; j < i; j++) {
++            for (int j = 0; j < i; ++j) {
+                 this.players.add(buf.readString(40));
+             }
+         }

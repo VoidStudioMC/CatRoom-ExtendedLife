@@ -1,0 +1,16 @@
+--- original/net/minecraft/entity/monster/EntityVindicator.java
++++ modified/net/minecraft/entity/monster/EntityVindicator.java
+@@ -151,10 +151,10 @@
+     public boolean isOnSameTeam(Entity entityIn) {
+         if (super.isOnSameTeam(entityIn)) {
+             return true;
++        } else if (entityIn instanceof EntityLivingBase && ((EntityLivingBase)entityIn).getCreatureAttribute() == EnumCreatureAttribute.ILLAGER) {
++            return this.getTeam() == null && entityIn.getTeam() == null;
+         } else {
+-            return entityIn instanceof EntityLivingBase && ((EntityLivingBase)entityIn).getCreatureAttribute() == EnumCreatureAttribute.ILLAGER
+-                ? this.getTeam() == null && entityIn.getTeam() == null
+-                : false;
++            return false;
+         }
+     }
+ 

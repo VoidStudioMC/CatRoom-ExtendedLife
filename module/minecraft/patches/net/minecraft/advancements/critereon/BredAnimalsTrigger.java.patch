@@ -1,0 +1,19 @@
+--- original/net/minecraft/advancements/critereon/BredAnimalsTrigger.java
++++ modified/net/minecraft/advancements/critereon/BredAnimalsTrigger.java
+@@ -79,10 +79,12 @@
+         }
+ 
+         public boolean test(EntityPlayerMP player, EntityAnimal parent1In, EntityAnimal parent2In, EntityAgeable childIn) {
+-            return !this.child.test(player, childIn)
+-                ? false
+-                : this.parent.test(player, parent1In) && this.partner.test(player, parent2In)
+-                    || this.parent.test(player, parent2In) && this.partner.test(player, parent1In);
++                if (!this.child.test(player, childIn)) {
++                    return false;
++                } else {
++                    return this.parent.test(player, parent1In) && this.partner.test(player, parent2In)
++                        || this.parent.test(player, parent2In) && this.partner.test(player, parent1In);
++                }
+         }
+     }
+ 

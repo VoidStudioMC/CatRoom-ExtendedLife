@@ -1,0 +1,20 @@
+--- original/net/minecraft/network/play/server/SPacketPlayerListItem.java
++++ modified/net/minecraft/network/play/server/SPacketPlayerListItem.java
+@@ -61,7 +61,7 @@
+         this.action = buf.readEnumValue(SPacketPlayerListItem.Action.class);
+         int i = buf.readVarInt();
+ 
+-        for (int j = 0; j < i; j++) {
++        for (int j = 0; j < i; ++j) {
+             GameProfile gameprofile = null;
+             int k = 0;
+             GameType gametype = null;
+@@ -72,7 +72,7 @@
+                     int l = buf.readVarInt();
+                     int i1 = 0;
+ 
+-                    for (; i1 < l; i1++) {
++                    for (; i1 < l; ++i1) {
+                         String s = buf.readString(32767);
+                         String s1 = buf.readString(32767);
+                         if (buf.readBoolean()) {

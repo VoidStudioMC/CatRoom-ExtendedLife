@@ -1,0 +1,126 @@
+--- original/net/minecraft/server/management/PlayerProfileCache.java
++++ modified/net/minecraft/server/management/PlayerProfileCache.java
+@@ -47,7 +47,7 @@
+     /** A map between {@link UUID UUID's} and {@link ProfileEntry ProfileEntries} */
+     private final Map<UUID, PlayerProfileCache.ProfileEntry> uuidToProfileEntryMap = Maps.newHashMap();
+     /** A list of all the cached {@link GameProfile GameProfiles} */
+-    private final Deque<GameProfile> gameProfiles = Lists.newLinkedList();
++    private final Deque<GameProfile> gameProfiles = new java.util.concurrent.LinkedBlockingDeque<>();
+     private final GameProfileRepository profileRepo;
+     protected final Gson gson;
+     private final File usercacheFile;
+@@ -90,6 +90,7 @@
+                 agameprofile[0] = null;
+             }
+         };
++        if (!catserver.server.CatServer.getConfig().disableUpdateGameProfile || isOnlineMode()) // CatServer
+         profileRepoIn.findProfilesByNames(new String[]{name}, Agent.MINECRAFT, profilelookupcallback);
+         if (!isOnlineMode() && agameprofile[0] == null) {
+             UUID uuid = EntityPlayer.getUUID(new GameProfile(null, name));
+@@ -114,7 +115,7 @@
+     }
+ 
+     /** Add an entry to this cache */
+-    private void addEntry(GameProfile gameProfile, Date expirationDate) {
++    private synchronized void addEntry(GameProfile gameProfile, Date expirationDate) { // Paper - synchronize
+         UUID uuid = gameProfile.getId();
+         if (expirationDate == null) {
+             Calendar calendar = Calendar.getInstance();
+@@ -125,8 +126,9 @@
+ 
+         String s = gameProfile.getName().toLowerCase(Locale.ROOT);
+         PlayerProfileCache.ProfileEntry playerprofilecache$profileentry = new PlayerProfileCache.ProfileEntry(gameProfile, expirationDate);
+-        if (this.uuidToProfileEntryMap.containsKey(uuid)) {
+-            PlayerProfileCache.ProfileEntry playerprofilecache$profileentry1 = this.uuidToProfileEntryMap.get(uuid);
++        // if (this.uuidToProfileEntryMap.containsKey(uuid)) { // Paper
++        ProfileEntry playerprofilecache$profileentry1 = this.uuidToProfileEntryMap.get(uuid);
++        if (playerprofilecache$profileentry1 != null) { // Paper
+             this.usernameToProfileEntryMap.remove(playerprofilecache$profileentry1.getGameProfile().getName().toLowerCase(Locale.ROOT));
+             this.gameProfiles.remove(gameProfile);
+         }
+@@ -134,12 +136,12 @@
+         this.usernameToProfileEntryMap.put(gameProfile.getName().toLowerCase(Locale.ROOT), playerprofilecache$profileentry);
+         this.uuidToProfileEntryMap.put(uuid, playerprofilecache$profileentry);
+         this.gameProfiles.addFirst(gameProfile);
+-        this.save();
++        if(!org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) this.save(); // Spigot - skip saving if disabled
+     }
+ 
+     /** Get a player's GameProfile given their username. Mojang's server's will be contacted if the entry is not cached locally. */
+     @Nullable
+-    public GameProfile getGameProfileForUsername(String username) {
++    public synchronized GameProfile getGameProfileForUsername(String username) { // Paper - synchronize
+         String s = username.toLowerCase(Locale.ROOT);
+         PlayerProfileCache.ProfileEntry playerprofilecache$profileentry = this.usernameToProfileEntryMap.get(s);
+         if (playerprofilecache$profileentry != null && new Date().getTime() >= playerprofilecache$profileentry.expirationDate.getTime()) {
+@@ -161,19 +163,19 @@
+             }
+         }
+ 
+-        this.save();
++        if(!org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) this.save(); // Spigot - skip saving if disabled
+         return playerprofilecache$profileentry == null ? null : playerprofilecache$profileentry.getGameProfile();
+     }
+ 
+     /** Get an array of the usernames that are cached in this cache */
+-    public String[] getUsernames() {
++    public synchronized String[] getUsernames() { // Paper - synchronize
+         List<String> list = Lists.newArrayList(this.usernameToProfileEntryMap.keySet());
+         return list.toArray(new String[list.size()]);
+     }
+ 
+     /** Get a player's {@link GameProfile} given their UUID */
+     @Nullable
+-    public GameProfile getProfileByUUID(UUID uuid) {
++    public synchronized GameProfile getProfileByUUID(UUID uuid) { // Paper - synchronize
+         PlayerProfileCache.ProfileEntry playerprofilecache$profileentry = this.uuidToProfileEntryMap.get(uuid);
+         return playerprofilecache$profileentry == null ? null : playerprofilecache$profileentry.getGameProfile();
+     }
+@@ -214,21 +216,36 @@
+         }
+     }
+ 
++    // Paper start
+     /** Save the cached profiles to disk */
+     public void save() {
+-        String s = this.gson.toJson(this.getEntriesWithLimit(1000));
+-        BufferedWriter bufferedwriter = null;
++        save(true);
++    }
++    public void save(boolean asyncSave) {
++        // Paper end
++        String s = this.gson.toJson(this.getEntriesWithLimit(org.spigotmc.SpigotConfig.userCacheCap)); // Spigot
++        Runnable save = () -> {
++            BufferedWriter bufferedwriter = null;
+ 
+-        try {
+-            bufferedwriter = Files.newWriter(this.usercacheFile, StandardCharsets.UTF_8);
+-            bufferedwriter.write(s);
+-            return;
+-        } catch (FileNotFoundException filenotfoundexception) {
+-            return;
+-        } catch (IOException ioexception) {
+-        } finally {
+-            IOUtils.closeQuietly(bufferedwriter);
++            try {
++                bufferedwriter = Files.newWriter(this.usercacheFile, StandardCharsets.UTF_8);
++                bufferedwriter.write(s);
++                return;
++            } catch (FileNotFoundException filenotfoundexception) {
++                return;
++            } catch (IOException ioexception) {
++            } finally {
++                IOUtils.closeQuietly(bufferedwriter);
++            }
++        // Paper start
++        };
++        if (asyncSave) {
++            catserver.server.CatServer.scheduleAsyncTask(save);
++        } else {
++            save.run();
+         }
++        // Paper end
++
+     }
+ 
+     /** Get the {@link PlayerProfileCache.ProfileEntry entries} of this cache with a given limit */

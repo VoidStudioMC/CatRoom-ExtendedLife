@@ -1,0 +1,14 @@
+--- original/net/minecraft/client/model/ModelParrot.java
++++ modified/net/minecraft/client/model/ModelParrot.java
+@@ -114,9 +114,8 @@
+                 return;
+             }
+ 
+-            this.legLeft.rotateAngleX = this.legLeft.rotateAngleX + MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
+-            this.legRight.rotateAngleX = this.legRight.rotateAngleX
+-                + MathHelper.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
++            this.legLeft.rotateAngleX += MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
++            this.legRight.rotateAngleX += MathHelper.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
+         }
+ 
+         this.head.rotationPointY = 15.69F + f;

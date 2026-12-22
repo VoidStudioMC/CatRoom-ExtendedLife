@@ -1,0 +1,32 @@
+--- original/net/minecraft/command/ServerCommandManager.java
++++ modified/net/minecraft/command/ServerCommandManager.java
+@@ -38,6 +38,10 @@
+ 
+     public ServerCommandManager(MinecraftServer serverIn) {
+         this.server = serverIn;
++        CommandBase.setCommandListener(this); // TODO: ??
++    }
++
++    public void registerVanillaCommands() {
+         this.registerCommand(new CommandTime());
+         this.registerCommand(new CommandGameMode());
+         this.registerCommand(new CommandDifficulty());
+@@ -87,7 +91,8 @@
+         this.registerCommand(new CommandLocate());
+         this.registerCommand(new CommandReload());
+         this.registerCommand(new CommandFunction());
+-        if (serverIn.isDedicatedServer()) {
++
++        if (server.isDedicatedServer()) {
+             this.registerCommand(new CommandOp());
+             this.registerCommand(new CommandDeOp());
+             this.registerCommand(new CommandStop());
+@@ -138,7 +143,7 @@
+             }
+         }
+ 
+-        if (sender != minecraftserver && minecraftserver.worlds[0].getGameRules().getBoolean("logAdminCommands")) {
++        if (sender != minecraftserver && minecraftserver.worlds[0].getGameRules().getBoolean("logAdminCommands") && !org.spigotmc.SpigotConfig.silentCommandBlocks) { // Spigot
+             minecraftserver.sendMessage(itextcomponent);
+         }
+ 

@@ -1,0 +1,29 @@
+--- original/net/minecraft/network/play/server/SPacketChunkData.java
++++ modified/net/minecraft/network/play/server/SPacketChunkData.java
+@@ -65,7 +65,7 @@
+         int j = buf.readVarInt();
+         this.tileEntityTags = Lists.newArrayList();
+ 
+-        for (int k = 0; k < j; k++) {
++        for (int k = 0; k < j; ++k) {
+             this.tileEntityTags.add(buf.readCompoundTag());
+         }
+     }
+@@ -107,7 +107,7 @@
+         ExtendedBlockStorage[] aextendedblockstorage = chunkIn.getBlockStorageArray();
+         int j = 0;
+ 
+-        for (int k = aextendedblockstorage.length; j < k; j++) {
++        for (int k = aextendedblockstorage.length; j < k; ++j) {
+             ExtendedBlockStorage extendedblockstorage = aextendedblockstorage[j];
+             if (extendedblockstorage != Chunk.NULL_BLOCK_STORAGE && (!this.isFullChunk() || !extendedblockstorage.isEmpty()) && (changedSectionFilter & 1 << j) != 0) {
+                 i |= 1 << j;
+@@ -131,7 +131,7 @@
+         ExtendedBlockStorage[] aextendedblockstorage = chunkIn.getBlockStorageArray();
+         int j = 0;
+ 
+-        for (int k = aextendedblockstorage.length; j < k; j++) {
++        for (int k = aextendedblockstorage.length; j < k; ++j) {
+             ExtendedBlockStorage extendedblockstorage = aextendedblockstorage[j];
+             if (extendedblockstorage != Chunk.NULL_BLOCK_STORAGE && (!this.isFullChunk() || !extendedblockstorage.isEmpty()) && (p_189556_3_ & 1 << j) != 0) {
+                 i += extendedblockstorage.getData().getSerializedSize();

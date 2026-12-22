@@ -1,0 +1,15 @@
+--- original/net/minecraft/advancements/critereon/CuredZombieVillagerTrigger.java
++++ modified/net/minecraft/advancements/critereon/CuredZombieVillagerTrigger.java
+@@ -76,7 +76,11 @@
+         }
+ 
+         public boolean test(EntityPlayerMP player, EntityZombie zombie, EntityVillager villager) {
+-            return !this.zombie.test(player, zombie) ? false : this.villager.test(player, villager);
++                if (!this.zombie.test(player, zombie)) {
++                    return false;
++                } else {
++                    return this.villager.test(player, villager);
++                }
+         }
+     }
+ 

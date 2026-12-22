@@ -1,0 +1,322 @@
+--- original/net/minecraft/block/BlockFire.java
++++ modified/net/minecraft/block/BlockFire.java
+@@ -38,14 +38,14 @@
+     /** Get the actual Block state of this Block at the given position. This applies properties not visible in the metadata, such as fence connections. */
+     @Override
+     public IBlockState getActualState(IBlockState state, IBlockAccess worldIn, BlockPos pos) {
+-        return !worldIn.getBlockState(pos.down()).isTopSolid()
+-                && !Blocks.FIRE.canCatchFire(worldIn, pos.down())
+-            ? state.withProperty(NORTH, this.canCatchFire(worldIn, pos.north()))
+-                .withProperty(EAST, this.canCatchFire(worldIn, pos.east()))
+-                .withProperty(SOUTH, this.canCatchFire(worldIn, pos.south()))
+-                .withProperty(WEST, this.canCatchFire(worldIn, pos.west()))
+-                .withProperty(UPPER, this.canCatchFire(worldIn, pos.up()))
+-            : this.getDefaultState();
++        return !worldIn.getBlockState(pos.down()).isSideSolid(worldIn, pos.down(), EnumFacing.UP)
++               && !Blocks.FIRE.canCatchFire(worldIn, pos.down(), EnumFacing.UP)
++               ? state.withProperty(NORTH, this.canCatchFire(worldIn, pos.north(), EnumFacing.SOUTH))
++               .withProperty(EAST,  this.canCatchFire(worldIn, pos.east(), EnumFacing.WEST))
++               .withProperty(SOUTH, this.canCatchFire(worldIn, pos.south(), EnumFacing.NORTH))
++               .withProperty(WEST,  this.canCatchFire(worldIn, pos.west(), EnumFacing.EAST))
++               .withProperty(UPPER, this.canCatchFire(worldIn, pos.up(), EnumFacing.DOWN))
++               : this.getDefaultState();
+     }
+ 
+     protected BlockFire() {
+@@ -104,6 +104,7 @@
+     }
+ 
+     public void setFireInfo(Block blockIn, int encouragement, int flammability) {
++        if (blockIn == Blocks.AIR) throw new IllegalArgumentException("Tried to set air on fire... This is bad.");
+         this.encouragements.put(blockIn, encouragement);
+         this.flammabilities.put(blockIn, flammability);
+     }
+@@ -145,19 +146,17 @@
+     @Override
+     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+         if (worldIn.getGameRules().getBoolean("doFireTick")) {
++            if (!worldIn.isAreaLoaded(pos, 2)) return; // Forge: prevent loading unloaded chunks when spreading fire
+             if (!this.canPlaceBlockAt(worldIn, pos)) {
+-                worldIn.setBlockToAir(pos);
++                fireExtinguished(worldIn, pos); // CraftBukkit - invalid place location
+             }
+ 
+             Block block = worldIn.getBlockState(pos.down()).getBlock();
+-            boolean flag = block == Blocks.NETHERRACK || block == Blocks.MAGMA;
+-            if (worldIn.provider instanceof WorldProviderEnd && block == Blocks.BEDROCK) {
+-                flag = true;
+-            }
++            boolean flag = block.isFireSource(worldIn, pos.down(), EnumFacing.UP);
+ 
+             int i = state.getValue(AGE);
+             if (!flag && worldIn.isRaining() && this.canDie(worldIn, pos) && rand.nextFloat() < 0.2F + i * 0.03F) {
+-                worldIn.setBlockToAir(pos);
++                fireExtinguished(worldIn, pos); // CraftBukkit - invalid place location
+             } else {
+                 if (i < 15) {
+                     state = state.withProperty(AGE, i + rand.nextInt(3) / 2);
+@@ -167,15 +166,15 @@
+                 worldIn.scheduleUpdate(pos, this, this.tickRate(worldIn) + rand.nextInt(10));
+                 if (!flag) {
+                     if (!this.canNeighborCatchFire(worldIn, pos)) {
+-                        if (!worldIn.getBlockState(pos.down()).isTopSolid() || i > 3) {
+-                            worldIn.setBlockToAir(pos);
++                        if (!worldIn.getBlockState(pos.down()).isSideSolid(worldIn, pos.down(), EnumFacing.UP) || i > 3) {
++                            fireExtinguished(worldIn, pos);
+                         }
+ 
+                         return;
+                     }
+ 
+-                    if (!this.canCatchFire(worldIn, pos.down()) && i == 15 && rand.nextInt(4) == 0) {
+-                        worldIn.setBlockToAir(pos);
++                    if (!this.canCatchFire(worldIn, pos.down(), EnumFacing.UP) && i == 15 && rand.nextInt(4) == 0) {
++                        fireExtinguished(worldIn, pos);
+                         return;
+                     }
+                 }
+@@ -186,12 +185,14 @@
+                     j = -50;
+                 }
+ 
+-                this.catchOnFire(worldIn, pos.east(), 300 + j, rand, i);
+-                this.catchOnFire(worldIn, pos.west(), 300 + j, rand, i);
+-                this.catchOnFire(worldIn, pos.down(), 250 + j, rand, i);
+-                this.catchOnFire(worldIn, pos.up(), 250 + j, rand, i);
+-                this.catchOnFire(worldIn, pos.north(), 300 + j, rand, i);
+-                this.catchOnFire(worldIn, pos.south(), 300 + j, rand, i);
++                // CraftBukkit start - add source blockposition to burn calls
++                this.tryCatchFire(worldIn, pos.east(), 300 + j, rand, i, EnumFacing.WEST, pos);
++                this.tryCatchFire(worldIn, pos.west(), 300 + j, rand, i, EnumFacing.EAST, pos);
++                this.tryCatchFire(worldIn, pos.down(), 250 + j, rand, i, EnumFacing.UP, pos);
++                this.tryCatchFire(worldIn, pos.up(), 250 + j, rand, i, EnumFacing.DOWN, pos);
++                this.tryCatchFire(worldIn, pos.north(), 300 + j, rand, i, EnumFacing.SOUTH, pos);
++                this.tryCatchFire(worldIn, pos.south(), 300 + j, rand, i, EnumFacing.NORTH, pos);
++                // CraftBukkit end
+ 
+                 for (int k = -1; k <= 1; k++) {
+                     for (int l = -1; l <= 1; l++) {
+@@ -216,7 +217,26 @@
+                                             i2 = 15;
+                                         }
+ 
+-                                        worldIn.setBlockState(blockpos, state.withProperty(AGE, i2), 3);
++                                        // CraftBukkit start - Call to stop spread of fire
++                                        if (worldIn.getBlockState(blockpos) != Blocks.FIRE) {
++                                            if (org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callBlockIgniteEvent(worldIn, blockpos.getX(), blockpos.getY(), blockpos.getZ(), pos.getX(), pos.getY(), pos.getZ()).isCancelled()) {
++                                                continue;
++                                            }
++
++                                            org.bukkit.Server server = worldIn.getServer();
++                                            org.bukkit.World bworld = worldIn.getWorld();
++                                            org.bukkit.block.BlockState blockState = bworld.getBlockAt(blockpos.getX(), blockpos.getY(), blockpos.getZ()).getState();
++                                            blockState.setTypeId(Block.getIdFromBlock(this));
++                                            blockState.setData(new org.bukkit.material.MaterialData(Block.getIdFromBlock(this), (byte) i2));
++
++                                            org.bukkit.event.block.BlockSpreadEvent spreadEvent = new org.bukkit.event.block.BlockSpreadEvent(blockState.getBlock(), bworld.getBlockAt(pos.getX(), pos.getY(), pos.getZ()), blockState);
++                                            server.getPluginManager().callEvent(spreadEvent);
++
++                                            if (!spreadEvent.isCancelled()) {
++                                                blockState.update(true);
++                                            }
++                                        }
++                                        // CraftBukkit end
+                                     }
+                                 }
+                             }
+@@ -240,18 +260,26 @@
+         return false;
+     }
+ 
++    @Deprecated // Use Block.getFlammability
+     public int getFlammability(Block blockIn) {
+         Integer integer = this.flammabilities.get(blockIn);
+         return integer == null ? 0 : integer;
+     }
+ 
++    @Deprecated // Use Block.getFireSpreadSpeed
+     public int getEncouragement(Block blockIn) {
+         Integer integer = this.encouragements.get(blockIn);
+         return integer == null ? 0 : integer;
+     }
+ 
++    @Deprecated // Use tryCatchFire with face below
+     private void catchOnFire(World worldIn, BlockPos pos, int chance, Random random, int age) {
+-        int i = this.getFlammability(worldIn.getBlockState(pos).getBlock());
++        this.tryCatchFire(worldIn, pos, chance, random, age, EnumFacing.UP);
++    }
++
++    private void tryCatchFire(World worldIn, BlockPos pos, int chance, Random random, int age, EnumFacing face) {
++        int i = worldIn.getBlockState(pos).getBlock().getFlammability(worldIn, pos, face);
++
+         if (random.nextInt(chance) < i) {
+             IBlockState iblockstate = worldIn.getBlockState(pos);
+             if (random.nextInt(age + 10) < 5 && !worldIn.isRainingAt(pos)) {
+@@ -271,9 +299,43 @@
+         }
+     }
+ 
++    // Atom: Create a new method, instead of the method modification above for sanity
++    private void tryCatchFire(World worldIn, BlockPos pos, int chance, Random random, int age, EnumFacing face, BlockPos sourcePos) {
++        int i = worldIn.getBlockState(pos).getBlock().getFlammability(worldIn, pos, face);
++
++        if (random.nextInt(chance) < i) {
++            IBlockState iblockstate = worldIn.getBlockState(pos);
++            org.bukkit.block.Block theBlock = worldIn.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ());
++            org.bukkit.block.Block sourceBlock = worldIn.getWorld().getBlockAt(sourcePos.getX(), sourcePos.getY(), sourcePos.getZ());
++
++            org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(theBlock, sourceBlock);
++            worldIn.getServer().getPluginManager().callEvent(event);
++
++            if (event.isCancelled()) {
++                return;
++            }
++
++            if (random.nextInt(age + 10) < 5 && !worldIn.isRainingAt(pos)) {
++                int j = age + random.nextInt(5) / 4;
++
++                if (j > 15) {
++                    j = 15;
++                }
++
++                worldIn.setBlockState(pos, this.getDefaultState().withProperty(AGE, j), 3);
++            } else {
++                worldIn.setBlockToAir(pos);
++            }
++
++            if (iblockstate.getBlock() == Blocks.TNT) {
++                Blocks.TNT.onPlayerDestroy(worldIn, pos, iblockstate.withProperty(BlockTNT.EXPLODE, true));
++            }
++        }
++    }
++
+     private boolean canNeighborCatchFire(World worldIn, BlockPos pos) {
+         for (EnumFacing enumfacing : EnumFacing.values()) {
+-            if (this.canCatchFire(worldIn, pos.offset(enumfacing))) {
++            if (this.canCatchFire(worldIn, pos.offset(enumfacing), enumfacing.getOpposite())) {
+                 return true;
+             }
+         }
+@@ -289,7 +351,7 @@
+         int i = 0;
+ 
+         for (EnumFacing enumfacing : EnumFacing.values()) {
+-            i = Math.max(this.getEncouragement(worldIn.getBlockState(pos.offset(enumfacing)).getBlock()), i);
++            i = Math.max(worldIn.getBlockState(pos.offset(enumfacing)).getBlock().getFireSpreadSpeed(worldIn, pos.offset(enumfacing), enumfacing.getOpposite()), i);
+         }
+ 
+         return i;
+@@ -301,9 +363,9 @@
+         return false;
+     }
+ 
+-    /** Checks if the block can be caught on fire */
++    @Deprecated // Use canCatchFire with face sensitive version below
+     public boolean canCatchFire(IBlockAccess worldIn, BlockPos pos) {
+-        return this.getEncouragement(worldIn.getBlockState(pos).getBlock()) > 0;
++        return canCatchFire(worldIn, pos, EnumFacing.UP);
+     }
+ 
+     /** Checks if this block can be placed exactly at the given position. */
+@@ -316,7 +378,7 @@
+     @Override
+     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+         if (!worldIn.getBlockState(pos.down()).isTopSolid() && !this.canNeighborCatchFire(worldIn, pos)) {
+-            worldIn.setBlockToAir(pos);
++            fireExtinguished(worldIn, pos); // CraftBukkit - fuel block gone
+         }
+     }
+ 
+@@ -325,7 +387,7 @@
+     public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+         if (worldIn.provider.getDimensionType().getId() > 0 || !Blocks.PORTAL.trySpawnPortal(worldIn, pos)) {
+             if (!worldIn.getBlockState(pos.down()).isTopSolid() && !this.canNeighborCatchFire(worldIn, pos)) {
+-                worldIn.setBlockToAir(pos);
++                fireExtinguished(worldIn, pos); // CraftBukkit - fuel block broke
+             } else {
+                 worldIn.scheduleUpdate(pos, this, this.tickRate(worldIn) + worldIn.rand.nextInt(10));
+             }
+@@ -349,9 +411,9 @@
+             );
+         }
+ 
+-        if (!worldIn.getBlockState(pos.down()).isTopSolid()
+-            && !Blocks.FIRE.canCatchFire(worldIn, pos.down())) {
+-            if (Blocks.FIRE.canCatchFire(worldIn, pos.west())) {
++        if (!worldIn.getBlockState(pos.down()).isSideSolid(worldIn, pos.down(), EnumFacing.UP)
++                && !Blocks.FIRE.canCatchFire(worldIn, pos.down(), EnumFacing.UP)) {
++            if (Blocks.FIRE.canCatchFire(worldIn, pos.west(), EnumFacing.EAST)) {
+                 for (int j = 0; j < 2; j++) {
+                     double d3 = pos.getX() + rand.nextDouble() * 0.1F;
+                     double d8 = pos.getY() + rand.nextDouble();
+@@ -360,7 +422,7 @@
+                 }
+             }
+ 
+-            if (Blocks.FIRE.canCatchFire(worldIn, pos.east())) {
++            if (Blocks.FIRE.canCatchFire(worldIn, pos.east(), EnumFacing.WEST)) {
+                 for (int k = 0; k < 2; k++) {
+                     double d4 = pos.getX() + 1 - rand.nextDouble() * 0.1F;
+                     double d9 = pos.getY() + rand.nextDouble();
+@@ -369,7 +431,7 @@
+                 }
+             }
+ 
+-            if (Blocks.FIRE.canCatchFire(worldIn, pos.north())) {
++            if (Blocks.FIRE.canCatchFire(worldIn, pos.north(), EnumFacing.SOUTH)) {
+                 for (int l = 0; l < 2; l++) {
+                     double d5 = pos.getX() + rand.nextDouble();
+                     double d10 = pos.getY() + rand.nextDouble();
+@@ -378,7 +440,7 @@
+                 }
+             }
+ 
+-            if (Blocks.FIRE.canCatchFire(worldIn, pos.south())) {
++            if (Blocks.FIRE.canCatchFire(worldIn, pos.south(), EnumFacing.NORTH)) {
+                 for (int i1 = 0; i1 < 2; i1++) {
+                     double d6 = pos.getX() + rand.nextDouble();
+                     double d11 = pos.getY() + rand.nextDouble();
+@@ -387,7 +449,7 @@
+                 }
+             }
+ 
+-            if (Blocks.FIRE.canCatchFire(worldIn, pos.up())) {
++            if (Blocks.FIRE.canCatchFire(worldIn, pos.up(), EnumFacing.DOWN)) {
+                 for (int j1 = 0; j1 < 2; j1++) {
+                     double d7 = pos.getX() + rand.nextDouble();
+                     double d12 = pos.getY() + 1 - rand.nextDouble() * 0.1F;
+@@ -438,16 +500,28 @@
+         return new BlockStateContainer(this, AGE, NORTH, EAST, SOUTH, WEST, UPPER);
+     }
+ 
++    /*================================= Forge Start ======================================*/
+     /**
+-     * Get the geometry of the queried face at the given position and state. This is used to decide whether things like buttons are allowed to be placed on the face, or how glass panes connect to the face, among other things.
+-     * <p>
+-     * Common values are {@code SOLID}, which is the default, and {@code UNDEFINED}, which represents something that does not fit the other descriptions and will generally cause other things not to connect to the face.
+-     * 
+-     * @return an approximation of the form of the given face
+-     * @deprecated call via {@link IBlockState#getBlockFaceShape(IBlockAccess,BlockPos,EnumFacing)} whenever possible. Implementing/overriding is fine.
++     * Side sensitive version that calls the block function.
++     *
++     * @param world The current world
++     * @param pos Block position
++     * @param face The side the fire is coming from
++     * @return True if the face can catch fire.
+      */
++    public boolean canCatchFire(IBlockAccess world, BlockPos pos, EnumFacing face) {
++        return world.getBlockState(pos).getBlock().isFlammable(world, pos, face);
++    }
++    /*================================= Forge Start ======================================*/
++
+     @Override
+     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
+         return BlockFaceShape.UNDEFINED;
+     }
++
++    private void fireExtinguished(World world, BlockPos position) {
++        if (!org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callBlockFadeEvent(world.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ()), Blocks.AIR).isCancelled()) {
++            world.setBlockToAir(position);
++        }
++    }
+ }

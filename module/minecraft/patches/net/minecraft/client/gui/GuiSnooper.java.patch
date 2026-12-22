@@ -1,0 +1,18 @@
+--- original/net/minecraft/client/gui/GuiSnooper.java
++++ modified/net/minecraft/client/gui/GuiSnooper.java
+@@ -49,13 +49,13 @@
+         boolean flag = this.mc.getIntegratedServer() != null && this.mc.getIntegratedServer().getPlayerUsageSnooper() != null;
+ 
+         for (Entry<String, String> entry : new TreeMap<>(this.mc.getPlayerUsageSnooper().getCurrentStats()).entrySet()) {
+-            this.keys.add((flag ? "C " : "") + entry.getKey());
++            this.keys.add((flag ? "C " : "") + (String)entry.getKey());
+             this.values.add(this.fontRenderer.trimStringToWidth(entry.getValue(), this.width - 220));
+         }
+ 
+         if (flag) {
+             for (Entry<String, String> entry1 : new TreeMap<>(this.mc.getIntegratedServer().getPlayerUsageSnooper().getCurrentStats()).entrySet()) {
+-                this.keys.add("S " + entry1.getKey());
++                this.keys.add("S " + (String)entry1.getKey());
+                 this.values.add(this.fontRenderer.trimStringToWidth(entry1.getValue(), this.width - 220));
+             }
+         }

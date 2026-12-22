@@ -1,0 +1,19 @@
+--- original/net/minecraft/entity/ai/EntityAIHurtByTarget.java
++++ modified/net/minecraft/entity/ai/EntityAIHurtByTarget.java
+@@ -29,7 +29,7 @@
+     /** Execute a one shot task or start executing a continuous task */
+     @Override
+     public void startExecuting() {
+-        this.taskOwner.setAttackTarget(this.taskOwner.getRevengeTarget());
++        this.taskOwner.setGoalTarget(this.taskOwner.getRevengeTarget(), org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, true);
+         this.target = this.taskOwner.getAttackTarget();
+         this.revengeTimerOld = this.taskOwner.getRevengeTimer();
+         this.unseenMemoryTicks = 300;
+@@ -81,6 +81,6 @@
+     }
+ 
+     protected void setEntityAttackTarget(EntityCreature creatureIn, EntityLivingBase entityLivingBaseIn) {
+-        creatureIn.setAttackTarget(entityLivingBaseIn);
++        creatureIn.setGoalTarget(entityLivingBaseIn, org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true);
+     }
+ }

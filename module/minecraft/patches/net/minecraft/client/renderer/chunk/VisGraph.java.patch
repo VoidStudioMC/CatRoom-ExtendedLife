@@ -1,0 +1,24 @@
+--- original/net/minecraft/client/renderer/chunk/VisGraph.java
++++ modified/net/minecraft/client/renderer/chunk/VisGraph.java
+@@ -22,7 +22,7 @@
+ 
+     public void setOpaqueCube(BlockPos pos) {
+         this.bitSet.set(getIndex(pos), true);
+-        this.empty--;
++        --this.empty;
+     }
+ 
+     private static int getIndex(BlockPos pos) {
+@@ -147,9 +147,9 @@
+         int j = 15;
+         int k = 0;
+ 
+-        for (int l = 0; l < 16; l++) {
+-            for (int i1 = 0; i1 < 16; i1++) {
+-                for (int j1 = 0; j1 < 16; j1++) {
++        for (int l = 0; l < 16; ++l) {
++            for (int i1 = 0; i1 < 16; ++i1) {
++                for (int j1 = 0; j1 < 16; ++j1) {
+                     if (l == 0 || l == 15 || i1 == 0 || i1 == 15 || j1 == 0 || j1 == 15) {
+                         INDEX_OF_EDGES[k++] = getIndex(l, i1, j1);
+                     }

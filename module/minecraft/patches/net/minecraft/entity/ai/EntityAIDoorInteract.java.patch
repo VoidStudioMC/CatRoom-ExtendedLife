@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAIDoorInteract.java
++++ modified/net/minecraft/entity/ai/EntityAIDoorInteract.java
+@@ -37,7 +37,7 @@
+         PathNavigateGround pathnavigateground = (PathNavigateGround)this.entity.getNavigator();
+         Path path = pathnavigateground.getPath();
+         if (path != null && !path.isFinished() && pathnavigateground.getEnterDoors()) {
+-            for (int i = 0; i < Math.min(path.getCurrentPathIndex() + 2, path.getCurrentPathLength()); i++) {
++            for (int i = 0; i < Math.min(path.getCurrentPathIndex() + 2, path.getCurrentPathLength()); ++i) {
+                 PathPoint pathpoint = path.getPathPointFromIndex(i);
+                 this.doorPosition = new BlockPos(pathpoint.x, pathpoint.y + 1, pathpoint.z);
+                 if (!(

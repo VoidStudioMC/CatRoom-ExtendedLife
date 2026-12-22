@@ -1,0 +1,124 @@
+--- original/net/minecraft/util/FoodStats.java
++++ modified/net/minecraft/util/FoodStats.java
+@@ -1,28 +1,45 @@
+ package net.minecraft.util;
+ 
++import net.minecraft.entity.EntityLivingBase;
+ import net.minecraft.entity.player.EntityPlayer;
++import net.minecraft.entity.player.EntityPlayerMP;
+ import net.minecraft.item.ItemFood;
+ import net.minecraft.item.ItemStack;
+ import net.minecraft.nbt.NBTTagCompound;
++import net.minecraft.network.play.server.SPacketUpdateHealth;
+ import net.minecraft.world.EnumDifficulty;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
++import java.lang.reflect.Field;
++
+ public class FoodStats {
+     /** The player's food level. */
+-    private int foodLevel = 20;
+-    /** The player's food saturation. */
+-    private float foodSaturationLevel;
+-    /** The player's food exhaustion. */
+-    private float foodExhaustionLevel;
+-    /** The player's food timer value. */
+-    private int foodTimer;
+-    private int prevFoodLevel = 20;
++    public int foodLevel = 20;
++    public float foodSaturationLevel = 5.0F;
++    public float foodExhaustionLevel;
++    public int foodTimer;
++    public int prevFoodLevel = 20;
+ 
++    private EntityPlayer entityhuman;
++
+     public FoodStats() {
+-        this.foodSaturationLevel = 5.0F;
+     }
+ 
++    public FoodStats(EntityLivingBase entityhuman) {
++        setPlayer((EntityPlayer) entityhuman);
++    }
++
++    public FoodStats setPlayer(EntityPlayer entityhuman) {
++        org.apache.commons.lang3.Validate.notNull(entityhuman);
++        this.entityhuman = entityhuman;
++        try {
++            Field appaleCore = getClass().getField("entityplayer");
++            appaleCore.set(this, entityhuman);
++        } catch (ReflectiveOperationException ignored) {}
++        return this;
++    }
++
+     /** Add food stats. */
+     public void addStats(int foodLevelIn, float foodSaturationModifier) {
+         this.foodLevel = Math.min(foodLevelIn + this.foodLevel, 20);
+@@ -30,7 +47,19 @@
+     }
+ 
+     public void addStats(ItemFood foodItem, ItemStack stack) {
+-        this.addStats(foodItem.getHealAmount(stack), foodItem.getSaturationModifier(stack));
++        if (entityhuman == null) { // CatServer - allow mods use FoodStats
++            this.addStats(foodItem.getHealAmount(stack), foodItem.getSaturationModifier(stack));
++        } else {
++            int oldFoodLevel = foodLevel;
++
++            org.bukkit.event.entity.FoodLevelChangeEvent event = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callFoodLevelChangeEvent(entityhuman, foodItem.getHealAmount(stack) + oldFoodLevel);
++
++            if (!event.isCancelled()) {
++                this.addStats(event.getFoodLevel() - oldFoodLevel, foodItem.getSaturationModifier(stack));
++            }
++
++            ((EntityPlayerMP) entityhuman).getBukkitEntity().sendHealthUpdate();
++        }
+     }
+ 
+     /** Handles the food game logic. */
+@@ -42,28 +71,38 @@
+             if (this.foodSaturationLevel > 0.0F) {
+                 this.foodSaturationLevel = Math.max(this.foodSaturationLevel - 1.0F, 0.0F);
+             } else if (enumdifficulty != EnumDifficulty.PEACEFUL) {
+-                this.foodLevel = Math.max(this.foodLevel - 1, 0);
++                if (entityhuman == null) { // CatServer - allow mods use FoodStats
++                    this.foodLevel = Math.max(this.foodLevel - 1, 0);
++                } else {
++                    org.bukkit.event.entity.FoodLevelChangeEvent event = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callFoodLevelChangeEvent(entityhuman, Math.max(this.foodLevel - 1, 0));
++
++                    if (!event.isCancelled()) {
++                        this.foodLevel = event.getFoodLevel();
++                    }
++
++                    ((EntityPlayerMP) entityhuman).connection.sendPacket(new SPacketUpdateHealth(((EntityPlayerMP) entityhuman).getBukkitEntity().getScaledHealth(), this.foodLevel, this.foodSaturationLevel));
++                }
+             }
+         }
+ 
+         boolean flag = player.world.getGameRules().getBoolean("naturalRegeneration");
+         if (flag && this.foodSaturationLevel > 0.0F && player.shouldHeal() && this.foodLevel >= 20) {
+-            this.foodTimer++;
++            ++this.foodTimer;
+             if (this.foodTimer >= 10) {
+                 float f = Math.min(this.foodSaturationLevel, 6.0F);
+-                player.heal(f / 6.0F);
++                player.heal(f / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED);
+                 this.addExhaustion(f);
+                 this.foodTimer = 0;
+             }
+         } else if (flag && this.foodLevel >= 18 && player.shouldHeal()) {
+-            this.foodTimer++;
++            ++this.foodTimer;
+             if (this.foodTimer >= 80) {
+-                player.heal(1.0F);
+-                this.addExhaustion(6.0F);
++                player.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED);
++                this.addExhaustion(entityhuman == null ? 6.0F : entityhuman.world.spigotConfig.regenExhaustion); // Spigot - Change to use configurable value
+                 this.foodTimer = 0;
+             }
+         } else if (this.foodLevel <= 0) {
+-            this.foodTimer++;
++            ++this.foodTimer;
+             if (this.foodTimer >= 80) {
+                 if (player.getHealth() > 10.0F
+                     || enumdifficulty == EnumDifficulty.HARD

@@ -1,0 +1,20 @@
+--- original/net/minecraft/entity/passive/EntitySquid.java
++++ modified/net/minecraft/entity/passive/EntitySquid.java
+@@ -106,7 +106,7 @@
+         this.prevSquidYaw = this.squidYaw;
+         this.prevSquidRotation = this.squidRotation;
+         this.lastTentacleAngle = this.tentacleAngle;
+-        this.squidRotation = this.squidRotation + this.rotationVelocity;
++        this.squidRotation += this.rotationVelocity;
+         if (this.squidRotation > Math.PI * 2) {
+             if (this.world.isRemote) {
+                 this.squidRotation = (float) (Math.PI * 2);
+@@ -175,7 +175,7 @@
+     /** Checks if the entity's current position is a valid location to spawn this entity. */
+     @Override
+     public boolean getCanSpawnHere() {
+-        return this.posY > 45.0 && this.posY < this.world.getSeaLevel() && super.getCanSpawnHere();
++        return this.posY > this.world.spigotConfig.squidSpawnRangeMin && this.posY < this.world.getSeaLevel() && super.getCanSpawnHere();
+     }
+ 
+     /** Handler for {@link World#setEntityState} */

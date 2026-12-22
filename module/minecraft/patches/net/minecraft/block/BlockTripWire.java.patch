@@ -1,0 +1,60 @@
+--- original/net/minecraft/block/BlockTripWire.java
++++ modified/net/minecraft/block/BlockTripWire.java
+@@ -24,6 +24,7 @@
+ import net.minecraft.world.World;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
++import org.bukkit.event.entity.EntityInteractEvent;
+ 
+ public class BlockTripWire extends Block {
+     public static final PropertyBool POWERED = PropertyBool.create("powered");
+@@ -132,7 +133,7 @@
+ 
+     private void notifyHook(World worldIn, BlockPos pos, IBlockState state) {
+         for (EnumFacing enumfacing : new EnumFacing[]{EnumFacing.SOUTH, EnumFacing.WEST}) {
+-            for (int i = 1; i < 42; i++) {
++            for (int i = 1; i < 42; ++i) {
+                 BlockPos blockpos = pos.offset(enumfacing, i);
+                 IBlockState iblockstate = worldIn.getBlockState(blockpos);
+                 if (iblockstate.getBlock() == Blocks.TRIPWIRE_HOOK) {
+@@ -187,6 +188,40 @@
+             }
+         }
+ 
++        // CraftBukkit start - Call interact even when triggering connected tripwire
++        if (flag != flag1 && flag1 && iblockstate.getValue(ATTACHED)) {
++            org.bukkit.World bworld = worldIn.getWorld();
++            org.bukkit.plugin.PluginManager manager = worldIn.getServer().getPluginManager();
++            org.bukkit.block.Block block = bworld.getBlockAt(pos.getX(), pos.getY(), pos.getZ());
++            boolean allowed = false;
++
++            // If all of the events are cancelled block the tripwire trigger, else allow
++            for (Object object : list) {
++                if (object != null) {
++                    org.bukkit.event.Cancellable cancellable;
++
++                    if (object instanceof EntityPlayer) {
++                        cancellable = org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPlayerInteractEvent((EntityPlayer) object, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null);
++                    } else if (object instanceof Entity) {
++                        cancellable = new EntityInteractEvent(((Entity) object).getBukkitEntity(), block);
++                        manager.callEvent((EntityInteractEvent) cancellable);
++                    } else {
++                        continue;
++                    }
++
++                    if (!cancellable.isCancelled()) {
++                        allowed = true;
++                        break;
++                    }
++                }
++            }
++
++            if (!allowed) {
++                return;
++            }
++        }
++        // CraftBukkit end
++
+         if (flag1 != flag) {
+             iblockstate = iblockstate.withProperty(POWERED, flag1);
+             worldIn.setBlockState(pos, iblockstate, 3);

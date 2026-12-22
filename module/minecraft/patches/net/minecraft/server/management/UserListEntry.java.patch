@@ -1,0 +1,11 @@
+--- original/net/minecraft/server/management/UserListEntry.java
++++ modified/net/minecraft/server/management/UserListEntry.java
+@@ -13,7 +13,7 @@
+         this.value = valueIn;
+     }
+ 
+-    T getValue() {
++    public T getValue() {
+         return this.value;
+     }
+ 

@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/tutorial/CraftPlanksStep.java
++++ modified/net/minecraft/client/tutorial/CraftPlanksStep.java
+@@ -27,7 +27,7 @@
+ 
+     @Override
+     public void update() {
+-        this.timeWaiting++;
++        ++this.timeWaiting;
+         if (this.tutorial.getGameType() != GameType.SURVIVAL) {
+             this.tutorial.setStep(TutorialSteps.NONE);
+         } else {

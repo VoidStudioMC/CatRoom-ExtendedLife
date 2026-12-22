@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/particle/ParticleItemPickup.java
++++ modified/net/minecraft/client/particle/ParticleItemPickup.java
+@@ -74,7 +74,7 @@
+ 
+     @Override
+     public void onUpdate() {
+-        this.age++;
++        ++this.age;
+         if (this.age == this.maxAge) {
+             this.setExpired();
+         }

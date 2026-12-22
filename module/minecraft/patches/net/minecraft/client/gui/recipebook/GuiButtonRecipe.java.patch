@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/gui/recipebook/GuiButtonRecipe.java
++++ modified/net/minecraft/client/gui/recipebook/GuiButtonRecipe.java
+@@ -93,7 +93,7 @@
+             int k = 4;
+             if (this.list.hasSingleResultItem() && this.getOrderedRecipes().size() > 1) {
+                 mc.getRenderItem().renderItemAndEffectIntoGUI(itemstack, this.x + k + 1, this.y + k + 1);
+-                k--;
++                --k;
+             }
+ 
+             mc.getRenderItem().renderItemAndEffectIntoGUI(itemstack, this.x + k, this.y + k);

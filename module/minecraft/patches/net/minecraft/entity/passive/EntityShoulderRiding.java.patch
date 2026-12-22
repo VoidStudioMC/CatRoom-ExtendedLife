@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/passive/EntityShoulderRiding.java
++++ modified/net/minecraft/entity/passive/EntityShoulderRiding.java
+@@ -26,7 +26,7 @@
+     /** Called to update the entity's position/logic. */
+     @Override
+     public void onUpdate() {
+-        this.rideCooldownCounter++;
++        ++this.rideCooldownCounter;
+         super.onUpdate();
+     }
+ 

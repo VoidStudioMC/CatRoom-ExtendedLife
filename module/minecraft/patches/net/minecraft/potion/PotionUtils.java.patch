@@ -1,0 +1,29 @@
+--- original/net/minecraft/potion/PotionUtils.java
++++ modified/net/minecraft/potion/PotionUtils.java
+@@ -55,7 +55,7 @@
+         if (tag != null && tag.hasKey("CustomPotionEffects", 9)) {
+             NBTTagList nbttaglist = tag.getTagList("CustomPotionEffects", 10);
+ 
+-            for (int i = 0; i < nbttaglist.tagCount(); i++) {
++            for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+                 NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+                 PotionEffect potioneffect = PotionEffect.readCustomPotionEffectFromNBT(nbttagcompound);
+                 if (potioneffect != null) {
+@@ -215,7 +215,7 @@
+                             + I18n.translateToLocalFormatted(
+                                 "attribute.modifier.plus." + attributemodifier2.getOperation(),
+                                 ItemStack.DECIMALFORMAT.format(d1),
+-                                I18n.translateToLocal("attribute.name." + tuple.getFirst())
++                            I18n.translateToLocal("attribute.name." + (String)tuple.getFirst())
+                             )
+                     );
+                 } else if (d0 < 0.0) {
+@@ -225,7 +225,7 @@
+                             + I18n.translateToLocalFormatted(
+                                 "attribute.modifier.take." + attributemodifier2.getOperation(),
+                                 ItemStack.DECIMALFORMAT.format(d1),
+-                                I18n.translateToLocal("attribute.name." + tuple.getFirst())
++                            I18n.translateToLocal("attribute.name." + (String)tuple.getFirst())
+                             )
+                     );
+                 }

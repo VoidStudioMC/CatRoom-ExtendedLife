@@ -1,0 +1,44 @@
+--- original/net/minecraft/item/crafting/ShulkerBoxRecipes.java
++++ modified/net/minecraft/item/crafting/ShulkerBoxRecipes.java
+@@ -10,8 +10,14 @@
+ import net.minecraft.world.World;
+ 
+ public class ShulkerBoxRecipes {
+-    public static class ShulkerBoxColoring implements IRecipe {
+-        /** Used to check if a recipe matches current crafting inventory */
++    public static class ShulkerBoxColoring extends ShapelessRecipes implements IRecipe
++        {
++            // CraftBukkit start - Delegate to new parent class with bogus info
++            public ShulkerBoxColoring() {
++                super("", new ItemStack(net.minecraft.init.Blocks.WHITE_SHULKER_BOX, 0, 0), NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.DYE)));
++            }
++            // CraftBukkit end
++
+         @Override
+         public boolean matches(InventoryCrafting inv, World worldIn) {
+             int i = 0;
+@@ -23,7 +29,7 @@
+                     if (Block.getBlockFromItem(itemstack.getItem()) instanceof BlockShulkerBox) {
+                         i++;
+                     } else {
+-                        if (itemstack.getItem() != Items.DYE) {
++                        if (!net.minecraftforge.oredict.DyeUtils.isDye(itemstack)) {
+                             return false;
+                         }
+ 
+@@ -50,13 +56,13 @@
+                 if (!itemstack2.isEmpty()) {
+                     if (Block.getBlockFromItem(itemstack2.getItem()) instanceof BlockShulkerBox) {
+                         itemstack = itemstack2;
+-                    } else if (itemstack2.getItem() == Items.DYE) {
++                    } else if (net.minecraftforge.oredict.DyeUtils.isDye(itemstack2)) {
+                         itemstack1 = itemstack2;
+                     }
+                 }
+             }
+ 
+-            ItemStack itemstack3 = BlockShulkerBox.getColoredItemStack(EnumDyeColor.byDyeDamage(itemstack1.getMetadata()));
++            ItemStack itemstack3 = BlockShulkerBox.getColoredItemStack(net.minecraftforge.oredict.DyeUtils.colorFromStack(itemstack1).get());
+             if (itemstack.hasTagCompound()) {
+                 itemstack3.setTagCompound(itemstack.getTagCompound().copy());
+             }

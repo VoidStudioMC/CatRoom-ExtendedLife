@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/tutorial/FindTreeStep.java
++++ modified/net/minecraft/client/tutorial/FindTreeStep.java
+@@ -34,7 +34,7 @@
+ 
+     @Override
+     public void update() {
+-        this.timeWaiting++;
++        ++this.timeWaiting;
+         if (this.tutorial.getGameType() != GameType.SURVIVAL) {
+             this.tutorial.setStep(TutorialSteps.NONE);
+         } else {

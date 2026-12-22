@@ -1,0 +1,59 @@
+--- original/net/minecraft/entity/ai/EntityAILlamaFollowCaravan.java
++++ modified/net/minecraft/entity/ai/EntityAILlamaFollowCaravan.java
+@@ -21,13 +21,14 @@
+         if (!this.llama.getLeashed() && !this.llama.inCaravan()) {
+             List<EntityLlama> list = this.llama
+                 .world
+-                .getEntitiesWithinAABB((Class<? extends EntityLlama>)this.llama.getClass(), this.llama.getEntityBoundingBox().grow(9.0, 4.0, 9.0));
++                                     .getEntitiesWithinAABB(this.llama.getClass(), this.llama.getEntityBoundingBox().grow(9.0, 4.0, 9.0));
+             EntityLlama entityllama = null;
+             double d0 = Double.MAX_VALUE;
+ 
+             for (EntityLlama entityllama1 : list) {
+                 if (entityllama1.inCaravan() && !entityllama1.hasCaravanTrail()) {
+                     double d1 = this.llama.getDistanceSq(entityllama1);
++
+                     if (!(d1 > d0)) {
+                         d0 = d1;
+                         entityllama = entityllama1;
+@@ -39,6 +40,7 @@
+                 for (EntityLlama entityllama2 : list) {
+                     if (entityllama2.getLeashed() && !entityllama2.hasCaravanTrail()) {
+                         double d2 = this.llama.getDistanceSq(entityllama2);
++
+                         if (!(d2 > d0)) {
+                             d0 = d2;
+                             entityllama = entityllama2;
+@@ -49,18 +51,14 @@
+ 
+             if (entityllama == null) {
+                 return false;
+-            }
+-
+-            if (d0 < 4.0) {
++            } else if (d0 < 4.0) {
+                 return false;
+-            }
+-
+-            if (!entityllama.getLeashed() && !this.firstIsLeashed(entityllama, 1)) {
++            } else if (!entityllama.getLeashed() && !this.firstIsLeashed(entityllama, 1)) {
+                 return false;
++            } else {
++                this.llama.joinCaravan(entityllama);
++                return true;
+             }
+-
+-            this.llama.joinCaravan(entityllama);
+-            return true;
+         } else {
+             return false;
+         }
+@@ -84,7 +82,7 @@
+             }
+ 
+             if (this.distCheckCounter > 0) {
+-                this.distCheckCounter--;
++                --this.distCheckCounter;
+             }
+ 
+             return true;

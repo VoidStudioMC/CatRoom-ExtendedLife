@@ -1,0 +1,13 @@
+--- original/net/minecraft/world/chunk/storage/IChunkLoader.java
++++ modified/net/minecraft/world/chunk/storage/IChunkLoader.java
+@@ -23,4 +23,10 @@
+     void flush();
+ 
+     boolean isChunkGeneratedAt(int var1, int var2);
++
++    // CatServer start - Add spigot method
++    default void saveChunk(World world, Chunk chunk, boolean unloaded) throws MinecraftException, IOException {
++        saveChunk(world, chunk);
++    }
++    // CatServer end
+ }

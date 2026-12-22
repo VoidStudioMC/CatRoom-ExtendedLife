@@ -1,0 +1,39 @@
+--- original/net/minecraft/command/CommandDebug.java
++++ modified/net/minecraft/command/CommandDebug.java
+@@ -13,6 +13,7 @@
+ import net.minecraft.profiler.Profiler;
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.util.math.BlockPos;
++import net.minecraft.util.text.TextComponentString;
+ import org.apache.commons.io.IOUtils;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+@@ -45,6 +46,14 @@
+     /** Callback for when the command is executed */
+     @Override
+     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
++        // CraftBukkit start - only allow use when enabled (so that no blank profile results occur)
++        if (!server.profiler.ENABLED) {
++            sender.sendMessage(new TextComponentString("Vanilla debug profiling is disabled."));
++            sender.sendMessage(new TextComponentString("To enable, restart the server with `-DenableDebugMethodProfiler=true' before `-jar'."));
++            sender.sendMessage(new TextComponentString("Use `/timings' for plugin timings."));
++            return;
++        }
++        // CraftBukkit end
+         if (args.length < 1) {
+             throw new WrongUsageException("commands.debug.usage");
+         }
+@@ -118,11 +127,11 @@
+     private void appendProfilerResults(int depth, String sectionName, StringBuilder builder, MinecraftServer server) {
+         List<Profiler.Result> list = server.profiler.getProfilingData(sectionName);
+         if (list != null && list.size() >= 3) {
+-            for (int i = 1; i < list.size(); i++) {
++            for (int i = 1; i < list.size(); ++i) {
+                 Profiler.Result profiler$result = list.get(i);
+                 builder.append(String.format("[%02d] ", depth));
+ 
+-                for (int j = 0; j < depth; j++) {
++                for (int j = 0; j < depth; ++j) {
+                     builder.append("|   ");
+                 }
+ 

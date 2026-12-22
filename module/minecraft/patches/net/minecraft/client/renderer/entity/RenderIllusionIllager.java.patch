@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/renderer/entity/RenderIllusionIllager.java
++++ modified/net/minecraft/client/renderer/entity/RenderIllusionIllager.java
+@@ -63,7 +63,7 @@
+             Vec3d[] avec3d = ((EntityIllusionIllager)entity).getRenderLocations(partialTicks);
+             float f = this.handleRotationFloat(entity, partialTicks);
+ 
+-            for (int i = 0; i < avec3d.length; i++) {
++            for (int i = 0; i < avec3d.length; ++i) {
+                 super.doRender(
+                     entity,
+                     x + avec3d[i].x + MathHelper.cos(i + f * 0.5F) * 0.025,

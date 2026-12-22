@@ -1,0 +1,10 @@
+--- original/net/minecraft/util/registry/RegistryDefaulted.java
++++ modified/net/minecraft/util/registry/RegistryDefaulted.java
+@@ -15,6 +15,6 @@
+     @Override
+     public V getObject(@Nullable K name) {
+         V v = super.getObject(name);
+-        return v == null ? this.defaultObject : v;
++        return (V)(v == null ? this.defaultObject : v);
+     }
+ }

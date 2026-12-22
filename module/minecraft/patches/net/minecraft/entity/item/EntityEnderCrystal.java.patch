@@ -1,0 +1,51 @@
+--- original/net/minecraft/entity/item/EntityEnderCrystal.java
++++ modified/net/minecraft/entity/item/EntityEnderCrystal.java
+@@ -17,6 +17,8 @@
+ import net.minecraft.world.end.DragonFightManager;
+ import net.minecraftforge.fml.relauncher.Side;
+ import net.minecraftforge.fml.relauncher.SideOnly;
++import org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory;
++import org.bukkit.event.entity.ExplosionPrimeEvent;
+ 
+ public class EntityEnderCrystal extends Entity {
+     private static final DataParameter<Optional<BlockPos>> BEAM_TARGET = EntityDataManager.createKey(
+@@ -56,12 +58,15 @@
+         this.prevPosX = this.posX;
+         this.prevPosY = this.posY;
+         this.prevPosZ = this.posZ;
+-        this.innerRotation++;
++        ++this.innerRotation;
+         if (!this.world.isRemote) {
+             BlockPos blockpos = new BlockPos(this);
+             if (this.world.provider instanceof WorldProviderEnd
+                 && this.world.getBlockState(blockpos).getBlock() != Blocks.FIRE) {
+-                this.world.setBlockState(blockpos, Blocks.FIRE.getDefaultState());
++//                this.world.setBlockState(blockpos, Blocks.FIRE.getDefaultState());
++                if (!CraftEventFactory.callBlockIgniteEvent(this.world, blockpos.getX(), blockpos.getY(), blockpos.getZ(), this).isCancelled()) {
++                    this.world.setBlockState(blockpos, Blocks.FIRE.getDefaultState());
++                }
+             }
+         }
+     }
+@@ -106,10 +111,20 @@
+         }
+ 
+         if (!this.isDead && !this.world.isRemote) {
++            if (CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, amount)) {
++                return false;
++            }
+             this.setDead();
+             if (!this.world.isRemote) {
+                 if (!source.isExplosion()) {
+-                    this.world.createExplosion(null, this.posX, this.posY, this.posZ, 6.0F, true);
++//                        this.world.createExplosion((Entity)null, this.posX, this.posY, this.posZ, 6.0F, true);
++                    ExplosionPrimeEvent event = new ExplosionPrimeEvent(this.getBukkitEntity(), 6.0F, true);
++                    this.world.getServer().getPluginManager().callEvent(event);
++                    if (event.isCancelled()) {
++                        this.isDead = false;
++                        return false;
++                    }
++                    this.world.createExplosion(this, this.posX, this.posY, this.posZ, event.getRadius(), event.getFire());
+                 }
+ 
+                 this.onCrystalDestroyed(source);

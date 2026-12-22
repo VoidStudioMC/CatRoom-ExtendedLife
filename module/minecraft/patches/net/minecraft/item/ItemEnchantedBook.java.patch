@@ -1,0 +1,29 @@
+--- original/net/minecraft/item/ItemEnchantedBook.java
++++ modified/net/minecraft/item/ItemEnchantedBook.java
+@@ -50,7 +50,7 @@
+         super.addInformation(stack, worldIn, tooltip, flagIn);
+         NBTTagList nbttaglist = getEnchantments(stack);
+ 
+-        for (int i = 0; i < nbttaglist.tagCount(); i++) {
++        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+             int j = nbttagcompound.getShort("id");
+             Enchantment enchantment = Enchantment.getEnchantmentByID(j);
+@@ -65,7 +65,7 @@
+         NBTTagList nbttaglist = getEnchantments(p_92115_0_);
+         boolean flag = true;
+ 
+-        for (int i = 0; i < nbttaglist.tagCount(); i++) {
++        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+             if (Enchantment.getEnchantmentByID(nbttagcompound.getShort("id")) == stack.enchantment) {
+                 if (nbttagcompound.getShort("lvl") < stack.enchantmentLevel) {
+@@ -104,7 +104,7 @@
+         if (tab == CreativeTabs.SEARCH) {
+             for (Enchantment enchantment : Enchantment.REGISTRY) {
+                 if (enchantment.type != null) {
+-                    for (int i = enchantment.getMinLevel(); i <= enchantment.getMaxLevel(); i++) {
++                    for (int i = enchantment.getMinLevel(); i <= enchantment.getMaxLevel(); ++i) {
+                         items.add(getEnchantedItemStack(new EnchantmentData(enchantment, i)));
+                     }
+                 }

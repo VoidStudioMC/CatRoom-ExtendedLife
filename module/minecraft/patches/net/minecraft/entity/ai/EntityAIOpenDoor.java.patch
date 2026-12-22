@@ -1,0 +1,11 @@
+--- original/net/minecraft/entity/ai/EntityAIOpenDoor.java
++++ modified/net/minecraft/entity/ai/EntityAIOpenDoor.java
+@@ -38,7 +38,7 @@
+     /** Keep ticking a continuous task that has already been started */
+     @Override
+     public void updateTask() {
+-        this.closeDoorTemporisation--;
++        --this.closeDoorTemporisation;
+         super.updateTask();
+     }
+ }

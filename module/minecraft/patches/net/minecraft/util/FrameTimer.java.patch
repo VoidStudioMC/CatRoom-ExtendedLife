@@ -1,0 +1,19 @@
+--- original/net/minecraft/util/FrameTimer.java
++++ modified/net/minecraft/util/FrameTimer.java
+@@ -17,14 +17,14 @@
+     /** Add a frame at the next index in the array frames */
+     public void addFrame(long runningTime) {
+         this.frames[this.index] = runningTime;
+-        this.index++;
++        ++this.index;
+         if (this.index == 240) {
+             this.index = 0;
+         }
+ 
+         if (this.counter < 240) {
+             this.lastIndex = 0;
+-            this.counter++;
++            ++this.counter;
+         } else {
+             this.lastIndex = this.parseIndex(this.index + 1);
+         }

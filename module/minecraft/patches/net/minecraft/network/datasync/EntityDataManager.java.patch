@@ -1,0 +1,27 @@
+--- original/net/minecraft/network/datasync/EntityDataManager.java
++++ modified/net/minecraft/network/datasync/EntityDataManager.java
+@@ -26,7 +26,7 @@
+     private static final Map<Class<? extends Entity>, Integer> NEXT_ID_MAP = Maps.newHashMap();
+     /** The entity that this data manager is for. */
+     private final Entity entity;
+-    private final Map<Integer, EntityDataManager.DataEntry<?>> entries = Maps.newHashMap();
++    private final Map < Integer, EntityDataManager.DataEntry<? >> entries = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(); // Paper
+     private final ReadWriteLock lock = new ReentrantReadWriteLock();
+     private boolean empty = true;
+     private boolean dirty;
+@@ -36,11 +36,13 @@
+     }
+ 
+     public static <T> DataParameter<T> createKey(Class<? extends Entity> clazz, DataSerializer<T> serializer) {
+-        if (LOGGER.isDebugEnabled()) {
++        if (true || LOGGER.isDebugEnabled()) { //Forge: This is very useful for mods that register keys on classes that are not their own
+             try {
+                 Class<?> oclass = Class.forName(Thread.currentThread().getStackTrace()[2].getClassName());
+                 if (!oclass.equals(clazz)) {
+-                    LOGGER.debug("defineId called for: {} from {}", clazz, oclass, new RuntimeException());
++                    //Forge: log at warn, mods should not add to classes that they don't own, and only add stacktrace when in debug is enabled as it is mostly not needed and consumes time
++                    if (LOGGER.isDebugEnabled()) LOGGER.warn("defineId called for: {} from {}", clazz, oclass, new RuntimeException());
++                    else LOGGER.warn("defineId called for: {} from {}", clazz, oclass);
+                 }
+             } catch (ClassNotFoundException classnotfoundexception) {
+             }

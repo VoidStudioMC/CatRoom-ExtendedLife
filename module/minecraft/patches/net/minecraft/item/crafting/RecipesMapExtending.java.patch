@@ -1,0 +1,32 @@
+--- original/net/minecraft/item/crafting/RecipesMapExtending.java
++++ modified/net/minecraft/item/crafting/RecipesMapExtending.java
+@@ -40,7 +40,7 @@
+ 
+         ItemStack itemstack = ItemStack.EMPTY;
+ 
+-        for (int i = 0; i < inv.getSizeInventory() && itemstack.isEmpty(); i++) {
++        for (int i = 0; i < inv.getSizeInventory() && itemstack.isEmpty(); ++i) {
+             ItemStack itemstack1 = inv.getStackInSlot(i);
+             if (itemstack1.getItem() == Items.FILLED_MAP) {
+                 itemstack = itemstack1;
+@@ -53,8 +53,10 @@
+             MapData mapdata = Items.FILLED_MAP.getMapData(itemstack, worldIn);
+             if (mapdata == null) {
+                 return false;
++            } else if (this.isExplorationMap(mapdata)) {
++                return false;
+             } else {
+-                return this.isExplorationMap(mapdata) ? false : mapdata.scale < 4;
++                return mapdata.scale < 4;
+             }
+         }
+     }
+@@ -76,7 +78,7 @@
+     public ItemStack getCraftingResult(InventoryCrafting inv) {
+         ItemStack itemstack = ItemStack.EMPTY;
+ 
+-        for (int i = 0; i < inv.getSizeInventory() && itemstack.isEmpty(); i++) {
++        for (int i = 0; i < inv.getSizeInventory() && itemstack.isEmpty(); ++i) {
+             ItemStack itemstack1 = inv.getStackInSlot(i);
+             if (itemstack1.getItem() == Items.FILLED_MAP) {
+                 itemstack = itemstack1;

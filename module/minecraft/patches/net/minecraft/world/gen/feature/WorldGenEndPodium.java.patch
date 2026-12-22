@@ -1,0 +1,11 @@
+--- original/net/minecraft/world/gen/feature/WorldGenEndPodium.java
++++ modified/net/minecraft/world/gen/feature/WorldGenEndPodium.java
+@@ -44,7 +44,7 @@
+             }
+         }
+ 
+-        for (int i = 0; i < 4; i++) {
++        for (int i = 0; i < 4; ++i) {
+             this.setBlockAndNotifyAdequately(worldIn, position.up(i), Blocks.BEDROCK.getDefaultState());
+         }
+ 

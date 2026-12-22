@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/NettyVarint21FrameDecoder.java
++++ modified/net/minecraft/network/NettyVarint21FrameDecoder.java
+@@ -13,7 +13,7 @@
+         p_decode_2_.markReaderIndex();
+         byte[] abyte = new byte[3];
+ 
+-        for (int i = 0; i < abyte.length; i++) {
++        for (int i = 0; i < abyte.length; ++i) {
+             if (!p_decode_2_.isReadable()) {
+                 p_decode_2_.resetReaderIndex();
+                 return;

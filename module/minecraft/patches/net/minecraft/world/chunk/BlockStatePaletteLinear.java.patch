@@ -1,0 +1,47 @@
+--- original/net/minecraft/world/chunk/BlockStatePaletteLinear.java
++++ modified/net/minecraft/world/chunk/BlockStatePaletteLinear.java
+@@ -21,7 +21,7 @@
+ 
+     @Override
+     public int idFor(IBlockState state) {
+-        for (int i = 0; i < this.arraySize; i++) {
++        for (int i = 0; i < this.arraySize; ++i) {
+             if (this.states[i] == state) {
+                 return i;
+             }
+@@ -30,7 +30,7 @@
+         int j = this.arraySize;
+         if (j < this.states.length) {
+             this.states[j] = state;
+-            this.arraySize++;
++            ++this.arraySize;
+             return j;
+         } else {
+             return this.resizeHandler.onResize(this.bits + 1, state);
+@@ -49,7 +49,7 @@
+     public void read(PacketBuffer buf) {
+         this.arraySize = buf.readVarInt();
+ 
+-        for (int i = 0; i < this.arraySize; i++) {
++        for (int i = 0; i < this.arraySize; ++i) {
+             this.states[i] = Block.BLOCK_STATE_IDS.getByValue(buf.readVarInt());
+         }
+     }
+@@ -58,7 +58,7 @@
+     public void write(PacketBuffer buf) {
+         buf.writeVarInt(this.arraySize);
+ 
+-        for (int i = 0; i < this.arraySize; i++) {
++        for (int i = 0; i < this.arraySize; ++i) {
+             buf.writeVarInt(Block.BLOCK_STATE_IDS.get(this.states[i]));
+         }
+     }
+@@ -67,7 +67,7 @@
+     public int getSerializedSize() {
+         int i = PacketBuffer.getVarIntSize(this.arraySize);
+ 
+-        for (int j = 0; j < this.arraySize; j++) {
++        for (int j = 0; j < this.arraySize; ++j) {
+             i += PacketBuffer.getVarIntSize(Block.BLOCK_STATE_IDS.get(this.states[j]));
+         }
+ 

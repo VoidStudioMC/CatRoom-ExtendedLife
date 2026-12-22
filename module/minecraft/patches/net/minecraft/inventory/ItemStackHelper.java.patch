@@ -1,0 +1,20 @@
+--- original/net/minecraft/inventory/ItemStackHelper.java
++++ modified/net/minecraft/inventory/ItemStackHelper.java
+@@ -24,7 +24,7 @@
+     public static NBTTagCompound saveAllItems(NBTTagCompound tag, NonNullList<ItemStack> list, boolean saveEmpty) {
+         NBTTagList nbttaglist = new NBTTagList();
+ 
+-        for (int i = 0; i < list.size(); i++) {
++        for (int i = 0; i < list.size(); ++i) {
+             ItemStack itemstack = list.get(i);
+             if (!itemstack.isEmpty()) {
+                 NBTTagCompound nbttagcompound = new NBTTagCompound();
+@@ -44,7 +44,7 @@
+     public static void loadAllItems(NBTTagCompound tag, NonNullList<ItemStack> list) {
+         NBTTagList nbttaglist = tag.getTagList("Items", 10);
+ 
+-        for (int i = 0; i < nbttaglist.tagCount(); i++) {
++        for (int i = 0; i < nbttaglist.tagCount(); ++i) {
+             NBTTagCompound nbttagcompound = nbttaglist.getCompoundTagAt(i);
+             int j = nbttagcompound.getByte("Slot") & 255;
+             if (j >= 0 && j < list.size()) {

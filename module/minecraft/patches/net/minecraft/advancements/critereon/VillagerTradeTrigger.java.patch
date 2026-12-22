@@ -1,0 +1,15 @@
+--- original/net/minecraft/advancements/critereon/VillagerTradeTrigger.java
++++ modified/net/minecraft/advancements/critereon/VillagerTradeTrigger.java
+@@ -76,7 +76,11 @@
+         }
+ 
+         public boolean test(EntityPlayerMP player, EntityVillager villager, ItemStack item) {
+-            return !this.villager.test(player, villager) ? false : this.item.test(item);
++                if (!this.villager.test(player, villager)) {
++                    return false;
++                } else {
++                    return this.item.test(item);
++                }
+         }
+     }
+ 

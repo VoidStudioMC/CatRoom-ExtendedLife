@@ -1,0 +1,11 @@
+--- original/net/minecraft/block/BlockLilyPad.java
++++ modified/net/minecraft/block/BlockLilyPad.java
+@@ -39,7 +39,7 @@
+     @Override
+     public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
+         super.onEntityCollision(worldIn, pos, state, entityIn);
+-        if (entityIn instanceof EntityBoat) {
++        if (entityIn instanceof EntityBoat && !org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callEntityChangeBlockEvent(entityIn, pos, Blocks.AIR, 0).isCancelled()) {
+             worldIn.destroyBlock(new BlockPos(pos), true);
+         }
+     }

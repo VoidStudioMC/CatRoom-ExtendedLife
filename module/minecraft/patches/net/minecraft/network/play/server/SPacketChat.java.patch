@@ -1,0 +1,40 @@
+--- original/net/minecraft/network/play/server/SPacketChat.java
++++ modified/net/minecraft/network/play/server/SPacketChat.java
+@@ -12,6 +12,7 @@
+ public class SPacketChat implements Packet<INetHandlerPlayClient> {
+     private ITextComponent chatComponent;
+     private ChatType type;
++    public net.md_5.bungee.api.chat.BaseComponent[] components; // Spigot
+ 
+     public SPacketChat() {
+     }
+@@ -26,7 +27,13 @@
+     }
+ 
+     /** Reads the raw packet data from the data stream. */
+-    @Override
++    // CatServer start
++    public SPacketChat(ITextComponent message, byte type) {
++        this.chatComponent = message;
++        this.type = ChatType.byId(type);
++    }
++    // CatServer end
++
+     public void readPacketData(PacketBuffer buf) throws IOException {
+         this.chatComponent = buf.readTextComponent();
+         this.type = ChatType.byId(buf.readByte());
+@@ -35,7 +42,13 @@
+     /** Writes the raw packet data to the data stream. */
+     @Override
+     public void writePacketData(PacketBuffer buf) throws IOException {
+-        buf.writeTextComponent(this.chatComponent);
++        // Spigot start
++        if (components != null) {
++            buf.writeString(net.md_5.bungee.chat.ComponentSerializer.toString(components));
++        } else {
++            buf.writeTextComponent(this.chatComponent);
++        }
++        // Spigot end
+         buf.writeByte(this.type.getId());
+     }
+ 

@@ -1,0 +1,38 @@
+--- original/net/minecraft/world/gen/NoiseGeneratorPerlin.java
++++ modified/net/minecraft/world/gen/NoiseGeneratorPerlin.java
+@@ -10,7 +10,7 @@
+         this.levels = levelsIn;
+         this.noiseLevels = new NoiseGeneratorSimplex[levelsIn];
+ 
+-        for (int i = 0; i < levelsIn; i++) {
++        for (int i = 0; i < levelsIn; ++i) {
+             this.noiseLevels[i] = new NoiseGeneratorSimplex(seed);
+         }
+     }
+@@ -19,7 +19,7 @@
+         double d0 = 0.0;
+         double d1 = 1.0;
+ 
+-        for (int i = 0; i < this.levels; i++) {
++        for (int i = 0; i < this.levels; ++i) {
+             d0 += this.noiseLevels[i].getValue(p_151601_1_ * d1, p_151601_3_ * d1) / d1;
+             d1 /= 2.0;
+         }
+@@ -52,7 +52,7 @@
+         double p_151600_14_
+     ) {
+         if (p_151600_1_ != null && p_151600_1_.length >= p_151600_6_ * p_151600_7_) {
+-            for (int i = 0; i < p_151600_1_.length; i++) {
++            for (int i = 0; i < p_151600_1_.length; ++i) {
+                 p_151600_1_[i] = 0.0;
+             }
+         } else {
+@@ -62,7 +62,7 @@
+         double d1 = 1.0;
+         double d0 = 1.0;
+ 
+-        for (int j = 0; j < this.levels; j++) {
++        for (int j = 0; j < this.levels; ++j) {
+             this.noiseLevels[j]
+                 .add(p_151600_1_, p_151600_2_, p_151600_4_, p_151600_6_, p_151600_7_, p_151600_8_ * d0 * d1, p_151600_10_ * d0 * d1, 0.55 / d1);
+             d0 *= p_151600_12_;

@@ -1,0 +1,11 @@
+--- original/net/minecraft/util/text/TextFormatting.java
++++ modified/net/minecraft/util/text/TextFormatting.java
+@@ -40,7 +40,7 @@
+     /** The name of this color/formatting */
+     private final String name;
+     /** The formatting code that produces this format. */
+-    private final char formattingCode;
++    public final char formattingCode;
+     private final boolean fancyStyling;
+     /** The control string (section sign + formatting code) that can be inserted into client-side text to display subsequent text in this format. */
+     private final String controlString;

@@ -1,0 +1,38 @@
+--- original/net/minecraft/client/renderer/ImageBufferDownload.java
++++ modified/net/minecraft/client/renderer/ImageBufferDownload.java
+@@ -61,8 +61,8 @@
+     }
+ 
+     private void setAreaTransparent(int x, int y, int width, int height) {
+-        for (int i = x; i < width; i++) {
+-            for (int j = y; j < height; j++) {
++        for (int i = x; i < width; ++i) {
++            for (int j = y; j < height; ++j) {
+                 int k = this.imageData[i + j * this.imageWidth];
+                 if ((k >> 24 & 0xFF) < 128) {
+                     return;
+@@ -70,18 +70,18 @@
+             }
+         }
+ 
+-        for (int l = x; l < width; l++) {
+-            for (int i1 = y; i1 < height; i1++) {
+-                this.imageData[l + i1 * this.imageWidth] = this.imageData[l + i1 * this.imageWidth] & 16777215;
++        for (int l = x; l < width; ++l) {
++            for (int i1 = y; i1 < height; ++i1) {
++                this.imageData[l + i1 * this.imageWidth] &= 16777215;
+             }
+         }
+     }
+ 
+     /** Makes the given area of the image opaque */
+     private void setAreaOpaque(int x, int y, int width, int height) {
+-        for (int i = x; i < width; i++) {
+-            for (int j = y; j < height; j++) {
+-                this.imageData[i + j * this.imageWidth] = this.imageData[i + j * this.imageWidth] | 0xFF000000;
++        for (int i = x; i < width; ++i) {
++            for (int j = y; j < height; ++j) {
++                this.imageData[i + j * this.imageWidth] |= -16777216;
+             }
+         }
+     }

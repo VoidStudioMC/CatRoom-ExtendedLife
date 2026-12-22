@@ -1,0 +1,20 @@
+--- original/net/minecraft/block/state/pattern/FactoryBlockPattern.java
++++ modified/net/minecraft/block/state/pattern/FactoryBlockPattern.java
+@@ -74,13 +74,13 @@
+ 
+     private Predicate<BlockWorldState>[][][] makePredicateArray() {
+         this.checkMissingPredicates();
+-        Predicate<BlockWorldState>[][][] predicate = (Predicate<BlockWorldState>[][][])Array.newInstance(
++        Predicate<BlockWorldState>[][][] predicate = (Predicate[][][])Array.newInstance(
+             Predicate.class, this.depth.size(), this.aisleHeight, this.rowWidth
+         );
+ 
+-        for (int i = 0; i < this.depth.size(); i++) {
+-            for (int j = 0; j < this.aisleHeight; j++) {
+-                for (int k = 0; k < this.rowWidth; k++) {
++        for (int i = 0; i < this.depth.size(); ++i) {
++            for (int j = 0; j < this.aisleHeight; ++j) {
++                for (int k = 0; k < this.rowWidth; ++k) {
+                     predicate[i][j][k] = this.symbolMap.get(this.depth.get(i)[j].charAt(k));
+                 }
+             }

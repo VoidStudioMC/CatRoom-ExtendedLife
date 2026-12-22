@@ -1,0 +1,33 @@
+--- original/net/minecraft/util/JsonUtils.java
++++ modified/net/minecraft/util/JsonUtils.java
+@@ -52,7 +52,11 @@
+ 
+     /** Does the given JsonObject contain a field with the given name? */
+     public static boolean hasField(JsonObject json, String memberName) {
+-        return json == null ? false : json.get(memberName) != null;
++        if (json == null) {
++            return false;
++        } else {
++            return json.get(memberName) != null;
++        }
+     }
+ 
+     /** Gets the string value of the given JsonElement.  Expects the second parameter to be the name of the element's field if an error message needs to be thrown. */
+@@ -235,7 +239,7 @@
+     public static <T> T deserializeClass(
+         JsonObject json, String memberName, T fallback, JsonDeserializationContext context, Class<? extends T> adapter
+     ) {
+-        return json.has(memberName) ? deserializeClass(json.get(memberName), memberName, context, adapter) : fallback;
++        return (T)(json.has(memberName) ? deserializeClass(json.get(memberName), memberName, context, adapter) : fallback);
+     }
+ 
+     /** Gets a human-readable description of the given JsonElement's type.  For example: "a number (4)" */
+@@ -287,7 +291,7 @@
+         try {
+             JsonReader jsonreader = new JsonReader(p_193838_1_);
+             jsonreader.setLenient(p_193838_3_);
+-            return (T)gson.getAdapter(TypeToken.get(p_193838_2_)).read(jsonreader);
++            return (T) gson.getAdapter(TypeToken.get(p_193838_2_)).read(jsonreader);
+         } catch (IOException ioexception) {
+             throw new JsonParseException(ioexception);
+         }

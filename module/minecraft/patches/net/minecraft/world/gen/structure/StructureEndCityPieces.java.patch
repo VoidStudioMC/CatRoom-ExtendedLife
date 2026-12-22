@@ -1,0 +1,29 @@
+--- original/net/minecraft/world/gen/structure/StructureEndCityPieces.java
++++ modified/net/minecraft/world/gen/structure/StructureEndCityPieces.java
+@@ -136,7 +136,7 @@
+             StructureEndCityPieces.CityTemplate structureendcitypieces$citytemplate1 = p_191086_6_.nextInt(3) == 0 ? structureendcitypieces$citytemplate : null;
+             int i = 1 + p_191086_6_.nextInt(3);
+ 
+-            for (int j = 0; j < i; j++) {
++            for (int j = 0; j < i; ++j) {
+                 structureendcitypieces$citytemplate = StructureEndCityPieces.addHelper(
+                     p_191086_5_,
+                     StructureEndCityPieces.addPiece(p_191086_1_, structureendcitypieces$citytemplate, new BlockPos(0, 4, 0), "tower_piece", rotation, true)
+@@ -223,7 +223,7 @@
+             structureendcitypieces$citytemplate.componentType = -1;
+             int j = 0;
+ 
+-            for (int k = 0; k < i; k++) {
++            for (int k = 0; k < i; ++k) {
+                 if (p_191086_6_.nextBoolean()) {
+                     structureendcitypieces$citytemplate = StructureEndCityPieces.addHelper(
+                         p_191086_5_,
+@@ -319,7 +319,7 @@
+                 )
+             );
+ 
+-            for (int i = 0; i < 2 && p_191086_6_.nextInt(3) != 0; i++) {
++            for (int i = 0; i < 2 && p_191086_6_.nextInt(3) != 0; ++i) {
+                 structureendcitypieces$citytemplate = StructureEndCityPieces.addHelper(
+                     p_191086_5_,
+                     StructureEndCityPieces.addPiece(

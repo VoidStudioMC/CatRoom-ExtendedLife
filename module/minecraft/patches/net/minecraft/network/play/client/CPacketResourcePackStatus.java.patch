@@ -1,0 +1,11 @@
+--- original/net/minecraft/network/play/client/CPacketResourcePackStatus.java
++++ modified/net/minecraft/network/play/client/CPacketResourcePackStatus.java
+@@ -6,7 +6,7 @@
+ import net.minecraft.network.play.INetHandlerPlayServer;
+ 
+ public class CPacketResourcePackStatus implements Packet<INetHandlerPlayServer> {
+-    private CPacketResourcePackStatus.Action action;
++    public Action action;
+ 
+     public CPacketResourcePackStatus() {
+     }

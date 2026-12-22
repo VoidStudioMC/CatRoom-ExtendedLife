@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/renderer/entity/Render.java
++++ modified/net/minecraft/client/renderer/entity/Render.java
+@@ -154,7 +154,7 @@
+             f4 -= 0.45F;
+             f1 *= 0.9F;
+             f5 += 0.03F;
+-            i++;
++            ++i;
+         }
+ 
+         tessellator.draw();

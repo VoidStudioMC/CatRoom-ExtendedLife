@@ -1,0 +1,17 @@
+--- original/net/minecraft/advancements/critereon/ChangeDimensionTrigger.java
++++ modified/net/minecraft/advancements/critereon/ChangeDimensionTrigger.java
+@@ -79,9 +79,11 @@
+         }
+ 
+         public boolean test(DimensionType from, DimensionType to) {
+-            return this.from != null && this.from != from
+-                ? false
+-                : this.to == null || this.to == to;
++                if (this.from != null && this.from != from) {
++                    return false;
++                } else {
++                    return this.to == null || this.to == to;
++                }
+         }
+     }
+ 

@@ -1,0 +1,26 @@
+--- original/net/minecraft/entity/monster/EntitySpider.java
++++ modified/net/minecraft/entity/monster/EntitySpider.java
+@@ -140,7 +140,12 @@
+ 
+     @Override
+     public boolean isPotionApplicable(PotionEffect potioneffectIn) {
+-        return potioneffectIn.getPotion() == MobEffects.POISON ? false : super.isPotionApplicable(potioneffectIn);
++        if(potioneffectIn.getPotion() == MobEffects.POISON) {
++            net.minecraftforge.event.entity.living.PotionEvent.PotionApplicableEvent event = new net.minecraftforge.event.entity.living.PotionEvent.PotionApplicableEvent(this, potioneffectIn);
++            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
++            return event.getResult() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW;
++        }
++        return super.isPotionApplicable(potioneffectIn);
+     }
+ 
+     /** Returns true if the WatchableObject (Byte) is 0x01 otherwise returns false. The WatchableObject is updated using setBesideClimableBlock. */
+@@ -178,7 +183,8 @@
+             EntitySkeleton entityskeleton = new EntitySkeleton(this.world);
+             entityskeleton.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, 0.0F);
+             entityskeleton.onInitialSpawn(difficulty, null);
+-            this.world.spawnEntity(entityskeleton);
++            // this.world.spawnEntity(entityskeleton);
++            this.world.addEntity(entityskeleton, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.JOCKEY);
+             entityskeleton.startRiding(this);
+         }
+ 

@@ -1,0 +1,68 @@
+--- original/net/minecraft/util/EntitySelectors.java
++++ modified/net/minecraft/util/EntitySelectors.java
+@@ -55,36 +55,36 @@
+     public static <T extends Entity> Predicate<T> getTeamCollisionPredicate(final Entity entityIn) {
+         final Team team = entityIn.getTeam();
+         final Team.CollisionRule team$collisionrule = team == null ? Team.CollisionRule.ALWAYS : team.getCollisionRule();
+-        return team$collisionrule == Team.CollisionRule.NEVER
+-            ? Predicates.alwaysFalse()
+-            : Predicates.and(
+-                NOT_SPECTATING,
+-                new Predicate<Entity>() {
++        Predicate<?> ret = team$collisionrule == Team.CollisionRule.NEVER ? Predicates.alwaysFalse() : Predicates.and(NOT_SPECTATING, new Predicate<Entity>() {
+                     public boolean apply(@Nullable Entity p_apply_1_) {
+                         if (!p_apply_1_.canBePushed()) {
+                             return false;
+-                        }
+-
+-                        if (!entityIn.world.isRemote || p_apply_1_ instanceof EntityPlayer && ((EntityPlayer)p_apply_1_).isUser()) {
++                } else if (!entityIn.world.isRemote || p_apply_1_ instanceof EntityPlayer && ((EntityPlayer)p_apply_1_).isUser()) {
+                             Team team1 = p_apply_1_.getTeam();
+                             Team.CollisionRule team$collisionrule1 = team1 == null ? Team.CollisionRule.ALWAYS : team1.getCollisionRule();
++
+                             if (team$collisionrule1 == Team.CollisionRule.NEVER) {
+                                 return false;
+-                            }
++                    } else {
++                        boolean flag = team != null && team.isSameTeam(team1);
+ 
+-                            boolean flag = team != null && team.isSameTeam(team1);
+-                            return (team$collisionrule == Team.CollisionRule.HIDE_FOR_OWN_TEAM || team$collisionrule1 == Team.CollisionRule.HIDE_FOR_OWN_TEAM)
+-                                    && flag
+-                                ? false
+-                                : team$collisionrule != Team.CollisionRule.HIDE_FOR_OTHER_TEAMS
+-                                        && team$collisionrule1 != Team.CollisionRule.HIDE_FOR_OTHER_TEAMS
+-                                    || flag;
+-                        } else {
++                        if ((team$collisionrule == Team.CollisionRule.HIDE_FOR_OWN_TEAM || team$collisionrule1 == Team.CollisionRule.HIDE_FOR_OWN_TEAM) && flag
++                           )
++                        {
+                             return false;
++                        } else {
++                            return team$collisionrule != Team.CollisionRule.HIDE_FOR_OTHER_TEAMS
++                                                && team$collisionrule1 != Team.CollisionRule.HIDE_FOR_OTHER_TEAMS
++                                            || flag;
+                         }
+                     }
++                } else {
++                            return false;
+                 }
++            }
++        }
+             );
++        return (Predicate<T>)ret;
+     }
+ 
+     public static Predicate<Entity> notRiding(final Entity p_191324_0_) {
+@@ -120,8 +120,10 @@
+                     return false;
+                 } else if (entitylivingbase instanceof EntityLiving) {
+                     return ((EntityLiving)entitylivingbase).canPickUpLoot();
++                    } else if (entitylivingbase instanceof EntityArmorStand) {
++                        return true;
+                 } else {
+-                    return entitylivingbase instanceof EntityArmorStand ? true : entitylivingbase instanceof EntityPlayer;
++                        return entitylivingbase instanceof EntityPlayer;
+                 }
+             }
+         }

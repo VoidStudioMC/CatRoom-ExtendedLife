@@ -1,0 +1,60 @@
+--- original/net/minecraft/inventory/ContainerBrewingStand.java
++++ modified/net/minecraft/inventory/ContainerBrewingStand.java
+@@ -22,7 +22,11 @@
+     /** Used to cache the fuel remaining in the brewing stand to send changes to ICrafting listeners. */
+     private int prevFuel;
+ 
++    private org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView bukkitEntity = null;
++    private InventoryPlayer player;
++
+     public ContainerBrewingStand(InventoryPlayer playerInventory, IInventory tileBrewingStandIn) {
++        this.player = playerInventory;
+         this.tileBrewingStand = tileBrewingStandIn;
+         this.addSlotToContainer(new ContainerBrewingStand.Potion(tileBrewingStandIn, 0, 56, 51));
+         this.addSlotToContainer(new ContainerBrewingStand.Potion(tileBrewingStandIn, 1, 79, 58));
+@@ -76,6 +80,7 @@
+     /** Determines whether supplied player can use this container */
+     @Override
+     public boolean canInteractWith(EntityPlayer playerIn) {
++        if (!this.checkReachable) return true;
+         return this.tileBrewingStand.isUsableByPlayer(playerIn);
+     }
+ 
+@@ -166,7 +171,7 @@
+         /** Check if the stack is allowed to be placed in this slot, used for armor slots as well as furnace fuel. */
+         @Override
+         public boolean isItemValid(ItemStack stack) {
+-            return PotionHelper.isReagent(stack);
++            return net.minecraftforge.common.brewing.BrewingRecipeRegistry.isValidIngredient(stack);
+         }
+ 
+         /** Returns the maximum stack size for a given slot (usually the same as getInventoryStackLimit(), but 1 in the case of armor slots) */
+@@ -197,6 +202,7 @@
+         public ItemStack onTake(EntityPlayer thePlayer, ItemStack stack) {
+             PotionType potiontype = PotionUtils.getPotionFromItem(stack);
+             if (thePlayer instanceof EntityPlayerMP) {
++                net.minecraftforge.event.ForgeEventFactory.onPlayerBrewedPotion(thePlayer, stack);
+                 CriteriaTriggers.BREWED_POTION.trigger((EntityPlayerMP)thePlayer, potiontype);
+             }
+ 
+@@ -206,8 +212,18 @@
+ 
+         /** Returns true if this itemstack can be filled with a potion */
+         public static boolean canHoldPotion(ItemStack stack) {
+-            Item item = stack.getItem();
+-            return item == Items.POTIONITEM || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION || item == Items.GLASS_BOTTLE;
++            return net.minecraftforge.common.brewing.BrewingRecipeRegistry.isValidInput(stack);
+         }
+     }
++
++    @Override
++    public org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView getBukkitView() {
++        if (bukkitEntity != null) {
++            return bukkitEntity;
++        }
++
++        org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryBrewer inventory = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryBrewer(this.tileBrewingStand);
++        bukkitEntity = new org.bukkit.craftbukkit.v1_12_R1.inventory.CraftInventoryView(this.player.player.getBukkitEntity(), inventory, this);
++        return bukkitEntity;
++    }
+ }

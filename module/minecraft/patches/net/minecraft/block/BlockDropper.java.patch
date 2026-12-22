@@ -1,0 +1,21 @@
+--- original/net/minecraft/block/BlockDropper.java
++++ modified/net/minecraft/block/BlockDropper.java
+@@ -27,7 +27,7 @@
+     }
+ 
+     @Override
+-    protected void dispense(World worldIn, BlockPos pos) {
++    public void dispense(World worldIn, BlockPos pos) { // Bukkit: protected -> public
+         BlockSourceImpl blocksourceimpl = new BlockSourceImpl(worldIn, pos);
+         TileEntityDispenser tileentitydispenser = blocksourceimpl.getBlockTileEntity();
+         if (tileentitydispenser != null) {
+@@ -36,7 +36,8 @@
+                 worldIn.playEvent(1001, pos, 0);
+             } else {
+                 ItemStack itemstack = tileentitydispenser.getStackInSlot(i);
+-                if (!itemstack.isEmpty()) {
++
++                if (!itemstack.isEmpty() && net.minecraftforge.items.VanillaInventoryCodeHooks.dropperInsertHook(worldIn, pos, tileentitydispenser, i, itemstack)) {
+                     EnumFacing enumfacing = worldIn.getBlockState(pos).getValue(FACING);
+                     BlockPos blockpos = pos.offset(enumfacing);
+                     IInventory iinventory = TileEntityHopper.getInventoryAtPosition(

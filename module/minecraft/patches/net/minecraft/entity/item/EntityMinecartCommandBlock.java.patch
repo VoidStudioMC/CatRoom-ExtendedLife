@@ -1,0 +1,29 @@
+--- original/net/minecraft/entity/item/EntityMinecartCommandBlock.java
++++ modified/net/minecraft/entity/item/EntityMinecartCommandBlock.java
+@@ -28,13 +28,15 @@
+ import net.minecraftforge.fml.relauncher.SideOnly;
+ 
+ public class EntityMinecartCommandBlock extends EntityMinecart {
+-    private static final DataParameter<String> COMMAND = EntityDataManager.createKey(
+-        EntityMinecartCommandBlock.class, DataSerializers.STRING
+-    );
++    public static final DataParameter<String> COMMAND = EntityDataManager.createKey(EntityMinecartCommandBlock.class, DataSerializers.STRING);
+     private static final DataParameter<ITextComponent> LAST_OUTPUT = EntityDataManager.createKey(
+         EntityMinecartCommandBlock.class, DataSerializers.TEXT_COMPONENT
+     );
+     private final CommandBlockBaseLogic commandBlockLogic = new CommandBlockBaseLogic() {
++        {
++            this.sender = EntityMinecartCommandBlock.this.getBukkitEntity(); // CraftBukkit - Set the sender
++        }
++
+         @Override
+         public void updateCommand() {
+             EntityMinecartCommandBlock.this.getDataManager().set(EntityMinecartCommandBlock.COMMAND, this.getCommand());
+@@ -166,6 +168,7 @@
+ 
+     @Override
+     public boolean processInitialInteract(EntityPlayer player, EnumHand hand) {
++        if (super.processInitialInteract(player, hand)) return true;
+         this.commandBlockLogic.tryOpenEditCommandBlock(player);
+         return false;
+     }
