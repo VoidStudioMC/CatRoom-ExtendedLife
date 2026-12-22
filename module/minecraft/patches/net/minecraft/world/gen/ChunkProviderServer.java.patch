@@ -1,25 +1,22 @@
 --- original/net/minecraft/world/gen/ChunkProviderServer.java
 +++ modified/net/minecraft/world/gen/ChunkProviderServer.java
-@@ -26,14 +26,17 @@
- import org.apache.logging.log4j.LogManager;
- import org.apache.logging.log4j.Logger;
+@@ -28,12 +28,14 @@
  
-+// TODO: This class needs serious testing.
  public class ChunkProviderServer implements IChunkProvider {
      private static final Logger LOGGER = LogManager.getLogger();
 -    private final Set<Long> droppedChunks = Sets.newHashSet();
-+    public final it.unimi.dsi.fastutil.longs.LongOpenHashSet droppedChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++    public final Set<Long> droppedChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
 +    private static final double UNLOAD_QUEUE_RESIZE_FACTOR = 0.96;
      public final IChunkGenerator chunkGenerator;
      public final IChunkLoader chunkLoader;
      /** map of chunk Id's to Chunk instances */
      public final Long2ObjectMap<Chunk> loadedChunks = new Long2ObjectOpenHashMap<>(8192);
      public final WorldServer world;
-+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet loadingChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
++    private final Set<Long> loadingChunks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
  
      public ChunkProviderServer(WorldServer worldObjIn, IChunkLoader chunkLoaderIn, IChunkGenerator chunkGeneratorIn) {
          this.world = worldObjIn;
-@@ -80,21 +83,66 @@
+@@ -80,21 +82,66 @@
          return chunk;
      }
  
@@ -89,7 +86,7 @@
      @Override
      public Chunk provideChunk(int x, int z) {
          Chunk chunk = this.loadChunk(x, z);
-@@ -114,12 +162,43 @@
+@@ -114,12 +161,43 @@
  
              this.loadedChunks.put(i, chunk);
              chunk.onLoad();
@@ -134,7 +131,7 @@
      @Nullable
      private Chunk loadChunkFromFile(int x, int z) {
          try {
-@@ -187,27 +266,80 @@
+@@ -187,27 +265,80 @@
      public boolean tick() {
          if (!this.world.disableLevelSaving) {
              if (!this.droppedChunks.isEmpty()) {

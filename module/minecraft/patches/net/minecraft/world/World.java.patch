@@ -85,7 +85,7 @@
  
 +    public boolean restoringBlockSnapshots = false;
 +    public boolean captureBlockSnapshots = false;
-+    public it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraftforge.common.util.BlockSnapshot> capturedBlockSnapshots = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
++    public java.util.ArrayList<net.minecraftforge.common.util.BlockSnapshot> capturedBlockSnapshots = new java.util.ArrayList<>();
 +    private net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities;
 +    private net.minecraftforge.common.util.WorldCapabilityData capabilityData;
 +
