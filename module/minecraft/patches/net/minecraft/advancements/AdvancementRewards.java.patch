@@ -28,7 +28,7 @@
 -            ICommandSender icommandsender = new ICommandSender() {
 -                /**
 -                 * Gets the name of this thing. This method has slightly different behavior depending on the interface (for <a href="https://github.com/ModCoderPack/MCPBot-Issues/issues/14">technical reasons</a> the same method is used for both IWorldNameable and ICommandSender):
--                 *  
+-                 *
 -                 * <dl>
 -                 * <dt>{@link net.minecraft.util.INameable#getName() INameable.getName()}</dt>
 -                 * <dd>Returns the name of this inventory. If this {@linkplain net.minecraft.inventory#hasCustomName() has a custom name} then this <em>should</em> be a direct string; otherwise it <em>should</em> be a valid translation string.</dd>
@@ -49,7 +49,7 @@
  
 -                /**
 -                 * Returns a displayable component representing this thing's name. This method should be implemented slightly differently depending on the interface (for <a href="https://github.com/ModCoderPack/MCPBot-Issues/issues/14">technical reasons</a> the same method is used for both IWorldNameable and ICommandSender), but unlike {@link #getName()} this method will generally behave sanely.
--                 *  
+-                 *
 -                 * <dl>
 -                 * <dt>{@link net.minecraft.util.INameable#getDisplayName() INameable.getDisplayName()}</dt>
 -                 * <dd>A normal component. Might be a translation component or a text component depending on the context. Usually implemented as:</dd>

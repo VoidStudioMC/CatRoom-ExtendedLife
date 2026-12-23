@@ -1,10 +1,18 @@
 plugins {
     id 'java-library'
     id 'com.cleanroommc.cleanroomgradle'
-    id 'com.cleanroommc.conventions' version '1.4.3'
+    id 'com.cleanroommc.conventions' version '1.4.3' apply false
 }
 
+apply plugin: 'com.cleanroommc.tokenenvoy'
+['license', 'style', 'annotations', 'testing', 'publishing', 'benchmarking'].each {
+    apply plugin: "com.cleanroommc.conventions.${it}"
+}
+
+group = 'catroom'
+version = providers.gradleProperty('catroom_version').get()
 base.archivesName = 'catroom'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 cleanroom {
     mode = 'loader'
@@ -280,6 +288,10 @@ tasks.withType(Javadoc).configureEach {
     options.addStringOption('-add-modules', 'jdk.incubator.vector')
 }
 
+tasks.withType(Jar).configureEach {
+    manifest.attributes('Implementation-Version': project.version)
+}
+
 // Name the files at the source so Gradle tracks them and the installer keeps its Maven coordinates.
 def distName = base.archivesName.get()
 def distJars = ['universalJar', 'installerJar', 'sourcesJar', 'javadocJar', 'userdevJar']
@@ -290,7 +302,7 @@ distJars.each { taskName ->
 }
 
 tasks.named('userdevSourcesJar') {
-    output.set(base.libsDirectory.file("${distName}-userdev-${project.version}-sources.jar"))
+    archiveBaseName = "${distName}-userdev"
 }
 
 tasks.named('publishMmcPackZip') {

@@ -84,12 +84,12 @@ public class ModClassLoader extends URLClassLoader
 
     // CREF - fix for new foundation
     private void applyClassLoaderInclusions() {
-        ActualClassLoader.classLoaderInclusions.put("catroom.", true);
-        ActualClassLoader.classLoaderInclusions.put("catserver.", true);
-        ActualClassLoader.classLoaderInclusions.put("org.bukkit.", true);
-        ActualClassLoader.classLoaderInclusions.put("org.spigotmc.", true);
-        ActualClassLoader.classLoaderInclusions.put("com.destroystokyo.paper.", true);
-        ActualClassLoader.classLoaderInclusions.put("org.apache.commons.pool2.", true); // TODO: CREF - make a config i think
+        ActualClassLoader.classLoaderInclusions.add("catroom.");
+        ActualClassLoader.classLoaderInclusions.add("catserver.");
+        ActualClassLoader.classLoaderInclusions.add("org.bukkit.");
+        ActualClassLoader.classLoaderInclusions.add("org.spigotmc.");
+        ActualClassLoader.classLoaderInclusions.add("com.destroystokyo.paper.");
+        ActualClassLoader.classLoaderInclusions.add("org.apache.commons.pool2."); // TODO: CREF - make a config i think
     }
 
     public void addFile(File modFile) throws MalformedURLException {
