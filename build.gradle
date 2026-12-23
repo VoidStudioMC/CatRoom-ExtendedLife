@@ -237,6 +237,29 @@ tasks.withType(Javadoc).configureEach {
     options.addStringOption('-add-modules', 'jdk.incubator.vector')
 }
 
+// Name the files at the source so Gradle tracks them and the installer keeps its Maven coordinates.
+def distName = base.archivesName.get()
+def distJars = ['universalJar', 'installerJar', 'sourcesJar', 'javadocJar', 'userdevJar']
+distJars.each { taskName ->
+    tasks.named(taskName, Jar) {
+        archiveBaseName = taskName == 'userdevJar' ? "${distName}-userdev" : distName
+    }
+}
+
+tasks.named('userdevSourcesJar') {
+    output.set(base.libsDirectory.file("${distName}-userdev-${project.version}-sources.jar"))
+}
+
+tasks.named('publishMmcPackZip') {
+    archiveFile.set(base.libsDirectory.file("${distName}-${project.version}.zip"))
+}
+
+tasks.register('catroomDist') {
+    group = 'build'
+    description = 'Builds the CatRoom distribution archives in build/libs.'
+    dependsOn distJars, 'userdevSourcesJar', 'publishMmcPackZip'
+}
+
 // When both tasks are requested, package the newly generated patches.
 tasks.named('userdevJar') {
     mustRunAfter 'generateMinecraftDiffs'
