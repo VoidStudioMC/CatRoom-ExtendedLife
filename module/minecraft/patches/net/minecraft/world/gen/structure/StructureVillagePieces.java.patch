@@ -50,7 +50,7 @@
              }
          }
  
-@@ -1908,15 +1916,16 @@
+@@ -1908,25 +1916,34 @@
                          EntityZombieVillager entityzombievillager = new EntityZombieVillager(worldIn);
                          entityzombievillager.setLocationAndAngles(j + 0.5, k, l + 0.5, 0.0F, 0.0F);
                          entityzombievillager.onInitialSpawn(worldIn.getDifficultyForLocation(new BlockPos(entityzombievillager)), null);
@@ -71,7 +71,10 @@
                      }
                  }
              }
-@@ -1926,7 +1935,14 @@
+         }
+ 
++        @Deprecated // Use Forge version below.
+         protected int chooseProfession(int villagersSpawnedIn, int currentVillagerProfession) {
              return currentVillagerProfession;
          }
  

@@ -29,9 +29,11 @@ import java.util.stream.Collectors;
 
 import javax.annotation.Nonnull;
 
+import com.cleanroommc.common.CleanroomContainer;
 import catserver.api.bukkit.event.ForgeEvent;
 import net.minecraftforge.fml.common.FMLLog;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.LoaderState;
 import net.minecraftforge.fml.common.ModContainer;
 
 import com.google.common.base.Preconditions;
@@ -75,8 +77,15 @@ public class EventBus implements IEventExceptionHandler
         ModContainer activeModContainer = Loader.instance().activeModContainer();
         if (activeModContainer == null)
         {
-            FMLLog.log.error("Unable to determine registrant mod for {}. This is a critical error and should be impossible", target, new Throwable());
-            activeModContainer = Loader.instance().getMinecraftModContainer();
+            if (Loader.instance().getLoaderState() == LoaderState.NOINIT)
+            {
+                activeModContainer = CleanroomContainer.instance();
+            }
+            else
+            {
+                FMLLog.log.error("Unable to determine registrant mod for {}. This is a critical error and should be impossible", target, new Throwable());
+                activeModContainer = Loader.instance().getMinecraftModContainer();
+            }
         }
         listenerOwners.put(target, activeModContainer);
 
@@ -84,7 +93,7 @@ public class EventBus implements IEventExceptionHandler
         Collection<Method> methods;
         if (target instanceof Class<?> clazz) {
             // static listener: subscribed methods must be declared by the class
-            methods = Arrays.stream(clazz.getDeclaredMethods())
+            methods = Arrays.stream(declaredMethods(clazz))
                 .filter(m -> !m.isSynthetic()
                              && Modifier.isStatic(m.getModifiers())
                              // private not allowed to keep legacy behaviour
@@ -101,7 +110,7 @@ public class EventBus implements IEventExceptionHandler
                 .rawTypes()
                 // get self & superclass & interface
                 .stream()
-                .map(Class::getDeclaredMethods)
+                .map(EventBus::declaredMethods)
                 .flatMap(Arrays::stream)
                 .filter(m -> !m.isSynthetic()
                              && !Modifier.isStatic(m.getModifiers())
@@ -136,6 +145,22 @@ public class EventBus implements IEventExceptionHandler
             }
 
             register(eventType, target, method, activeModContainer);
+        }
+    }
+
+    /**
+     * Guards against types that may not exist while resolving {@link Class#getDeclaredMethods()}.
+     */
+    private static Method[] declaredMethods(Class<?> clazz)
+    {
+        try
+        {
+            return clazz.getDeclaredMethods();
+        }
+        catch (NoClassDefFoundError e)
+        {
+            FMLLog.log.debug("{} declares a method whose types cannot be resolved ({}), registering its public methods only", clazz.getName(), e.getMessage());
+            return Arrays.stream(clazz.getMethods()).filter(m -> m.getDeclaringClass() == clazz).toArray(Method[]::new);
         }
     }
 

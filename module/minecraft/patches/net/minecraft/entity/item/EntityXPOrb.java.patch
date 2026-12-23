@@ -10,7 +10,7 @@
          }
 @@ -110,6 +111,15 @@
          }
- 
+
          if (this.closestPlayer != null) {
 +            boolean cancelled = false;
 +            if (this.closestPlayer != prevTarget) {
@@ -76,15 +76,15 @@
 +                        itemstack.setItemDamage(itemstack.getItemDamage() - i);
 +                    }
                  }
- 
+
                  if (this.xpValue > 0) {
 -                    entityIn.addExperience(this.xpValue);
 +                    entityIn.addExperience(org.bukkit.craftbukkit.v1_12_R1.event.CraftEventFactory.callPlayerExpChangeEvent(entityIn, this.xpValue).getAmount()); // CraftBukkit - this.value -> event.getAmount()
                  }
- 
+
                  this.setDead();
 @@ -261,6 +272,24 @@
- 
+
      /** Get a fragment of the maximum experience points value for the supplied value of experience points value. */
      public static int getXPSplit(int expValue) {
 +        // CraftBukkit start // TODO: wtf?

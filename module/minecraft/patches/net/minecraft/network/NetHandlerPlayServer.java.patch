@@ -1847,7 +1847,7 @@
          if (this.field_194403_g && packetIn.getKey() == this.field_194404_h) {
              int i = (int)(this.currentTimeMillis() - this.field_194402_f);
              this.player.ping = (this.player.ping * 3 + i) / 4;
-@@ -1209,13 +2419,26 @@
+@@ -1209,17 +2419,29 @@
      @Override
      public void processPlayerAbilities(CPacketPlayerAbilities packetIn) {
          PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.player.getServerWorld());
@@ -1874,8 +1874,13 @@
 +        }
          List<String> list = Lists.newArrayList();
  
-         for (String s : this.server
-@@ -1239,6 +2462,11 @@
+-        for (String s : this.server
+-            .getTabCompletions(this.player, packetIn.getMessage(), packetIn.getTargetBlock(), packetIn.hasTargetBlock())) {
++        for (String s : com.cleanroommc.client.chat.suggestion.TabCompleteHooks.getTabCompletions(this.server, this.player, packetIn)) {
+             list.add(s);
+         }
+ 
+@@ -1239,6 +2461,11 @@
          PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.player.getServerWorld());
          String s = packetIn.getChannelName();
          if ("MC|BEdit".equals(s)) {
@@ -1887,7 +1892,7 @@
              PacketBuffer packetbuffer = packetIn.getBufferData();
  
              try {
-@@ -1258,11 +2486,18 @@
+@@ -1258,11 +2485,18 @@
  
                  if (itemstack.getItem() == Items.WRITABLE_BOOK && itemstack.getItem() == itemstack1.getItem()) {
                      itemstack1.setTagInfo("pages", itemstack.getTagCompound().getTagList("pages", 8));
@@ -1906,7 +1911,7 @@
              PacketBuffer packetbuffer1 = packetIn.getBufferData();
  
              try {
-@@ -1294,10 +2529,12 @@
+@@ -1294,10 +2528,12 @@
                      }
  
                      itemstack2.setTagInfo("pages", nbttaglist);
@@ -1920,7 +1925,7 @@
              }
          } else if ("MC|TrSel".equals(s)) {
              try {
-@@ -1308,6 +2545,7 @@
+@@ -1308,6 +2544,7 @@
                  }
              } catch (Exception exception5) {
                  LOGGER.error("Couldn't select trade", exception5);
@@ -1928,7 +1933,7 @@
              }
          } else if ("MC|AdvCmd".equals(s)) {
              if (!this.server.isCommandBlockEnabled()) {
-@@ -1353,6 +2591,7 @@
+@@ -1353,6 +2590,7 @@
                  }
              } catch (Exception exception4) {
                  LOGGER.error("Couldn't set command block", exception4);
@@ -1936,7 +1941,7 @@
              }
          } else if ("MC|AutoCmd".equals(s)) {
              if (!this.server.isCommandBlockEnabled()) {
-@@ -1435,6 +2674,7 @@
+@@ -1435,6 +2673,7 @@
                  }
              } catch (Exception exception3) {
                  LOGGER.error("Couldn't set command block", exception3);
@@ -1944,7 +1949,7 @@
              }
          } else if ("MC|Beacon".equals(s)) {
              if (this.player.openContainer instanceof ContainerBeacon) {
-@@ -1453,6 +2693,7 @@
+@@ -1453,6 +2692,7 @@
                      }
                  } catch (Exception exception2) {
                      LOGGER.error("Couldn't set beacon", exception2);
@@ -1952,7 +1957,7 @@
                  }
              }
          } else if ("MC|ItemName".equals(s)) {
-@@ -1530,6 +2771,7 @@
+@@ -1530,6 +2770,7 @@
                  }
              } catch (Exception exception1) {
                  LOGGER.error("Couldn't set structure block", exception1);
@@ -1960,7 +1965,7 @@
              }
          } else if ("MC|PickItem".equals(s)) {
              PacketBuffer packetbuffer6 = packetIn.getBufferData();
-@@ -1550,7 +2792,43 @@
+@@ -1550,7 +2791,43 @@
                  this.player.connection.sendPacket(new SPacketHeldItemChange(this.player.inventory.currentItem));
              } catch (Exception exception) {
                  LOGGER.error("Couldn't pick item", exception);

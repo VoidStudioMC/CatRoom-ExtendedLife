@@ -6,7 +6,7 @@
      private static final Logger LOGGER = LogManager.getLogger();
 -    /**
 -     * A registry containing all entities by name and ID.
--     *  
+-     *
 -     * @deprecated DO NOT USE. This field does not exist under forge, and mods using it will break if forge is installed. Directly use the equivalent methods in this class instead.
 -     */
 -    public static final RegistryNamespaced<ResourceLocation, Class<? extends Entity>> REGISTRY = new RegistryNamespaced<>();
@@ -14,13 +14,13 @@
      public static final Map<ResourceLocation, EntityList.EntityEggInfo> ENTITY_EGGS = Maps.newLinkedHashMap();
 -    /**
 -     * A list of all known entity types.
--     *  
+-     *
 -     * @deprecated DO NOT USE. This field does not exist under forge, and mods using it will break if forge is installed. Use {@link #getEntityNameList()} instead.
 -     */
 -    public static final Set<ResourceLocation> KNOWN_TYPES = Sets.newHashSet();
 -    /**
 -     * A list of "old" entity names (used as IDs in versions prior to 1.11) and still used for translations.
--     *  
+-     *
 -     * @deprecated DO NOT USE. This field does not exist under forge, and mods using it will break if forge is installed. Unfortunately, there is no direct replacement for the list, but {@link #getEntityString()} and {@link #getTranslationName()} can be used for individual entities.
 -     */
 -    private static final List<String> OLD_NAMES = Lists.newArrayList();
@@ -31,7 +31,12 @@
  
      /** Gets the {@link ResourceLocation} that identifies the given entity's type. */
      @Nullable
-@@ -140,7 +125,8 @@
+@@ -136,11 +121,12 @@
+     /**
+      * Gets the {@link ResourceLocation} that identifies the given entity's type.
+      *
+-     * @return The resource location, or null if the {@link #REGISTRY} does not contain a mapping for that class.
++     * @return The resource location, or null if the entity registry does not contain a mapping for that class.
       */
      @Nullable
      public static ResourceLocation getKey(Class<? extends Entity> entityIn) {
@@ -90,7 +95,16 @@
  
      /**
       * Creates a new entity of the given type in the given world.
-@@ -213,7 +209,8 @@
+@@ -198,6 +194,8 @@
+         }
+ 
+         try {
++            net.minecraftforge.fml.common.registry.EntityEntry entry = net.minecraftforge.fml.common.registry.EntityRegistry.getEntry(clazz);
++            if (entry != null) return entry.newInstance(worldIn);
+             return clazz.getConstructor(World.class).newInstance(worldIn);
+         } catch (Exception exception) {
+             exception.printStackTrace();
+@@ -213,7 +211,8 @@
      @Nullable
      @SideOnly(Side.CLIENT)
      public static Entity createEntityByID(int entityID, World worldIn) {
@@ -100,7 +114,7 @@
      }
  
      /**
-@@ -223,7 +220,8 @@
+@@ -223,7 +222,8 @@
       */
      @Nullable
      public static Entity createEntityByIDFromName(ResourceLocation name, World worldIn) {
@@ -110,7 +124,7 @@
      }
  
      /**
-@@ -240,7 +238,13 @@
+@@ -240,7 +240,13 @@
          if (entity == null) {
              LOGGER.warn("Skipping Entity with id {}", resourcelocation);
          } else {
@@ -124,7 +138,7 @@
          }
  
          return entity;
-@@ -252,7 +256,7 @@
+@@ -252,7 +258,7 @@
       * @return A collection of all known entity types. Do not modify this collection.
       */
      public static Set<ResourceLocation> getEntityNameList() {
@@ -133,7 +147,7 @@
      }
  
      /**
-@@ -418,7 +422,8 @@
+@@ -418,7 +424,8 @@
          addSpawnInfo("zombie_horse", 3232308, 9945732);
          addSpawnInfo("zombie_pigman", 15373203, 5009705);
          addSpawnInfo("zombie_villager", 5651507, 7969893);
@@ -143,7 +157,7 @@
      }
  
      private static void register(int id, String name, Class<? extends Entity> clazz, String oldName) {
-@@ -433,19 +438,24 @@
+@@ -433,19 +440,24 @@
          }
  
          ResourceLocation resourcelocation = new ResourceLocation(name);
@@ -174,7 +188,7 @@
      }
  
      public static class EntityEggInfo {
-@@ -465,5 +475,15 @@
+@@ -465,5 +477,15 @@
              this.killEntityStat = StatList.getStatKillEntity(this);
              this.entityKilledByStat = StatList.getStatEntityKilledBy(this);
          }

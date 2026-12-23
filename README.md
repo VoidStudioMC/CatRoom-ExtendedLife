@@ -5,54 +5,44 @@ CatRoom is a Cleanroom+Bukkit+Spigot server software forked from [CatServer](htt
 
 This fork is supporting by VoidStudio. We are on [Discord](https://discord.gg/RXUY7nkEKY)!
 
-Cleanroom version: 0.6.10-alpha
+Cleanroom version: 0.7.21-alpha
 
-## Features
-### Implemented
+## Runtime
 
-- 1.12.2 on Java 25+
-- A working *mod development template/kit*
-- Patches for loading incompatible mods
-- Built-in Mixin w/ handy bootstrapping
-- Develop using Scala 3 + Kotlin 2
-- Compatibility to 99% of Forge mods
+- Java 25 + Scala 3 + Kotlin 2
+- Foundation, powerful LaunchWrapper replacement
+- CleanMix, Mixin fork with proper bootstrapping and more features
+- Compatible with almost all Forge mods, with edge cases handled by [Fugue](https://github.com/CleanroomMC/Fugue) and [HybridFix](https://github.com/HaHaWTH/HybridFix)
+- Netty 4.2, Guava 33, Apache HttpClient 5, Jakarta APIs and more
 - Built-in Forge-Bukkit permission bridge
 - Optimized plugin performance
 
-### Planning
+## Installation
 
-- Actually useful APIs (See [here](https://github.com/orgs/CleanroomMC/projects/4/))
-- Optimized PLEASE FUNKYRA DON'T FORGET ABOUT THIS
+> [!IMPORTANT]
+> Follow [our guide over at our website](https://cleanroommc.com/wiki/end-user-guide/preparing-your-modpack)!
+> It explains steps needed to take to port existing modpacks, and also informs you of the latest and greatest mods to use and to update to.
 
-## Components:
+### Client
 
-- Minecraft Coder Pack
-- CleanroomLoader (Continuation + Revamp of ForgeModLoader)
-- Cleanroom Minecraft (Continuation + Revamp of MinecraftForge)
-- Customized Mixin with improved bootstraps
-- [Foundation](https://github.com/kappa-maintainer/Foundation/), a LaunchWrapper replacement with better debug logging.
-- Bytecode Patcher (Coming Soon) \[Inspired by [Bansoukou](https://github.com/LoliKingdom/Bansoukou) and [Bytecode Patcher](https://github.com/jbredwards/Bytecode-Patcher)]
-- [Fugue](https://www.curseforge.com/minecraft/mc-mods/fugue), a mod patches many incompatible mods.
-- [Scalar](https://www.curseforge.com/minecraft/mc-mods/scalar-legacy), a Scala provider. We made Scala libraries become a standalone mod so it can be updated.
-- [Forgelin-Continuous](https://www.curseforge.com/minecraft/mc-mods/forgelin-continuous) and [LibrarianLib-Continuous](https://www.curseforge.com/minecraft/mc-mods/librarianlib-continuous)
-- Some fixes includes in [fixed upstream issues](FIXED_UPSTREAM_ISSUES.md)
+- **MultiMC-based Launchers (PrismLauncher, PolyMC etc)**: download the .zip (MMC instance) and import it.
+  - Alternatively, unzip and move the patches directory into your existing 1.12 instance (same level as the `.minecraft` directory).
+- **Minecraft Official Launcher**: follow instructions when launching the installer jar. Or launch it with cli.
+- **Other Launchers (ATLauncher, HMCL etc):** install the [relauncher](https://www.curseforge.com/minecraft/mc-mods/cleanroom-relauncher), and follow instructions in the pop-up GUI.
 
-### About Cross-compat Between Forge and Cleanroom
+> [!NOTE]
+> Direct downloads can be found in GitHub Actions, Releases & the [CleanroomMC Download Page](https://download.cleanroommc.com/).
+> Action builds require logging into GitHub before downloading.
 
-- Cleanroom mods (Fugue, Scalar) will be ignored by Forge, so then won't crash Forge
-- Jar of Cleanroom integrated mods (MixinBooter, ConfigAnyTime) will be ignored by Cleanroom, then won't crash under Cleanroom
-- The version of built-in MixinBooter is configurable in forge_early.cfg
+### Server
 
-### List of Obsoleted/Incompatible Mods ?? is it actually ??
+- Follow instructions when launching the installer jar. Or launch it with cli.
 
-- SpongeForge: Use [SpongeForge LTS](https://www.curseforge.com/minecraft/mc-mods/spongeforge)
-- Phosphor: Use [Hesperus](https://www.curseforge.com/minecraft/mc-mods/hesperus) or [Alfheim Lighting Engine](https://www.curseforge.com/minecraft/mc-mods/alfheim-lighting-engine)
-- Forgelin: Use [Forgelin-Continuous](https://www.curseforge.com/minecraft/mc-mods/forgelin-continuous)
-- LibrarianLib: Use [LibrarianLib-Continuous](https://www.curseforge.com/minecraft/mc-mods/librarianlib-continuous)
-- JustEnoughIds: Use [RoughlyEnoughIDs](https://www.curseforge.com/minecraft/mc-mods/reid)
-- AdvancedShader: Binary patching, incompatible
-- Polyfrost series: Waiting for official fix
-- Essential.gg: Patched but still buggy
+## For Mod Developers
+
+- The official template is [CleanroomModTemplate](https://github.com/CleanroomMC/CleanroomModTemplate). A porting guide is in the [Cleanroom wiki](https://cleanroommc.com/wiki/cleanroom-mod-development/introduction) (WIP).
+
+- Scala 3 and Kotlin 2 are both usable for mod code, through Scalar and Forgelin-Continuous.
 
 ## Development & Build System
 
@@ -89,18 +79,14 @@ Cleanroom version: 0.6.10-alpha
 
 ### Main Tasks
 
-| Task                                        | Behavior                                                              |
-|---------------------------------------------|-----------------------------------------------------------------------|
-| `setup`                                     | Workspace setup (chain of tasks)                                      |
-| `runCleanroomClient` / `runCleanroomServer` | Launches the game from the development environment                    |
-| `runVanillaClient` / `runVanillaServer`     | Launches unmodified Minecraft, to compare behavior                    |
-| `generateMinecraftDiffs`                    | Regenerates the patch set from edited Minecraft sources               |
-| `applyMinecraftDiffs`                       | Recreates the Minecraft sources from the committed patch set          |
-| `build`                                     | Builds the universal, installer, userdev and MMC pack artifacts       |
-| `cleanroomInfo`                             | Prints the effective CleanroomGradle mode, versions, caches and tools |
-
-## Mod Development:
-
-Official template is here: [template](https://github.com/CleanroomMC/CleanroomModTemplate)
-
-A porting guide is available in [Cleanroom wiki](https://cleanroommc.com/wiki/cleanroom-mod-development/introduction) (WIP).
+| Task                                  | Behavior                                                              |
+|---------------------------------------|-----------------------------------------------------------------------|
+| `setup`                               | Workspace setup (chain of tasks)                                      |
+| `runCleanroomClient`                  | Launches the development client with Kirino disabled                  |
+| `runCleanroomServer`                  | Launches the server from the development environment                  |
+| `runKirinoClient`                     | Launches the development client in `run/kirino` with Kirino enabled   |
+| `runVanillaClient`/`runVanillaServer` | Launches unmodified Minecraft, to compare behavior                    |
+| `generateMinecraftDiffs`              | Regenerates the patch set from edited Minecraft sources               |
+| `applyMinecraftDiffs`                 | Recreates the Minecraft sources from the committed patch set          |
+| `build`                               | Builds the universal, installer, userdev and MMC pack artifacts       |
+| `cleanroomInfo`                       | Prints the effective CleanroomGradle mode, versions, caches and tools |

@@ -670,7 +670,14 @@
          this.interactionManager.setGameType(gameType);
          this.connection.sendPacket(new SPacketChangeGameState(3, gameType.getID()));
          if (gameType == GameType.SPECTATOR) {
-@@ -1114,20 +1396,32 @@
+@@ -1108,26 +1390,39 @@
+     /** Send a chat message to the CommandSender */
+     @Override
+     public void sendMessage(ITextComponent component) {
++        if (com.cleanroommc.client.chat.suggestion.TabCompleteHooks.isCompleting(this)) return;
+         this.connection.sendPacket(new SPacketChat(component));
+     }
+ 
      /** Returns {@code true} if the CommandSender is allowed to execute the command, {@code false} if not */
      @Override
      public boolean canUseCommand(int permLevel, String commandName) {
@@ -713,7 +720,7 @@
      }
  
      /** Gets the player's IP address. Used in /banip. */
-@@ -1138,6 +1432,14 @@
+@@ -1138,6 +1433,14 @@
      }
  
      public void handleClientSettings(CPacketClientSettings packetIn) {
@@ -728,7 +735,7 @@
          this.language = packetIn.getLang();
          this.chatVisibility = packetIn.getChatVisibility();
          this.chatColours = packetIn.isColorsEnabled();
-@@ -1207,7 +1509,7 @@
+@@ -1207,7 +1510,7 @@
          this.spectatingEntity = entityToSpectate == null ? this : entityToSpectate;
          if (entity != this.spectatingEntity) {
              this.connection.sendPacket(new SPacketCamera(this.spectatingEntity));
@@ -737,7 +744,7 @@
          }
      }
  
-@@ -1236,7 +1538,8 @@
+@@ -1236,7 +1539,8 @@
      /** Returns null which indicates the tab list should just display the player's name, return a different value to display the specified text instead of the player's name */
      @Nullable
      public ITextComponent getTabListDisplayName() {
@@ -747,7 +754,7 @@
      }
  
      @Override
-@@ -1254,10 +1557,12 @@
+@@ -1254,10 +1558,12 @@
      }
  
      public void setElytraFlying() {
@@ -760,7 +767,7 @@
          this.setFlag(7, true);
          this.setFlag(7, false);
      }
-@@ -1270,4 +1575,144 @@
+@@ -1270,4 +1576,144 @@
      public Vec3d getEnteredNetherPosition() {
          return this.enteredNetherPosition;
      }
