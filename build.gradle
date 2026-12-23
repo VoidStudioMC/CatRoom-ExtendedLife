@@ -87,21 +87,31 @@ def builtin = [
         'com/cleanroommc/client/windows/**'
 ]
 
+// catroom unchecked packages
+def catroom = [
+    'catroom/**',
+    'catserver/**',
+    'com/destroystokyo/paper/**',
+    'gg/pufferfish/**',
+    'org/spigotmc/**',
+    'org/bukkit/**',
+]
+
 clearSkies {
-    exclude(*unformatted, *builtin)
+    exclude(*unformatted, *builtin, *catroom)
 }
 
 formatJ {
-    exclude(*unformatted, *builtin)
+    exclude(*unformatted, *builtin, *catroom)
 }
 
 tasks.withType(Checkstyle).configureEach {
-    exclude(*unformatted, *builtin)
+    exclude(*unformatted, *builtin, *catroom)
 }
 
 conventions {
     header {
-        exclude(*unformatted, *builtin)
+        exclude(*unformatted, *builtin, *catroom)
     }
 }
 
@@ -313,6 +323,14 @@ tasks.register('catroomDist') {
     group = 'build'
     description = 'Builds the CatRoom distribution archives in build/libs.'
     dependsOn distJars, 'userdevSourcesJar', 'publishMmcPackZip'
+}
+
+tasks.named('stripClientMinecraftJar') {
+    enabled = false
+}
+
+tasks.named('genBinPatches') {
+    clientModifiedJar.set(clientOriginalJar)
 }
 
 // When both tasks are requested, package the newly generated patches.
